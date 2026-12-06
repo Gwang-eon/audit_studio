@@ -1,5 +1,5 @@
 import React from 'react';
-import { Code, Text } from '@lucian-seo/lucian-ui/common';
+import { Code, SimpleGrid, Text } from '@lucian-seo/lucian-ui/common';
 import { Card } from '@lucian-seo/lucian-ui/composed';
 import { Plus } from 'lucide-react';
 import { formatNumber } from '../../api/client.js';
@@ -37,7 +37,7 @@ export function ElementDetails({ element, compare, onPin }) {
       </Text>
       <Code>{element.selector}</Code>
 
-      <div className="measure-grid">
+      <SimpleGrid columns={4} gap={1} className="measure-grid">
         <span>
           W <b>{formatNumber(rect.width)}</b>
         </span>
@@ -50,7 +50,7 @@ export function ElementDetails({ element, compare, onPin }) {
         <span>
           Y <b>{formatNumber(rect.y)}</b>
         </span>
-      </div>
+      </SimpleGrid>
 
       {compareRect && (
         <div className="gap-result">
@@ -75,10 +75,10 @@ export function ElementDetails({ element, compare, onPin }) {
         {Object.entries(element.styles)
           .filter(([, value]) => value && value !== 'normal')
           .map(([key, value]) => (
-            <React.Fragment key={key}>
+            <div className="kv-row" key={key}>
               <dt>{key}</dt>
               <dd>{value}</dd>
-            </React.Fragment>
+            </div>
           ))}
       </dl>
 

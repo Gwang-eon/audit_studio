@@ -1,5 +1,5 @@
 import React from 'react';
-import { Code, Text } from '@lucian-seo/lucian-ui/common';
+import { Code, Group, SimpleGrid, Stack, Text } from '@lucian-seo/lucian-ui/common';
 import { Card, Disclosure, EmptyState, Tabs } from '@lucian-seo/lucian-ui/composed';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
 import { Box, Plus, Ruler } from 'lucide-react';
@@ -79,13 +79,13 @@ export function InspectorPanel({
       </div>
 
       {mode === 'audit' ? (
-        <div className="stat-grid">
+        <SimpleGrid columns={4} gap={0} className="stat-grid">
           {[
             ['P0', 'Blocker', 'danger'],
             ['P1', 'Major', 'warning'],
             ['P2', 'Minor', 'accent'],
           ].map(([key, label, tone]) => (
-            <div key={key}>
+            <div className="stat-cell" key={key}>
               <Text as="strong" size="lg" weight="semibold" tone={tone} numeric>
                 {run ? counts[key] : '—'}
               </Text>
@@ -94,7 +94,7 @@ export function InspectorPanel({
               </Text>
             </div>
           ))}
-          <div>
+          <div className="stat-cell">
             <Text as="strong" size="lg" weight="semibold" numeric>
               {run ? run.checks.filter(item => item.status === 'not-tested').length : '—'}
             </Text>
@@ -102,10 +102,10 @@ export function InspectorPanel({
               미검증
             </Text>
           </div>
-        </div>
+        </SimpleGrid>
       ) : (
-        <div className="stat-grid">
-          <div>
+        <SimpleGrid columns={4} gap={0} className="stat-grid">
+          <div className="stat-cell">
             <Text as="strong" size="lg" weight="semibold" tone="success" numeric>
               {run ? tokenPass : '—'}
             </Text>
@@ -113,7 +113,7 @@ export function InspectorPanel({
               통과
             </Text>
           </div>
-          <div>
+          <div className="stat-cell">
             <Text as="strong" size="lg" weight="semibold" tone="danger" numeric>
               {run ? tokenFail : '—'}
             </Text>
@@ -121,7 +121,7 @@ export function InspectorPanel({
               오차
             </Text>
           </div>
-          <div>
+          <div className="stat-cell">
             <Text as="strong" size="lg" weight="semibold" tone="warning" numeric>
               {run ? tokenUntested : '—'}
             </Text>
@@ -129,7 +129,7 @@ export function InspectorPanel({
               미검증
             </Text>
           </div>
-          <div>
+          <div className="stat-cell">
             <Text as="strong" size="lg" weight="semibold" numeric>
               {run ? run.elements.length : '—'}
             </Text>
@@ -137,7 +137,7 @@ export function InspectorPanel({
               요소
             </Text>
           </div>
-        </div>
+        </SimpleGrid>
       )}
 
       <Tabs
@@ -173,7 +173,7 @@ export function InspectorPanel({
             </div>
           ) : activeTab === 'findings' ? (
             <>
-              <div className="filter-row">
+              <Group gap={1}>
                 {['all', 'P0', 'P1', 'P2'].map(value => (
                   <Button
                     key={value}
@@ -185,7 +185,7 @@ export function InspectorPanel({
                     {value === 'all' ? '전체' : value}
                   </Button>
                 ))}
-              </div>
+              </Group>
               <Text as="p" size="xs" tone="muted">
                 UX·접근성 위반과 수동 검수 의견 목록입니다. 필터는 전체 판정에 영향을 주지 않습니다.
               </Text>
@@ -222,10 +222,14 @@ export function InspectorPanel({
                   </button>
 
                   <dl className="kv-list">
-                    <dt>실측</dt>
-                    <dd>{finding.actual}</dd>
-                    <dt>기준</dt>
-                    <dd>{finding.expected}</dd>
+                    <div className="kv-row">
+                      <dt>실측</dt>
+                      <dd>{finding.actual}</dd>
+                    </div>
+                    <div className="kv-row">
+                      <dt>기준</dt>
+                      <dd>{finding.expected}</dd>
+                    </div>
                   </dl>
 
                   {finding.remediationNote && (
@@ -390,7 +394,7 @@ export function InspectorPanel({
                 토큰 항목에 마우스를 올리면 캔버스에 실측±오차 레드라인이 강조됩니다.
               </Text>
               {tokenResults.length > 0 ? (
-                <div className="token-qa-list">
+                <Stack gap={2}>
                   {tokenResults.map(token => {
                     const failCount = (token.matches || []).filter(m => !m.pass).length;
                     const sample =
@@ -417,23 +421,27 @@ export function InspectorPanel({
                         </div>
                         <Code>{token.selector}</Code>
                         <dl className="kv-list">
-                          <dt>기준</dt>
-                          <dd>
-                            {token.property}: <strong>{token.expected}</strong> (±{token.tolerance}px)
-                          </dd>
-                          <dt>실측</dt>
-                          <dd>
-                            {sample
-                              ? `${sample.actual} (${token.matches.length}개 매칭${
-                                  failCount ? `, ${failCount}건 오차` : ''
-                                })`
-                              : token.reason || '매칭 요소 없음'}
-                          </dd>
+                          <div className="kv-row">
+                            <dt>기준</dt>
+                            <dd>
+                              {token.property}: <strong>{token.expected}</strong> (±{token.tolerance}px)
+                            </dd>
+                          </div>
+                          <div className="kv-row">
+                            <dt>실측</dt>
+                            <dd>
+                              {sample
+                                ? `${sample.actual} (${token.matches.length}개 매칭${
+                                    failCount ? `, ${failCount}건 오차` : ''
+                                  })`
+                                : token.reason || '매칭 요소 없음'}
+                            </dd>
+                          </div>
                         </dl>
                       </Card>
                     );
                   })}
-                </div>
+                </Stack>
               ) : (
                 <EmptyState
                   icon={Ruler}

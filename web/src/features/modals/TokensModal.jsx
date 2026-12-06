@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Code, IconButton, Input, Select, Text, Textarea } from '@lucian-seo/lucian-ui/common';
+import { Code, Group, IconButton, Input, Select, SimpleGrid, Stack, Text, Textarea } from '@lucian-seo/lucian-ui/common';
 import { SegmentedControl } from '@lucian-seo/lucian-ui/derived';
 import { Card, Field } from '@lucian-seo/lucian-ui/composed';
 import { Plus, Trash2 } from 'lucide-react';
@@ -146,7 +146,7 @@ export function TokensModal({ project, templates = [], perform, notify, close })
 
       {mode === 'templates' ? (
         <>
-          <div className="template-grid">
+          <SimpleGrid columns={2} gap={3}>
             {templates.map(template => {
               const appliedCount = template.rules.filter(r =>
                 rules.some(existing => existing.id === r.id)
@@ -191,16 +191,16 @@ export function TokensModal({ project, templates = [], perform, notify, close })
                 </Card>
               );
             })}
-          </div>
+          </SimpleGrid>
 
-          <div className="form-actions">
+          <Group justify="end" gap={2}>
             <Button type="button" onClick={close}>
               취소
             </Button>
             <Button primary type="button" onClick={saveAll}>
               기준 저장 ({rules.length}개)
             </Button>
-          </div>
+          </Group>
         </>
       ) : mode === 'form' ? (
         <>
@@ -270,7 +270,7 @@ export function TokensModal({ project, templates = [], perform, notify, close })
             </Button>
           </form>
 
-          <div className="token-rule-list">
+          <Stack gap={2} className="token-rule-list">
             {rules.map((rule, index) => (
               <Card variant="outlined" padding="sm" key={rule.id || index}>
                 <div className="token-rule-item">
@@ -299,16 +299,16 @@ export function TokensModal({ project, templates = [], perform, notify, close })
                 등록된 레드라인 규칙이 없습니다. 검증 템플릿 탭이나 위 폼으로 규칙을 추가하세요.
               </Text>
             )}
-          </div>
+          </Stack>
 
-          <div className="form-actions">
+          <Group justify="end" gap={2}>
             <Button type="button" onClick={close}>
               취소
             </Button>
             <Button primary type="button" onClick={saveAll}>
               기준 저장
             </Button>
-          </div>
+          </Group>
         </>
       ) : (
         <form onSubmit={saveAll}>
@@ -322,14 +322,14 @@ export function TokensModal({ project, templates = [], perform, notify, close })
               />
             )}
           </Field>
-          <div className="form-actions">
+          <Group justify="end" gap={2}>
             <Button type="button" onClick={close}>
               취소
             </Button>
             <Button primary type="submit">
               기준 저장
             </Button>
-          </div>
+          </Group>
         </form>
       )}
 

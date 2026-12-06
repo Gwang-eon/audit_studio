@@ -5,38 +5,27 @@
 }
 
 .dialog-body form {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
 }
 
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.connection-grid {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: var(--space-6);
-}
-
-.connection-grid section {
+.connection-col {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.connection-grid section + section {
-  padding-left: var(--space-6);
+.connection-col + .connection-col {
+  padding-left: var(--space-5);
   border-left: var(--border-thin) solid var(--border);
 }
 
-.connection-grid ol {
+.connection-col ol {
   padding-left: var(--space-5);
   margin: 0;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -44,18 +33,13 @@
 
 .dialog-body form.inline-form {
   display: flex;
+  flex-direction: row;
   gap: var(--space-3);
   align-items: flex-end;
 }
 
 .inline-form > div {
   flex: 1;
-}
-
-.library-list,
-.skill-list {
-  display: grid;
-  gap: var(--space-3);
 }
 
 .library-title {
@@ -76,19 +60,6 @@
   color: var(--text-muted);
 }
 
-.preset-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.template-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-}
-
 .template-card {
   display: flex;
   flex-direction: column;
@@ -105,19 +76,22 @@
 }
 
 .dialog-body form.token-add-form {
-  display: grid;
-  grid-template-columns: 1.1fr 1.2fr 1fr 0.9fr 0.6fr auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  align-items: end;
+  align-items: flex-end;
   padding: var(--space-3);
   background: var(--surface-sunken);
   border: var(--border-thin) solid var(--border);
   border-radius: var(--radius-surface);
 }
 
+.token-add-form > div {
+  flex: 1 1 120px;
+}
+
 .token-rule-list {
-  display: grid;
-  gap: var(--space-2);
   max-height: 280px;
   overflow-y: auto;
 }
@@ -140,12 +114,6 @@
   font-size: var(--text-xs);
   color: var(--text-muted);
   white-space: nowrap;
-}
-
-.export-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
 }
 
 .export-card {

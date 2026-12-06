@@ -28,7 +28,7 @@
   position: sticky;
   top: 0;
   left: 0;
-  z-index: 5;
+  z-index: var(--layer-sticky);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -45,14 +45,14 @@
   align-items: center;
   gap: 6px;
   height: 20px;
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   border: var(--border-thin) solid transparent;
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   color: var(--text-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
-  line-height: 1;
+  line-height: var(--leading-none);
   cursor: pointer;
 }
 
@@ -88,7 +88,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-left: 1px solid var(--border-strong);
+  border-left: var(--border-thin) solid var(--border-strong);
   padding-left: 3px;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -100,8 +100,10 @@
   width: max-content;
   min-width: 100%;
   flex: 1;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   padding: var(--space-2) var(--space-4);
 }
 
@@ -118,12 +120,12 @@
   justify-content: space-between;
   gap: var(--space-5);
   font-size: var(--text-xs);
-  line-height: 16px;
+  line-height: var(--leading-snug);
   color: var(--text-muted);
   white-space: nowrap;
   max-width: 100%;
   height: 18px;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .target-caption > span:first-child {
@@ -140,8 +142,8 @@
 .target-viewport {
   overflow: auto;
   overscroll-behavior: contain;
-  background: #ffffff;
-  box-shadow: 0 12px 50px rgba(0, 0, 0, 0.45);
+  background: var(--gray-0);
+  box-shadow: var(--elevation-4);
   outline: var(--border-thin) solid var(--border-strong);
   border-radius: var(--radius-sm);
   position: relative;
@@ -151,7 +153,7 @@
 .capture-frame {
   position: relative;
   width: 100%;
-  background: #ffffff;
+  background: var(--gray-0);
   line-height: 0;
   overflow: hidden;
   flex: none;
@@ -178,25 +180,26 @@
 }
 
 .element-hitboxes rect:hover {
-  fill: rgba(71, 159, 198, 0.12);
-  stroke: #428ce4;
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+  stroke: var(--accent);
 }
 
+/* Audit Findings overlay (Lucian semantic tones) */
 .redline {
-  color: #8eb7fd;
+  color: var(--accent);
   cursor: pointer;
 }
 
 .redline.p0 {
-  color: #ed626e;
+  color: var(--danger);
 }
 
 .redline.p1 {
-  color: #df9b3c;
+  color: var(--warning);
 }
 
 .redline.p2 {
-  color: #548eea;
+  color: var(--accent);
 }
 
 .redline > rect:first-child {
@@ -212,49 +215,52 @@
 }
 
 .redline text {
-  fill: #101724;
-  font-size: 12px;
+  fill: var(--text-on-fill);
+  font-size: var(--text-xs);
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
+/* Element selection overlay */
 .selection {
   pointer-events: none;
-  color: #0db79b;
+  color: var(--success);
 }
 
 .selection.comparison {
-  color: #b073ef;
+  color: var(--accent-far);
 }
 
 .selection rect {
-  fill: rgba(0, 182, 143, 0.1);
+  fill: color-mix(in srgb, currentColor 12%, transparent);
   stroke: currentColor;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 
 .selection text {
-  font: 12px var(--font-mono);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
   fill: currentColor;
-  stroke: #ffffff;
+  stroke: var(--gray-0);
   stroke-width: 2px;
   paint-order: stroke;
   stroke-linejoin: round;
 }
 
+/* Redline Spec Mode overlays (Lucian semantic tokens + --text-xs floor) */
 .token-overlay {
   pointer-events: none;
 }
 
 .token-overlay.pass,
 .token-guide.pass {
-  color: #10b981;
+  color: var(--success);
 }
 
 .token-overlay.fail,
 .token-guide.fail {
-  color: #ef4444;
+  color: var(--danger);
 }
 
 .token-overlay > rect:first-child {
@@ -277,44 +283,41 @@
 }
 
 .auto-gap-band {
-  fill: rgba(244, 63, 94, 0.14);
+  fill: color-mix(in srgb, var(--danger) 15%, transparent);
   stroke: none;
 }
 
 .box-padding {
-  fill: rgba(16, 185, 129, 0.24);
+  fill: color-mix(in srgb, var(--success) 24%, transparent);
   stroke: none;
 }
 
 .hover-outline {
-  fill: rgba(244, 63, 94, 0.06);
-  stroke: #f43f5e;
+  fill: color-mix(in srgb, var(--danger) 6%, transparent);
+  stroke: var(--danger);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
 
 .redline-ext {
-  stroke: #a855f7;
+  stroke: var(--accent-far);
   stroke-width: 1;
   stroke-dasharray: 2 2;
-  opacity: 0.7;
+  opacity: 0.75;
   vector-effect: non-scaling-stroke;
 }
 
-.redline-measure.auto-guide {
-  color: #f43f5e;
-}
-
+.redline-measure.auto-guide,
 .redline-measure.parent-guide {
-  color: #f43f5e;
+  color: var(--danger);
 }
 
 .redline-measure.compare-guide {
-  color: #a855f7;
+  color: var(--accent-far);
 }
 
 .redline-pill.size-guide {
-  color: #0ea5e9;
+  color: var(--accent);
 }
 
 .redline-measure line {
@@ -334,10 +337,10 @@
 }
 
 .redline-pill text {
-  fill: #ffffff;
-  font-size: 10px;
+  fill: var(--gray-0);
+  font-size: var(--text-xs);
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .empty-canvas-wrap {

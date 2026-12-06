@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Checkbox, Code, FileInput, Input, Select, Text, Textarea } from '@lucian-seo/lucian-ui/common';
+import { Checkbox, Code, FileInput, Group, Input, Select, SimpleGrid, Stack, Text, Textarea } from '@lucian-seo/lucian-ui/common';
 import { SegmentedControl } from '@lucian-seo/lucian-ui/derived';
 import { Callout, Card, Disclosure, Field } from '@lucian-seo/lucian-ui/composed';
 import { ArrowRight, Box, Copy, Download } from 'lucide-react';
@@ -104,14 +104,14 @@ export function SettingsModal({
                 <Input {...field} name="directory" placeholder="/Users/me/projects/my-app" />
               )}
             </Field>
-            <div className="form-actions">
+            <Group justify="end" gap={2}>
               <Button type="button" onClick={close}>
                 취소
               </Button>
               <Button primary type="submit" iconEnd={ArrowRight}>
                 프로젝트 등록
               </Button>
-            </div>
+            </Group>
           </form>
           <Callout tone="neutral">
             대상 앱과 라이브러리는 프로젝트마다 다르게 등록합니다. 등록만으로 연결·검수 완료 상태가 되지 않습니다.
@@ -127,7 +127,7 @@ export function SettingsModal({
           <Callout tone="danger">
             이 프로젝트에 저장된 모든 화면 목록, 검수 실행 기록, 캡처 PNG가 로컬 저장소에서 영구 삭제됩니다. 대상 앱의 실제 소스 파일은 건드리지 않습니다.
           </Callout>
-          <div className="form-actions">
+          <Group justify="end" gap={2}>
             <Button type="button" onClick={close}>
               취소
             </Button>
@@ -147,7 +147,7 @@ export function SettingsModal({
             >
               프로젝트 삭제
             </Button>
-          </div>
+          </Group>
         </>
       )}
 
@@ -156,8 +156,8 @@ export function SettingsModal({
           <Text as="p" size="sm" tone="muted">
             로그인된 화면과 클릭으로 나타나는 상태는 확장으로 수집합니다. 반복 순회는 Playwright를 선택해 사용할 수 있습니다.
           </Text>
-          <div className="connection-grid">
-            <section>
+          <SimpleGrid columns={2} gap={5}>
+            <section className="connection-col">
               <Text size="xs" weight="semibold" tone="accent">
                 01 / 기본 연결
               </Text>
@@ -199,7 +199,7 @@ export function SettingsModal({
               </Text>
             </section>
 
-            <section>
+            <section className="connection-col">
               <Text size="xs" weight="semibold" tone="accent">
                 02 / 선택 자동화
               </Text>
@@ -218,7 +218,7 @@ export function SettingsModal({
               </Text>
               {project && <Button onClick={onOpenLogin}>로그인 브라우저 열기</Button>}
             </section>
-          </div>
+          </SimpleGrid>
           <Callout tone="accent">
             등록된 대상: {project?.baseUrl || '프로젝트를 먼저 등록하세요.'} · 로컬 서버 기본 포트 4318
           </Callout>
@@ -276,7 +276,7 @@ export function SettingsModal({
             </Button>
           </div>
 
-          <div className="library-list">
+          <Stack gap={3}>
             {project.libraries.map(lib => {
               const pkgInfo = project.inventory?.packages.find(pkg => pkg.name === lib.name);
               return (
@@ -334,7 +334,7 @@ export function SettingsModal({
                 </Card>
               );
             })}
-          </div>
+          </Stack>
 
           {!project.libraries.length && (
             <Callout tone="neutral">
@@ -367,7 +367,7 @@ export function SettingsModal({
 
           {skillTab === 'registered' ? (
             <>
-              <div className="skill-list">
+              <Stack gap={3}>
                 {data.skills.map(skill => (
                   <Card variant="outlined" padding="sm" key={skill.id}>
                     <div className="finding-tags">
@@ -409,8 +409,8 @@ export function SettingsModal({
                     </Disclosure>
                   </Card>
                 ))}
-              </div>
-              <div className="form-actions">
+              </Stack>
+              <Group justify="end" gap={2}>
                 <Button
                   primary
                   onClick={() =>
@@ -423,7 +423,7 @@ export function SettingsModal({
                 >
                   선택 저장
                 </Button>
-              </div>
+              </Group>
             </>
           ) : (
             <form
@@ -545,7 +545,7 @@ export function SettingsModal({
             <strong>{modal.patternMatch.label}</strong> 패턴의 기본 슬롯 선택자를 이 프로젝트의 실제 DOM 구조에 맞게 수정하거나, 업무상 불필요한 슬롯을 예외 처리할 수 있습니다.
           </Text>
 
-          <div className="skill-list">
+          <Stack gap={3}>
             {(modal.patternMatch.slots || []).map(slot => {
               const isDisabled = disabledSlots.includes(slot.id);
               return (
@@ -586,7 +586,7 @@ export function SettingsModal({
                 </Card>
               );
             })}
-          </div>
+          </Stack>
 
           <Field
             label="프로젝트 업무 보정 메모"
@@ -691,7 +691,7 @@ export function SettingsModal({
               작업자 · LLM 세션용 보정 요청 복사 (Markdown)
             </Button>
           </div>
-          <div className="export-options">
+          <SimpleGrid columns={2} gap={3}>
             {[
               ['md', 'LLM · 작업자 보정 문서', '마크업 보정 지시, 토큰 검수표, 스킬 원문을 Markdown으로 전달합니다.'],
               ['json', '구조화된 검수 데이터', '화면 구조·좌표·측정값·보정 메모·수동 검증 근거를 포함합니다.'],
@@ -711,7 +711,7 @@ export function SettingsModal({
                 <Code>.{format} 다운로드 ↗</Code>
               </a>
             ))}
-          </div>
+          </SimpleGrid>
           <Callout tone="neutral">
             {run ? '현재 선택한 실행' : '프로젝트 화면별 최신 실행'}을 내보냅니다. 스크린샷은 실제 캡처를 별도로 첨부하세요. 검수 데이터는 로컬에 저장됩니다.
           </Callout>

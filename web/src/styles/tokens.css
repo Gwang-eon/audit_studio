@@ -1,21 +1,13 @@
 /*
- * Audit Studio semantic alignment on top of @lucian-seo/lucian-ui tokens.
- * Typography floor is strictly --text-xs (0.75rem / 12px) per Lucian UI standard.
+ * Audit Studio root alignment — 100% @lucian-seo/lucian-ui tokens & typography.
+ * Typography floor is strictly --text-xs (0.75rem / 12px).
  */
 :root[data-theme='dark'] {
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: var(--text-md);
   line-height: var(--leading-normal);
   color: var(--text);
   background: var(--surface-sunken);
-
-  --studio-bg: var(--surface-sunken);
-  --studio-panel: var(--surface);
-  --studio-surface: var(--surface-raised);
-  --studio-line: var(--border);
-  --studio-line-strong: var(--border-strong);
-  --studio-muted: var(--text-muted);
-  --studio-accent: var(--accent);
 }
 
 body {
@@ -24,7 +16,7 @@ body {
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--text);
-  background: var(--studio-bg);
+  background: var(--surface-sunken);
   word-break: keep-all;
 }
 
