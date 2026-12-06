@@ -26,6 +26,7 @@ function App() {
   const [projectId, setProjectId] = useState(localStorage.getItem('audit-project') || '');
   const [screenId, setScreenId] = useState('');
   const [run, setRun] = useState(null);
+  const [mode, setMode] = useState('audit');
   const [tab, setTab] = useState('findings');
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState('');
@@ -166,13 +167,24 @@ function App() {
       await waitJob(job);
     });
 
+  const handleChangeMode = nextMode => {
+    setMode(nextMode);
+    setActiveRuleId('');
+    setTab(nextMode === 'redline' ? 'redlines' : 'findings');
+  };
+
   const selectElement = (id, comparison = false) => {
     if (comparison) {
       setCompare(id);
     } else {
       setSelected(id);
       setCompare('');
-      setTab('elements');
+      if (mode === 'redline') {
+        setTab('elements');
+      } else {
+        setMode('redline');
+        setTab('elements');
+      }
     }
   };
 
@@ -243,6 +255,8 @@ function App() {
 
         <main className="main-panel">
           <WorkBar
+            mode={mode}
+            onChangeMode={handleChangeMode}
             width={width}
             height={height}
             onChangeViewport={(w, h) => {
@@ -287,6 +301,7 @@ function App() {
             <div className="canvas-area" tabIndex={0} role="region" aria-label="화면 캡처와 레드라인">
               {run ? (
                 <CaptureCanvas
+                  mode={mode}
                   run={run}
                   scale={computedScale}
                   requested={{ width, height }}
@@ -317,7 +332,7 @@ function App() {
 
         <FloatingPanel
           id="inspector"
-          title="검수"
+          title={mode === 'redline' ? '레드라인' : '검수'}
           workspaceRef={workspaceRef}
           projectId={projectId}
           hidden={panelsHidden}
@@ -325,6 +340,7 @@ function App() {
           openKey={openInspector}
         >
           <InspectorPanel
+            mode={mode}
             run={run}
             screen={screen}
             tab={tab}

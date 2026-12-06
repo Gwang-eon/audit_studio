@@ -24,6 +24,7 @@ function getElementDepth(element, elements) {
 }
 
 export function InspectorPanel({
+  mode = 'audit',
   run,
   screen,
   tab,
@@ -45,311 +46,367 @@ export function InspectorPanel({
   onOpenPinModal,
   onOpenReviewModal,
 }) {
+  const tokenResults = run?.tokenResults || [];
+  const tokenPass = tokenResults.filter(t => t.status === 'pass').length;
+  const tokenFail = tokenResults.filter(t => t.status === 'fail').length;
+  const tokenUntested = tokenResults.filter(t => t.status !== 'pass' && t.status !== 'fail').length;
+
+  const modeTabs =
+    mode === 'redline'
+      ? [
+          { value: 'redlines', label: '토큰 스펙' },
+          { value: 'elements', label: '요소 구조' },
+        ]
+      : [
+          { value: 'findings', label: '검수 의견' },
+          { value: 'checks', label: '체크리스트' },
+        ];
+
+  const activeTab = modeTabs.some(item => item.value === tab) ? tab : modeTabs[0].value;
+
   return (
     <aside className="inspector">
       <div className="inspector-heading">
         <Text as="h2" size="sm" weight="semibold">
-          Inspector
+          {mode === 'redline' ? 'Redline Spec' : 'UX Audit'}
         </Text>
         <Text size="xs" tone="muted">
-          EVIDENCE FIRST
+          {mode === 'redline' ? 'BOX & TOKENS' : 'EVIDENCE FIRST'}
         </Text>
       </div>
 
-      <div className="stat-grid">
-        {[
-          ['P0', 'Blocker', 'danger'],
-          ['P1', 'Major', 'warning'],
-          ['P2', 'Minor', 'accent'],
-        ].map(([key, label, tone]) => (
-          <div key={key}>
-            <Text as="strong" size="lg" weight="semibold" tone={tone} numeric>
-              {run ? counts[key] : '—'}
+      {mode === 'audit' ? (
+        <div className="stat-grid">
+          {[
+            ['P0', 'Blocker', 'danger'],
+            ['P1', 'Major', 'warning'],
+            ['P2', 'Minor', 'accent'],
+          ].map(([key, label, tone]) => (
+            <div key={key}>
+              <Text as="strong" size="lg" weight="semibold" tone={tone} numeric>
+                {run ? counts[key] : '—'}
+              </Text>
+              <Text size="xs" tone="muted">
+                {key} {label}
+              </Text>
+            </div>
+          ))}
+          <div>
+            <Text as="strong" size="lg" weight="semibold" numeric>
+              {run ? run.checks.filter(item => item.status === 'not-tested').length : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              {key} {label}
+              미검증
             </Text>
           </div>
-        ))}
-        <div>
-          <Text as="strong" size="lg" weight="semibold" numeric>
-            {run ? run.checks.filter(item => item.status === 'not-tested').length : '—'}
-          </Text>
-          <Text size="xs" tone="muted">
-            미검증
-          </Text>
         </div>
-      </div>
+      ) : (
+        <div className="stat-grid">
+          <div>
+            <Text as="strong" size="lg" weight="semibold" tone="success" numeric>
+              {run ? tokenPass : '—'}
+            </Text>
+            <Text size="xs" tone="muted">
+              통과
+            </Text>
+          </div>
+          <div>
+            <Text as="strong" size="lg" weight="semibold" tone="danger" numeric>
+              {run ? tokenFail : '—'}
+            </Text>
+            <Text size="xs" tone="muted">
+              오차
+            </Text>
+          </div>
+          <div>
+            <Text as="strong" size="lg" weight="semibold" tone="warning" numeric>
+              {run ? tokenUntested : '—'}
+            </Text>
+            <Text size="xs" tone="muted">
+              미검증
+            </Text>
+          </div>
+          <div>
+            <Text as="strong" size="lg" weight="semibold" numeric>
+              {run ? run.elements.length : '—'}
+            </Text>
+            <Text size="xs" tone="muted">
+              요소
+            </Text>
+          </div>
+        </div>
+      )}
 
       <Tabs
-        label="검수 정보"
+        label={mode === 'redline' ? '레드라인 정보' : '검수 정보'}
         variant="underline"
         size="sm"
         fitted
-        value={tab}
+        value={activeTab}
         onValueChange={onChangeTab}
         className="inspector-tabs-root"
-        tabs={[
-          { value: 'findings', label: '검수 의견' },
-          { value: 'redlines', label: '레드라인' },
-          { value: 'elements', label: '화면 구조' },
-          { value: 'checks', label: '체크리스트' },
-        ]}
+        tabs={modeTabs}
       >
         <div className="inspector-body">
-        {!run ? (
-          <div>
-            <EmptyState
-              icon={Box}
-              size="sm"
-              title="측정 전입니다"
-              description="화면을 수집하면 요소 구조, 측정값과 검수 의견을 확인할 수 있습니다."
-            />
-            <div className="evidence-legend">
-              <StatusDot label="확인된 실패" tone="danger" size="sm" />
-              <StatusDot label="검토 후보" tone="warning" size="sm" />
-              <StatusDot label="미검증" tone="neutral" size="sm" />
-            </div>
-          </div>
-        ) : tab === 'findings' ? (
-          <>
-            <div className="filter-row">
-              {['all', 'P0', 'P1', 'P2'].map(value => (
-                <Button
-                  key={value}
-                  variant={filter === value ? 'solid' : 'outline'}
-                  tone={filter === value ? 'accent' : 'neutral'}
-                  aria-pressed={filter === value}
-                  onClick={() => onChangeFilter(value)}
-                >
-                  {value === 'all' ? '전체' : value}
-                </Button>
-              ))}
-            </div>
-            <Text as="p" size="xs" tone="muted">
-              필터는 전체 판정에 영향을 주지 않습니다.
-            </Text>
-
-            {displayedFindings.map(finding => (
-              <Card
-                id={`finding-${finding.id}`}
-                variant="outlined"
-                padding="sm"
-                className="finding-card"
-                key={finding.id}
-              >
-                <div className="finding-tags">
-                  <Badge value={finding.severity} shape="rounded" />
-                  <Badge value={finding.status} />
-                  <Text size="xs" tone="muted" className="finding-source">
-                    {finding.source}
-                  </Text>
-                </div>
-
-                <Text as="h3" size="sm" weight="semibold">
-                  {finding.title}
-                </Text>
-
-                <button
-                  type="button"
-                  className="selector-button"
-                  onClick={() => {
-                    const el = run.elements.find(item => item.selector === finding.selector);
-                    if (el) onSelectElement(el.id);
-                  }}
-                >
-                  {finding.selector}
-                </button>
-
-                <dl className="kv-list">
-                  <dt>실측</dt>
-                  <dd>{finding.actual}</dd>
-                  <dt>기준</dt>
-                  <dd>{finding.expected}</dd>
-                </dl>
-
-                <Disclosure summary="개선 방향" plain>
-                  <div className="finding-details">
-                    <Code block>{finding.suggestion}</Code>
-                    {finding.helpUrl && (
-                      <a href={finding.helpUrl} target="_blank" rel="noreferrer">
-                        검수 기준 보기 ↗
-                      </a>
-                    )}
-                    {finding.css && (
-                      <Button disabled={!!busy} onClick={() => onPreviewCss(finding.id)}>
-                        CSS 미리보기 · 선택 자동화
-                      </Button>
-                    )}
-                  </div>
-                </Disclosure>
-              </Card>
-            ))}
-
-            {!displayedFindings.length && (
-              <Text as="p" size="xs" tone="muted">
-                이 필터에 해당하는 의견이 없습니다. 미검증 항목은 체크리스트에서 확인하세요.
-              </Text>
-            )}
-          </>
-        ) : tab === 'redlines' ? (
-          <>
-            <Text as="p" size="xs" tone="muted">
-              항목에 마우스를 올리거나 클릭하면 캔버스 위 해당 요소의 실측·기준 레드라인이 강조됩니다.
-            </Text>
-            {(run.tokenResults || []).length > 0 ? (
-              <div className="token-qa-list">
-                {run.tokenResults.map(token => {
-                  const failCount = (token.matches || []).filter(m => !m.pass).length;
-                  const sample =
-                    (token.matches || []).find(m => !m.pass) || (token.matches || [])[0];
-                  const isActive = activeRuleId === token.id;
-                  return (
-                    <Card
-                      key={token.id}
-                      variant="outlined"
-                      padding="sm"
-                      selected={isActive}
-                      className="token-qa-card"
-                      onMouseEnter={() => onHoverRule?.(token.id)}
-                      onMouseLeave={() => onHoverRule?.('')}
-                      onClick={() => onHoverRule?.(isActive ? '' : token.id)}
-                    >
-                      <div className="finding-tags">
-                        <Text as="strong" size="xs" weight="semibold">
-                          {token.name}
-                        </Text>
-                        <span className="finding-source">
-                          <Badge value={token.status} />
-                        </span>
-                      </div>
-                      <Code>{token.selector}</Code>
-                      <dl className="kv-list">
-                        <dt>기준</dt>
-                        <dd>
-                          {token.property}: <strong>{token.expected}</strong> (±{token.tolerance}px)
-                        </dd>
-                        <dt>실측</dt>
-                        <dd>
-                          {sample
-                            ? `${sample.actual} (${token.matches.length}개 매칭${
-                                failCount ? `, ${failCount}건 위반` : ''
-                              })`
-                            : token.reason || '매칭 요소 없음'}
-                        </dd>
-                      </dl>
-                    </Card>
-                  );
-                })}
-              </div>
-            ) : (
+          {!run ? (
+            <div>
               <EmptyState
-                icon={Ruler}
+                icon={mode === 'redline' ? Ruler : Box}
                 size="sm"
-                title="적용된 레드라인 템플릿이 없습니다"
-                description="Lucian UI 표준이나 A~J 리스트 레드라인 템플릿을 추가한 뒤 화면을 다시 수집하세요."
-                actions={
-                  <Button primary iconStart={Plus} onClick={onOpenTemplates}>
-                    검증 템플릿 선택
-                  </Button>
+                title="측정 전입니다"
+                description={
+                  mode === 'redline'
+                    ? '화면을 수집하면 요소 간격·패딩 도면과 디자인 토큰 스펙을 확인할 수 있습니다.'
+                    : '화면을 수집하면 접근성·UX 검수 의견과 체크리스트를 확인할 수 있습니다.'
                 }
               />
-            )}
-          </>
-        ) : tab === 'elements' ? (
-          <>
-            <Text as="p" size="xs" tone="muted">
-              실제 DOM 기반 분해 · 숨겨진 상태는 별도 수집하세요.
-            </Text>
-            {selectedElement && (
-              <ElementDetails
-                element={selectedElement}
-                compare={compareElement}
-                onPin={onOpenPinModal}
-              />
-            )}
-            <div className="element-tree">
-              {run.elements.map(element => (
-                <button
-                  type="button"
-                  className={selected === element.id ? 'active' : ''}
-                  key={element.id}
-                  style={{ paddingLeft: 12 + getElementDepth(element, run.elements) * 12 }}
-                  onClick={event => onSelectElement(element.id, event.shiftKey)}
-                >
-                  <Code>{element.role || element.tag}</Code>
-                  <span>{element.name || element.component || element.selector}</span>
-                </button>
-              ))}
+              {mode === 'audit' && (
+                <div className="evidence-legend">
+                  <StatusDot label="확인된 실패" tone="danger" size="sm" />
+                  <StatusDot label="검토 후보" tone="warning" size="sm" />
+                  <StatusDot label="미검증" tone="neutral" size="sm" />
+                </div>
+              )}
             </div>
-
-            {run.actions.length > 0 && (
-              <div className="actions-list">
-                <Text as="h3" size="sm" weight="semibold">
-                  발견한 메뉴·탭 상태
-                </Text>
-                <Text as="p" size="xs" tone="muted">
-                  앱에서 직접 상태를 연 뒤 확장으로 수집하거나, 이 동작을 선택 자동화 상태로 등록하세요.
-                </Text>
-                {run.actions.map((action, index) => (
+          ) : activeTab === 'findings' ? (
+            <>
+              <div className="filter-row">
+                {['all', 'P0', 'P1', 'P2'].map(value => (
                   <Button
-                    key={index}
-                    fullWidth
-                    iconStart={Plus}
-                    onClick={() => onRegisterActionState(action, screen)}
+                    key={value}
+                    variant={filter === value ? 'solid' : 'outline'}
+                    tone={filter === value ? 'accent' : 'neutral'}
+                    aria-pressed={filter === value}
+                    onClick={() => onChangeFilter(value)}
                   >
-                    {action.name || action.selector}
+                    {value === 'all' ? '전체' : value}
                   </Button>
                 ))}
               </div>
-            )}
-          </>
-        ) : (
-          <>
-            <Text as="p" size="xs" tone="muted">
-              자동 검사는 일부 접근성·레이아웃 기준만 다룹니다. 전체 WCAG 준수나 업무 흐름 통과를 의미하지 않습니다.
-            </Text>
-            {run.checks.map((check, index) => (
-              <div className="check-row" key={`${check.id}-${index}`}>
-                <div>
-                  <Text as="strong" size="xs" weight="semibold">
-                    {check.name}
-                  </Text>
-                  <Text size="xs" tone="muted">
-                    {check.source || 'system'}
-                  </Text>
-                  {check.note && (
-                    <Text as="p" size="xs" tone="muted">
-                      {check.note}
+              <Text as="p" size="xs" tone="muted">
+                UX·접근성 위반과 수동 검수 의견 목록입니다. 필터는 전체 판정에 영향을 주지 않습니다.
+              </Text>
+
+              {displayedFindings.map(finding => (
+                <Card
+                  id={`finding-${finding.id}`}
+                  variant="outlined"
+                  padding="sm"
+                  className="finding-card"
+                  key={finding.id}
+                >
+                  <div className="finding-tags">
+                    <Badge value={finding.severity} shape="rounded" />
+                    <Badge value={finding.status} />
+                    <Text size="xs" tone="muted" className="finding-source">
+                      {finding.source}
                     </Text>
+                  </div>
+
+                  <Text as="h3" size="sm" weight="semibold">
+                    {finding.title}
+                  </Text>
+
+                  <button
+                    type="button"
+                    className="selector-button"
+                    onClick={() => {
+                      const el = run.elements.find(item => item.selector === finding.selector);
+                      if (el) onSelectElement(el.id);
+                    }}
+                  >
+                    {finding.selector}
+                  </button>
+
+                  <dl className="kv-list">
+                    <dt>실측</dt>
+                    <dd>{finding.actual}</dd>
+                    <dt>기준</dt>
+                    <dd>{finding.expected}</dd>
+                  </dl>
+
+                  <Disclosure summary="개선 방향" plain>
+                    <div className="finding-details">
+                      <Code block>{finding.suggestion}</Code>
+                      {finding.helpUrl && (
+                        <a href={finding.helpUrl} target="_blank" rel="noreferrer">
+                          검수 기준 보기 ↗
+                        </a>
+                      )}
+                      {finding.css && (
+                        <Button disabled={!!busy} onClick={() => onPreviewCss(finding.id)}>
+                          CSS 미리보기 · 선택 자동화
+                        </Button>
+                      )}
+                    </div>
+                  </Disclosure>
+                </Card>
+              ))}
+
+              {!displayedFindings.length && (
+                <Text as="p" size="xs" tone="muted">
+                  이 필터에 해당하는 검수 의견이 없습니다. 미검증 항목은 체크리스트에서 확인하세요.
+                </Text>
+              )}
+            </>
+          ) : activeTab === 'checks' ? (
+            <>
+              <Text as="p" size="xs" tone="muted">
+                자동 검사는 일부 접근성·레이아웃 기준만 다룹니다. 수동 항목에 근거를 기록해 판정을 확정하세요.
+              </Text>
+              {run.checks.map((check, index) => (
+                <div className="check-row" key={`${check.id}-${index}`}>
+                  <div>
+                    <Text as="strong" size="xs" weight="semibold">
+                      {check.name}
+                    </Text>
+                    <Text size="xs" tone="muted">
+                      {check.source || 'system'}
+                    </Text>
+                    {check.note && (
+                      <Text as="p" size="xs" tone="muted">
+                        {check.note}
+                      </Text>
+                    )}
+                  </div>
+                  <Badge value={check.status} />
+                  {check.source === 'manual' && (
+                    <Button variant="ghost" onClick={() => onOpenReviewModal(check)}>
+                      근거 기록
+                    </Button>
                   )}
                 </div>
-                <Badge value={check.status} />
-                {check.source === 'manual' && (
-                  <Button variant="ghost" onClick={() => onOpenReviewModal(check)}>
-                    근거 기록
-                  </Button>
-                )}
-              </div>
-            ))}
+              ))}
 
-            {run.comparison && (
-              <div className="comparison">
-                <Text as="h3" size="sm" weight="semibold">
-                  이전 검수와 비교
-                </Text>
-                <Text as="p" size="xs" tone="muted">
-                  {run.comparison.reason || '동일 URL·상태·뷰포트·정책 비교'}
-                </Text>
-                {run.comparison.items.map((item, index) => (
-                  <Text as="p" size="xs" key={index}>
-                    <strong>{COMPARISON_LABELS[item.change]}</strong> · {item.selector}
+              {run.comparison && (
+                <div className="comparison">
+                  <Text as="h3" size="sm" weight="semibold">
+                    이전 검수와 비교
                   </Text>
+                  <Text as="p" size="xs" tone="muted">
+                    {run.comparison.reason || '동일 URL·상태·뷰포트·정책 비교'}
+                  </Text>
+                  {run.comparison.items.map((item, index) => (
+                    <Text as="p" size="xs" key={index}>
+                      <strong>{COMPARISON_LABELS[item.change]}</strong> · {item.selector}
+                    </Text>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : activeTab === 'redlines' ? (
+            <>
+              <Text as="p" size="xs" tone="muted">
+                토큰 항목에 마우스를 올리면 캔버스에 실측±오차 레드라인이 강조됩니다.
+              </Text>
+              {tokenResults.length > 0 ? (
+                <div className="token-qa-list">
+                  {tokenResults.map(token => {
+                    const failCount = (token.matches || []).filter(m => !m.pass).length;
+                    const sample =
+                      (token.matches || []).find(m => !m.pass) || (token.matches || [])[0];
+                    const isActive = activeRuleId === token.id;
+                    return (
+                      <Card
+                        key={token.id}
+                        variant="outlined"
+                        padding="sm"
+                        selected={isActive}
+                        className="token-qa-card"
+                        onMouseEnter={() => onHoverRule?.(token.id)}
+                        onMouseLeave={() => onHoverRule?.('')}
+                        onClick={() => onHoverRule?.(isActive ? '' : token.id)}
+                      >
+                        <div className="finding-tags">
+                          <Text as="strong" size="xs" weight="semibold">
+                            {token.name}
+                          </Text>
+                          <span className="finding-source">
+                            <Badge value={token.status} />
+                          </span>
+                        </div>
+                        <Code>{token.selector}</Code>
+                        <dl className="kv-list">
+                          <dt>기준</dt>
+                          <dd>
+                            {token.property}: <strong>{token.expected}</strong> (±{token.tolerance}px)
+                          </dd>
+                          <dt>실측</dt>
+                          <dd>
+                            {sample
+                              ? `${sample.actual} (${token.matches.length}개 매칭${
+                                  failCount ? `, ${failCount}건 오차` : ''
+                                })`
+                              : token.reason || '매칭 요소 없음'}
+                          </dd>
+                        </dl>
+                      </Card>
+                    );
+                  })}
+                </div>
+              ) : (
+                <EmptyState
+                  icon={Ruler}
+                  size="sm"
+                  title="등록된 레드라인 토큰이 없습니다"
+                  description="Lucian UI 표준이나 A~J 리스트 레드라인 템플릿을 추가한 뒤 화면을 다시 수집하세요."
+                  actions={
+                    <Button primary iconStart={Plus} onClick={onOpenTemplates}>
+                      검증 템플릿 선택
+                    </Button>
+                  }
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <Text as="p" size="xs" tone="muted">
+                캔버스에서 요소를 호버하면 간격·패딩을 즉시 확인하고, 클릭 후 다른 요소를 호버하면 두 요소 간 거리를 측정합니다.
+              </Text>
+              {selectedElement && (
+                <ElementDetails
+                  element={selectedElement}
+                  compare={compareElement}
+                  onPin={onOpenPinModal}
+                />
+              )}
+              <div className="element-tree">
+                {run.elements.map(element => (
+                  <button
+                    type="button"
+                    className={selected === element.id ? 'active' : ''}
+                    key={element.id}
+                    style={{ paddingLeft: 12 + getElementDepth(element, run.elements) * 12 }}
+                    onClick={event => onSelectElement(element.id, event.shiftKey)}
+                  >
+                    <Code>{element.role || element.tag}</Code>
+                    <span>{element.name || element.component || element.selector}</span>
+                  </button>
                 ))}
               </div>
-            )}
-          </>
-        )}
+
+              {run.actions.length > 0 && (
+                <div className="actions-list">
+                  <Text as="h3" size="sm" weight="semibold">
+                    발견한 메뉴·탭 상태
+                  </Text>
+                  <Text as="p" size="xs" tone="muted">
+                    앱에서 직접 상태를 연 뒤 확장으로 수집하거나, 이 동작을 선택 자동화 상태로 등록하세요.
+                  </Text>
+                  {run.actions.map((action, index) => (
+                    <Button
+                      key={index}
+                      fullWidth
+                      iconStart={Plus}
+                      onClick={() => onRegisterActionState(action, screen)}
+                    >
+                      {action.name || action.selector}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </div>
       </Tabs>
     </aside>

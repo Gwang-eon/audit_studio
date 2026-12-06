@@ -1,5 +1,6 @@
 import React from 'react';
 import { Checkbox, IconButton, Select } from '@lucian-seo/lucian-ui/common';
+import { SegmentedControl } from '@lucian-seo/lucian-ui/derived';
 import { LayoutGrid, Scan } from 'lucide-react';
 import { Button } from './Primitives.jsx';
 
@@ -22,6 +23,8 @@ const ZOOM_OPTIONS = [
 ];
 
 export function WorkBar({
+  mode,
+  onChangeMode,
   width,
   height,
   onChangeViewport,
@@ -44,6 +47,18 @@ export function WorkBar({
 }) {
   return (
     <div className="workbar" role="toolbar" aria-label="대상 화면과 작업 패널">
+      <SegmentedControl
+        name="studio-mode"
+        label="작업 모드"
+        size="sm"
+        value={mode}
+        onChange={onChangeMode}
+        options={[
+          { value: 'audit', label: 'UX 검수' },
+          { value: 'redline', label: '레드라인' },
+        ]}
+      />
+
       <div className="workbar-field">
         <span id="viewport-label">대상 뷰포트</span>
         <Select
@@ -101,7 +116,7 @@ export function WorkBar({
         checked={overlay}
         onChange={event => onToggleOverlay(event.target.checked)}
       >
-        레드라인
+        {mode === 'redline' ? '치수선' : '이슈 표시'}
       </Checkbox>
 
       <div className="panel-toolbar" role="group" aria-label="작업 패널">

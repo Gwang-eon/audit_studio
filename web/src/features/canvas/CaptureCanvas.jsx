@@ -45,6 +45,7 @@ function PixelRuler({ viewportWidth, scale }) {
 }
 
 export function CaptureCanvas({
+  mode = 'audit',
   run,
   scale,
   requested,
@@ -170,11 +171,32 @@ export function CaptureCanvas({
                   ))}
                 </g>
 
-                {overlay && !activeRuleId && !selected && !hovered && (
+                {/* REDLINE MODE: Blueprint spacing, hover box-model, token spec guides */}
+                {mode === 'redline' && overlay && !activeRuleId && !selected && !hovered && (
                   <AutoLayoutRedlines elements={run.elements} bounds={bounds} />
                 )}
 
-                {overlay &&
+                {mode === 'redline' && overlay && activeRuleId && (
+                  <TokenRuleGuides
+                    token={(run.tokenResults || []).find(token => token.id === activeRuleId)}
+                    elements={run.elements}
+                    bounds={bounds}
+                  />
+                )}
+
+                {mode === 'redline' && overlay && (
+                  <InteractiveRedlineGuides
+                    selected={selected}
+                    hovered={hovered}
+                    compare={compare}
+                    elements={run.elements}
+                    bounds={bounds}
+                  />
+                )}
+
+                {/* AUDIT MODE: Findings (P0/P1/P2) overlays only */}
+                {mode === 'audit' &&
+                  overlay &&
                   run.findings
                     .filter(finding => finding.rect)
                     .map((finding, index) => (
@@ -202,24 +224,6 @@ export function CaptureCanvas({
                         </text>
                       </g>
                     ))}
-
-                {overlay && activeRuleId && (
-                  <TokenRuleGuides
-                    token={(run.tokenResults || []).find(token => token.id === activeRuleId)}
-                    elements={run.elements}
-                    bounds={bounds}
-                  />
-                )}
-
-                {overlay && (
-                  <InteractiveRedlineGuides
-                    selected={selected}
-                    hovered={hovered}
-                    compare={compare}
-                    elements={run.elements}
-                    bounds={bounds}
-                  />
-                )}
 
                 {[selected, compare].filter(Boolean).map((element, index) => (
                   <g

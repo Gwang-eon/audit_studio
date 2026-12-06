@@ -120,11 +120,13 @@ try{
   await page.screenshot({path:path.join(visualDir,'05-full-canvas.png'),fullPage:true});
   await page.getByRole('button',{name:'패널 복원',exact:true}).click();
   console.log('Inspect element selection');
-  await page.getByRole('tab',{name:'화면 구조',exact:true}).click();
+  await page.getByRole('radio',{name:'레드라인',exact:true}).click({force:true});
+  await page.getByRole('tab',{name:'요소 구조',exact:true}).click();
   await page.locator('.element-tree button').first().click();
   await page.locator('.element-detail').waitFor();
   await page.locator('.element-tree button').nth(1).click({modifiers:['Shift']});
   await page.locator('.gap-result').waitFor();
+  await page.getByRole('radio',{name:'UX 검수',exact:true}).click({force:true});
   console.log('Inspect library dialog');
   await page.getByRole('button',{name:'디자인 라이브러리',exact:false}).click();
   await page.getByRole('dialog').getByRole('heading',{name:'디자인 라이브러리 등록'}).waitFor();
