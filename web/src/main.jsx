@@ -242,6 +242,9 @@ function App() {
             onUpdateScreenPattern={(targetScreenId, patternId) =>
               perform('화면 패턴 저장', async () => {
                 await apiCall(`${projectPath}/screens/${targetScreenId}`, { patternId }, 'PATCH');
+                if (run && run.screenId === targetScreenId) {
+                  setRun(await apiCall(`/api/runs/${run.id}`));
+                }
               })
             }
             onOpenModal={setModal}
@@ -358,6 +361,15 @@ function App() {
             onHoverRule={setActiveRuleId}
             onOpenTemplates={() => setModal('tokens')}
             onOpenRemediateModal={finding => setModal({ type: 'remediate', finding })}
+            onApplyPattern={(targetScreenId, patternId) =>
+              perform('화면 패턴 매칭 적용', async () => {
+                await apiCall(`${projectPath}/screens/${targetScreenId}`, { patternId }, 'PATCH');
+                if (run) {
+                  setRun(await apiCall(`/api/runs/${run.id}`));
+                }
+              })
+            }
+            onOpenPatternOverride={patternMatch => setModal({ type: 'pattern-override', patternMatch })}
             onPreviewCss={findingId =>
               perform('CSS 미리보기', async () =>
                 waitJob(await apiCall(`/api/runs/${run.id}/preview`, { findingId }))

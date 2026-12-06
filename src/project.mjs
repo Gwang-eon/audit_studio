@@ -17,16 +17,138 @@ export function sameOriginUrl(value, base) {
   return url.href;
 }
 
-export async function readSkill({ name, content, filePath }) {
-  if (filePath) {
-    if (!/\.md$/i.test(filePath)) throw new Error('Markdown 스킬 파일을 선택하세요.');
-    if ((await stat(filePath)).size > 150000) throw new Error('스킬은 150KB 이하로 등록하세요.');
-    content = await readFile(filePath, 'utf8');
+const SKILL_ALLOWED_EXT = /\.(?:md|txt|json|ya?ml|mjs|cjs|js|ts|jsx|tsx|py|sh|css)$/i;
+const SKILL_ROLES = new Set(['general', 'ux-audit', 'redline', 'markup-fix', 'a11y', 'design-system']);
+
+function parseSkillFrontmatter(content) {
+  const meta = String(content || '').match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const field = key =>
+    meta?.[1].match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))?.[1].replace(/^['"]|['"]$/g, '').trim();
+  return {
+    name: field('name'),
+    description: field('description'),
+    role: field('role'),
+  };
+}
+
+export async function readSkillDirectory(directory) {
+  const root = await realpath(directory);
+  const files = [];
+  let totalBytes = 0;
+
+  async function walk(dir, depth = 0) {
+    if (depth > 4 || files.length >= 40) return;
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (OMIT.has(entry.name) || entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(full, depth + 1);
+      } else if (SKILL_ALLOWED_EXT.test(entry.name)) {
+        if (files.length >= 40) return;
+        const info = await stat(full);
+        if (info.size > 150000 || totalBytes + info.size > 600000) continue;
+        const content = await readFile(full, 'utf8');
+        totalBytes += info.size;
+        const rel = path.relative(root, full).split(path.sep).join('/');
+        files.push({
+          path: rel,
+          kind: rel.startsWith('scripts/')
+            ? 'script'
+            : rel.startsWith('references/')
+              ? 'reference'
+              : rel.startsWith('assets/')
+                ? 'asset'
+                : rel.toLowerCase() === 'skill.md'
+                  ? 'entrypoint'
+                  : 'file',
+          size: info.size,
+          content,
+        });
+      }
+    }
   }
-  if (typeof content !== 'string' || !content.trim() || content.length > 150000) throw new Error('스킬 본문이 필요합니다. (최대 150KB)');
-  const meta = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  const field = key => meta?.[1].match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))?.[1].replace(/^['"]|['"]$/g, '');
-  return { name: name || field('name') || path.basename(filePath || '사용자 검수 스킬', '.md'), description: field('description') || '사용자가 등록한 검수 지침', content, source: filePath || 'uploaded', registeredAt: new Date().toISOString() };
+
+  await walk(root);
+  if (!files.length) throw new Error('스킬 폴더에서 읽을 수 있는 파일(SKILL.md, .md, .js 등)을 찾지 못했습니다.');
+  return { root, files };
+}
+
+export async function readSkill({ name, role, content, filePath, directory, files }) {
+  let bundleFiles = [];
+  let mainContent = content || '';
+  let source = 'uploaded';
+
+  if (directory) {
+    const loaded = await readSkillDirectory(directory);
+    bundleFiles = loaded.files;
+    source = loaded.root;
+    const entry =
+      bundleFiles.find(f => f.path.toLowerCase() === 'skill.md') ||
+      bundleFiles.find(f => /\.md$/i.test(f.path)) ||
+      bundleFiles[0];
+    mainContent = entry?.content || '';
+  } else if (Array.isArray(files) && files.length) {
+    if (files.length > 40) throw new Error('스킬 번들은 최대 40개 파일까지 등록할 수 있습니다.');
+    let totalBytes = 0;
+    for (const item of files) {
+      const rel = String(item?.path || '').replace(/^\/+/, '').replace(/\\/g, '/');
+      const body = typeof item?.content === 'string' ? item.content : '';
+      if (!rel || rel.includes('..') || !SKILL_ALLOWED_EXT.test(rel)) continue;
+      const size = Buffer.byteLength(body, 'utf8');
+      if (size > 150000 || totalBytes + size > 600000) {
+        throw new Error('스킬 번들 파일 크기 제한(개별 150KB, 전체 600KB)을 초과했습니다.');
+      }
+      totalBytes += size;
+      bundleFiles.push({
+        path: rel,
+        kind: rel.startsWith('scripts/')
+          ? 'script'
+          : rel.startsWith('references/')
+            ? 'reference'
+            : rel.startsWith('assets/')
+              ? 'asset'
+              : rel.toLowerCase().endsWith('skill.md')
+                ? 'entrypoint'
+                : 'file',
+        size,
+        content: body,
+      });
+    }
+    if (!bundleFiles.length) throw new Error('지원되는 스킬 파일(.md, .js, .mjs, .json, .py 등)이 필요합니다.');
+    const entry =
+      bundleFiles.find(f => f.path.toLowerCase().endsWith('skill.md')) ||
+      bundleFiles.find(f => /\.md$/i.test(f.path)) ||
+      bundleFiles[0];
+    mainContent = mainContent || entry.content;
+    source = 'bundle-upload';
+  } else if (filePath) {
+    if (!SKILL_ALLOWED_EXT.test(filePath)) throw new Error('지원되는 스킬 파일을 선택하세요.');
+    if ((await stat(filePath)).size > 150000) throw new Error('스킬은 150KB 이하로 등록하세요.');
+    mainContent = await readFile(filePath, 'utf8');
+    bundleFiles = [{ path: path.basename(filePath), kind: 'entrypoint', size: Buffer.byteLength(mainContent, 'utf8'), content: mainContent }];
+    source = filePath;
+  }
+
+  if (typeof mainContent !== 'string' || !mainContent.trim() || mainContent.length > 150000) {
+    throw new Error('스킬 본문이 필요합니다. (최대 150KB)');
+  }
+
+  if (!bundleFiles.length) {
+    bundleFiles = [{ path: 'SKILL.md', kind: 'entrypoint', size: Buffer.byteLength(mainContent, 'utf8'), content: mainContent }];
+  }
+
+  const parsed = parseSkillFrontmatter(mainContent);
+  const resolvedRole = SKILL_ROLES.has(role) ? role : SKILL_ROLES.has(parsed.role) ? parsed.role : 'general';
+
+  return {
+    name: name || parsed.name || path.basename(directory || filePath || '사용자 검수 스킬', '.md'),
+    description: parsed.description || '사용자가 등록한 검수 지침',
+    role: resolvedRole,
+    content: mainContent,
+    files: bundleFiles,
+    source,
+    registeredAt: new Date().toISOString(),
+  };
 }
 
 export async function inspectProject(directory) {

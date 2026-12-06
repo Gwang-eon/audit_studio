@@ -4,6 +4,7 @@ import path from 'node:path';
 import { inspectProject, targetUrl, validateTokens } from '../project.mjs';
 import { inspectLibrary } from '../library.mjs';
 import { handoff, handoffMarkdown } from '../audit.mjs';
+import { evaluateScreenPattern } from '../pattern-matcher.mjs';
 import { errorWithStatus, MIME, readJsonBody, sendJson } from './http-utils.mjs';
 
 export async function handleProjectsRoute(req, res, url, ctx) {
@@ -22,6 +23,7 @@ export async function handleProjectsRoute(req, res, url, ctx) {
       libraries: [],
       skillIds: ['builtin-ui-ux'],
       tokens: [],
+      patternOverrides: {},
       screens: [],
       navigation: [],
       connectedAt: null,
@@ -122,8 +124,71 @@ export async function handleProjectsRoute(req, res, url, ctx) {
     if (typeof input.name === 'string' && input.name.trim()) {
       screen.name = input.name.trim().slice(0, 150);
     }
-    await store.save();
+    let updatedRunId = null;
+    if (screen.lastRunId) {
+      const lastRun = store.data.runs.find(r => r.id === screen.lastRunId);
+      if (lastRun) {
+        lastRun.screenPatternId = screen.patternId || '';
+        lastRun.patternMatch = evaluateScreenPattern(
+          { elements: lastRun.elements },
+          screen.patternId || '',
+          project.patternOverrides || {}
+        );
+        updatedRunId = lastRun.id;
+      }
+    }
+    await store.save(updatedRunId);
     return sendJson(res, screen);
+  }
+
+  if (req.method === 'PATCH' && action?.startsWith('pattern-rules/')) {
+    const patternId = decodeURIComponent(action.slice('pattern-rules/'.length));
+    const input = await readJsonBody(req);
+    if (!project.patternOverrides) project.patternOverrides = {};
+    project.patternOverrides[patternId] = {
+      note: String(input.note || '').slice(0, 1000),
+      disabledSlotIds: Array.isArray(input.disabledSlotIds)
+        ? input.disabledSlotIds.map(String).slice(0, 20)
+        : [],
+      slotSelectors:
+        input.slotSelectors && typeof input.slotSelectors === 'object'
+          ? Object.fromEntries(
+              Object.entries(input.slotSelectors)
+                .filter(([, v]) => typeof v === 'string' && v.trim())
+                .slice(0, 20)
+                .map(([k, v]) => [String(k), v.trim().slice(0, 300)])
+            )
+          : {},
+      customSlots: Array.isArray(input.customSlots)
+        ? input.customSlots
+            .filter(s => s && typeof s.selector === 'string' && s.selector.trim())
+            .slice(0, 10)
+            .map((s, idx) => ({
+              id: String(s.id || `custom-${idx + 1}`).slice(0, 40),
+              label: String(s.label || `커스텀 슬롯 ${idx + 1}`).slice(0, 80),
+              selector: s.selector.trim().slice(0, 300),
+              required: s.required !== false,
+            }))
+        : [],
+    };
+
+    // Re-evaluate latest runs using this pattern immediately
+    let dirtyRunId = null;
+    for (const screen of project.screens) {
+      if (screen.patternId === patternId && screen.lastRunId) {
+        const lastRun = store.data.runs.find(r => r.id === screen.lastRunId);
+        if (lastRun) {
+          lastRun.patternMatch = evaluateScreenPattern(
+            { elements: lastRun.elements },
+            patternId,
+            project.patternOverrides
+          );
+          dirtyRunId = lastRun.id;
+        }
+      }
+    }
+    await store.save(dirtyRunId);
+    return sendJson(res, { patternId, override: project.patternOverrides[patternId] });
   }
 
   if (req.method === 'POST' && action === 'discover') {

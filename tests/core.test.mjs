@@ -8,6 +8,7 @@ import { sameOriginUrl, targetUrl, inspectProject, validateTokens, readSkill } f
 import { inspectLibrary } from '../src/library.mjs';
 import { buildAudit, handoff, handoffMarkdown } from '../src/audit.mjs';
 import { canDiscover } from '../src/browser.mjs';
+import { detectPatternCandidates, evaluateScreenPattern } from '../src/pattern-matcher.mjs';
 
 const snapshot = () => ({ url:'http://localhost:3000/customers',title:'Customers',document:{width:1440,height:1000,viewportWidth:1440,viewportHeight:1000},elements:[{id:'el-1',selector:'#save',rect:{x:10,y:20,width:80,height:32}}],links:[],actions:[],tokens:[],smallTargets:[],coverage:{iframes:0,shadowHosts:0} });
 const context = () => ({ projectId:'p1',screenId:'s1',stateKey:'default',policyKey:'1',viewport:{width:1440,height:1000} });
@@ -140,4 +141,55 @@ test('runs are persisted in separate run files and reloaded on restart', async (
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('multi-file Agent Skill bundle directory preserves SKILL.md, references, scripts, and role', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'audit-skill-bundle-'));
+  try {
+    await mkdir(path.join(dir, 'references'), { recursive: true });
+    await mkdir(path.join(dir, 'scripts'), { recursive: true });
+    await writeFile(
+      path.join(dir, 'SKILL.md'),
+      '---\nname: design-qa-skill\ndescription: Multi-file QA skill\nrole: redline\n---\n# Guide\nCheck tokens.'
+    );
+    await writeFile(path.join(dir, 'references', 'tokens.md'), '# Tokens\n--space-4: 16px');
+    await writeFile(path.join(dir, 'scripts', 'helper.mjs'), 'export const x = 1;');
+
+    const skill = await readSkill({ directory: dir });
+    assert.equal(skill.name, 'design-qa-skill');
+    assert.equal(skill.role, 'redline');
+    assert.equal(skill.files.length, 3);
+    assert.ok(skill.files.some(f => f.path === 'references/tokens.md' && f.kind === 'reference'));
+    assert.ok(skill.files.some(f => f.path === 'scripts/helper.mjs' && f.kind === 'script'));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('pattern matcher detects candidates and applies project-level pattern rule overrides', () => {
+  const snap = {
+    elements: [
+      { id: '1', tag: 'h1', role: '', selector: 'h1' },
+      { id: '2', tag: 'table', role: '', selector: '#orders-table' },
+      { id: '3', tag: 'button', role: '', selector: '#new-order' },
+    ],
+  };
+  const candidates = detectPatternCandidates(snap);
+  assert.ok(candidates.some(c => c.patternId === 'PAT-01'));
+
+  const evalDefault = evaluateScreenPattern(snap, 'PAT-01', {});
+  assert.equal(evalDefault.assigned, true);
+  assert.equal(evalDefault.status, 'pass');
+
+  const evalOverride = evaluateScreenPattern(snap, 'PAT-01', {
+    'PAT-01': {
+      note: 'Custom table wrapper',
+      disabledSlotIds: ['search'],
+      slotSelectors: { collection: '#orders-table' },
+    },
+  });
+  assert.equal(evalOverride.hasOverride, true);
+  assert.equal(evalOverride.projectNote, 'Custom table wrapper');
+  assert.equal(evalOverride.slots.find(s => s.id === 'search').excluded, true);
+  assert.equal(evalOverride.slots.find(s => s.id === 'collection').matchedCount, 1);
 });

@@ -8,6 +8,7 @@ import { sameOriginUrl, readSkill } from './project.mjs';
 import { validateSnapshot, evaluateTokens, validatePng } from './capture-validation.mjs';
 import { BrowserAdapter } from './browser.mjs';
 import { buildAudit, withComparison } from './audit.mjs';
+import { evaluateScreenPattern } from './pattern-matcher.mjs';
 import {
   SCREEN_PATTERNS,
   SCREEN_PATTERN_GROUPS,
@@ -72,16 +73,16 @@ export async function createApp({
   const store = await new Store(dataDir).init();
   if (!store.data.token) store.data.token = randomUUID() + randomUUID();
   if (!store.data.skills.some(item => item.source === 'builtin')) {
-    const content = await readFile(
-      path.join(ROOT, 'skills/ui-ux-redline-audit/SKILL.md'),
-      'utf8'
-    );
+    const loaded = await readSkill({
+      directory: path.join(ROOT, 'skills/ui-ux-redline-audit'),
+      name: 'ui-ux-redline-audit',
+      role: 'ux-audit',
+    });
     store.data.skills.push({
+      ...loaded,
       id: 'builtin-ui-ux',
       source: 'builtin',
-      name: 'ui-ux-redline-audit',
       description: '실측·디자인 시스템·수동 검증 근거로 개선하는 기본 스킬',
-      content,
     });
   }
   await store.save();
@@ -191,11 +192,18 @@ export async function createApp({
       preview: extra.previewOf || null,
     });
 
+    const patternMatch = evaluateScreenPattern(
+      capture.snapshot,
+      screen.patternId || '',
+      project.patternOverrides || {}
+    );
+
     const run = buildAudit(capture.snapshot, capture.axe, {
       id,
       projectId: project.id,
       screenId: screen.id,
       screenPatternId: screen.patternId || '',
+      patternMatch,
       viewport: {
         width: capture.snapshot.document.viewportWidth,
         height: capture.snapshot.document.viewportHeight,

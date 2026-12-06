@@ -42,6 +42,8 @@ export function InspectorPanel({
   onHoverRule,
   onOpenTemplates,
   onOpenRemediateModal,
+  onApplyPattern,
+  onOpenPatternOverride,
   onPreviewCss,
   onRegisterActionState,
   onOpenPinModal,
@@ -266,6 +268,79 @@ export function InspectorPanel({
             </>
           ) : activeTab === 'checks' ? (
             <>
+              {run.patternMatch && (
+                <Card variant="outlined" padding="sm" className="finding-card">
+                  <div className="finding-tags">
+                    <Text as="strong" size="xs" weight="semibold">
+                      화면 패턴 매칭
+                    </Text>
+                    <span className="finding-source">
+                      <Badge value={run.patternMatch.assigned ? run.patternMatch.status : 'not-tested'} />
+                    </span>
+                  </div>
+
+                  {run.patternMatch.assigned ? (
+                    <>
+                      <Text size="sm" weight="semibold">
+                        {run.patternMatch.label}
+                        {run.patternMatch.hasOverride ? ' · 보정됨' : ''}
+                      </Text>
+                      {run.patternMatch.projectNote && (
+                        <Text size="xs" tone="muted">
+                          {run.patternMatch.projectNote}
+                        </Text>
+                      )}
+                      <div className="token-qa-list">
+                        {(run.patternMatch.slots || []).map(slot => (
+                          <div className="finding-tags" key={slot.id}>
+                            <Text size="xs">
+                              {slot.label}
+                              {slot.excluded ? ' (예외)' : ` (${slot.matchedCount})`}
+                            </Text>
+                            <span className="finding-source">
+                              <Badge value={slot.status} />
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <Button
+                        variant="soft"
+                        onClick={() => onOpenPatternOverride?.(run.patternMatch)}
+                      >
+                        프로젝트 패턴 규칙 보정
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Text size="xs" tone="muted">
+                        아직 화면 패턴이 지정되지 않았습니다. DOM 구조 기반 추천 패턴을 선택하거나 왼쪽 패널에서 지정하세요.
+                      </Text>
+                      {(run.patternMatch.candidates || []).map(cand => (
+                        <div className="finding-tags" key={cand.patternId}>
+                          <div>
+                            <Text as="strong" size="xs" weight="semibold">
+                              {cand.label}
+                            </Text>
+                            <Text as="div" size="xs" tone="muted">
+                              {cand.reasons.join(' · ')}
+                            </Text>
+                          </div>
+                          <span className="finding-source">
+                            <Button
+                              variant="soft"
+                              tone="accent"
+                              onClick={() => onApplyPattern?.(screen.id, cand.patternId)}
+                            >
+                              적용
+                            </Button>
+                          </span>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                </Card>
+              )}
+
               <Text as="p" size="xs" tone="muted">
                 자동 검사는 일부 접근성·레이아웃 기준만 다룹니다. 수동 항목에 근거를 기록해 판정을 확정하세요.
               </Text>

@@ -11,8 +11,9 @@ const MODAL_TITLES = {
   project: '프로젝트 연결',
   'delete-project': '프로젝트 삭제',
   libraries: '디자인 라이브러리 등록',
-  skills: 'LLM 검수 스킬',
+  skills: 'LLM 검수 스킬 (Agent Skill 번들)',
   tokens: '프로젝트 레드라인 기준',
+  'pattern-override': '프로젝트 화면 패턴 규칙 보정',
   connection: '브라우저 연결',
   screen: '화면 등록',
   export: '보정 내역 내보내기',
@@ -20,6 +21,15 @@ const MODAL_TITLES = {
   review: '수동 검수 근거',
   pin: '검수 의견 등록',
 };
+
+const SKILL_ROLE_OPTIONS = [
+  ['general', '공통 (general)'],
+  ['ux-audit', 'UX 검수 (ux-audit)'],
+  ['redline', '레드라인 · 토큰 (redline)'],
+  ['markup-fix', '마크업 · 컴포넌트 보정 (markup-fix)'],
+  ['a11y', '접근성 (a11y)'],
+  ['design-system', '디자인 시스템 (design-system)'],
+];
 
 export function SettingsModal({
   modal,
@@ -38,8 +48,17 @@ export function SettingsModal({
   const type = typeof modal === 'string' ? modal : modal.type;
   const [skillTab, setSkillTab] = useState('registered');
   const [skillFiles, setSkillFiles] = useState([]);
+  const [skillRole, setSkillRole] = useState('ux-audit');
+  const [skillDir, setSkillDir] = useState('');
   const [skillText, setSkillText] = useState('');
   const [selectedSkillIds, setSelectedSkillIds] = useState(project?.skillIds || []);
+  const [patternNote, setPatternNote] = useState(modal?.patternMatch?.projectNote || '');
+  const [disabledSlots, setDisabledSlots] = useState(() =>
+    (modal?.patternMatch?.slots || []).filter(s => s.excluded).map(s => s.id)
+  );
+  const [slotSelectors, setSlotSelectors] = useState(() =>
+    Object.fromEntries((modal?.patternMatch?.slots || []).map(s => [s.id, s.selector]))
+  );
 
   const base = project ? `/api/projects/${project.id}` : '';
 
@@ -53,7 +72,7 @@ export function SettingsModal({
     <Dialog
       title={MODAL_TITLES[type]}
       close={close}
-      wide={['libraries', 'connection', 'tokens', 'skills'].includes(type)}
+      wide={['libraries', 'connection', 'tokens', 'skills', 'pattern-override'].includes(type)}
     >
       {type === 'project' && (
         <>
@@ -332,7 +351,7 @@ export function SettingsModal({
       {type === 'skills' && project && (
         <>
           <Text as="p" size="sm" tone="muted">
-            등록한 스킬을 프로젝트별로 선택합니다. 개선 요청 내보내기에 원문이 포함되며, 이 도구가 LLM 호출을 자동 실행하지는 않습니다.
+            단일 SKILL.md뿐 아니라 <Code>SKILL.md</Code> + <Code>references/*.md</Code> + <Code>scripts/*.js|mjs|py</Code>로 구성된 Agent Skill 폴더·번들을 역할(Role)별로 등록하고 프로젝트에 적용합니다.
           </Text>
           <SegmentedControl
             name="skills-tab"
@@ -342,7 +361,7 @@ export function SettingsModal({
             onChange={setSkillTab}
             options={[
               { value: 'registered', label: '등록된 스킬' },
-              { value: 'add', label: '스킬 추가' },
+              { value: 'add', label: '스킬 번들 추가' },
             ]}
           />
 
@@ -351,26 +370,41 @@ export function SettingsModal({
               <div className="skill-list">
                 {data.skills.map(skill => (
                   <Card variant="outlined" padding="sm" key={skill.id}>
-                    <Checkbox
-                      checked={selectedSkillIds.includes(skill.id)}
-                      onChange={event =>
-                        setSelectedSkillIds(ids =>
-                          event.target.checked
-                            ? [...ids, skill.id]
-                            : ids.filter(id => id !== skill.id)
-                        )
-                      }
-                    >
-                      <span>
-                        <Text as="strong" size="sm" weight="semibold">
-                          {skill.name}
-                        </Text>
-                        <Text as="div" size="xs" tone="muted">
-                          {skill.description}
-                        </Text>
+                    <div className="finding-tags">
+                      <Checkbox
+                        checked={selectedSkillIds.includes(skill.id)}
+                        onChange={event =>
+                          setSelectedSkillIds(ids =>
+                            event.target.checked
+                              ? [...ids, skill.id]
+                              : ids.filter(id => id !== skill.id)
+                          )
+                        }
+                      >
+                        <span>
+                          <Text as="strong" size="sm" weight="semibold">
+                            {skill.name}
+                          </Text>
+                          <Text as="div" size="xs" tone="muted">
+                            {skill.description}
+                          </Text>
+                        </span>
+                      </Checkbox>
+                      <span className="finding-source">
+                        <Code>role: {skill.role || 'general'}</Code>{' '}
+                        <Code>{(skill.files || []).length || 1} files</Code>
                       </span>
-                    </Checkbox>
-                    <Disclosure summary="스킬 원문" plain>
+                    </div>
+                    <Disclosure summary="스킬 파일 구성 및 원문" plain>
+                      {(skill.files || []).length > 0 && (
+                        <div className="template-rule-preview">
+                          {skill.files.map(file => (
+                            <Text size="xs" tone="muted" key={file.path}>
+                              • <Code>{file.path}</Code> ({file.kind}, {file.size}B)
+                            </Text>
+                          ))}
+                        </div>
+                      )}
                       <Code block>{skill.content}</Code>
                     </Disclosure>
                   </Card>
@@ -393,39 +427,84 @@ export function SettingsModal({
             </>
           ) : (
             <form
-              onSubmit={submitForm('스킬 등록', async fields => {
-                await apiCall('/api/skills', { ...fields, content: skillText });
-                notify('스킬을 등록했습니다. 등록된 스킬 목록에서 선택해 저장하세요.');
+              onSubmit={submitForm('스킬 번들 등록', async fields => {
+                const uploadedFiles = await Promise.all(
+                  skillFiles.map(async file => ({
+                    path: file.webkitRelativePath || file.name,
+                    content: await file.text(),
+                  }))
+                );
+                await apiCall('/api/skills', {
+                  name: fields.name,
+                  role: skillRole,
+                  directory: skillDir.trim() || undefined,
+                  files: uploadedFiles.length ? uploadedFiles : undefined,
+                  content: skillText.trim() || undefined,
+                });
+                notify('스킬 번들을 등록했습니다. 등록된 스킬 목록에서 선택해 저장하세요.');
                 close();
               })}
             >
               <Field label="표시 이름" optional>
                 {field => (
-                  <Input {...field} name="name" placeholder="예: 우리 서비스 UI 검수 기준" />
+                  <Input {...field} name="name" placeholder="예: 우리 서비스 UI 검수 스킬" />
                 )}
               </Field>
-              <Field label="SKILL.md 또는 Markdown 파일" optional>
+              <Field label="역할 (Role)">
+                {field => (
+                  <Select {...field} value={skillRole} onChange={e => setSkillRole(e.target.value)}>
+                    {SKILL_ROLE_OPTIONS.map(([val, label]) => (
+                      <option key={val} value={val}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <Field
+                label="로컬 스킬 폴더 경로 (권장)"
+                optional
+                hint="SKILL.md, references/, scripts/, assets/가 포함된 폴더 절대 경로 (코드는 실행하지 않고 번들로만 읽습니다)"
+              >
+                {field => (
+                  <Input
+                    {...field}
+                    value={skillDir}
+                    onChange={e => setSkillDir(e.target.value)}
+                    placeholder="/Users/me/.agents/skills/ui-ux-redline-audit"
+                  />
+                )}
+              </Field>
+              <Field
+                label="또는 다중 파일 업로드 (.md, .js, .mjs, .json, .py, .css)"
+                optional
+              >
                 {field => (
                   <FileInput
                     {...field}
-                    label="SKILL.md 또는 Markdown 파일"
-                    accept=".md,text/markdown"
+                    label="스킬 번들 파일"
+                    accept=".md,.txt,.json,.yaml,.yml,.js,.mjs,.cjs,.ts,.py,.css"
+                    multiple
                     maxSize={150000}
                     size="sm"
-                    placeholder="Markdown 파일 선택 (최대 150KB)"
+                    placeholder="SKILL.md 및 관련 js/md 파일 선택"
                     value={skillFiles}
                     onValueChange={async files => {
                       setSkillFiles(files);
-                      if (files[0]) setSkillText(await files[0].text());
+                      const entry =
+                        files.find(f => f.name.toLowerCase() === 'skill.md') ||
+                        files.find(f => f.name.endsWith('.md')) ||
+                        files[0];
+                      if (entry && !skillText) setSkillText(await entry.text());
                     }}
                   />
                 )}
               </Field>
-              <Field label="스킬 본문" required>
+              <Field label="SKILL.md 본문 (폴더/파일 미지정 시 직접 입력)" optional>
                 {field => (
                   <Textarea
                     {...field}
-                    rows={12}
+                    rows={8}
                     value={skillText}
                     onChange={event => setSkillText(event.target.value)}
                     placeholder="검수 기준과 적용 조건을 입력하세요."
@@ -440,6 +519,100 @@ export function SettingsModal({
             </form>
           )}
         </>
+      )}
+
+      {type === 'pattern-override' && project && modal.patternMatch && (
+        <form
+          onSubmit={submitForm('패턴 규칙 보정 저장', async () => {
+            await apiCall(
+              `${base}/pattern-rules/${encodeURIComponent(modal.patternMatch.patternId)}`,
+              {
+                note: patternNote,
+                disabledSlotIds: disabledSlots,
+                slotSelectors,
+              },
+              'PATCH'
+            );
+            if (run) {
+              const refreshedRun = await apiCall(`/api/runs/${run.id}`);
+              setRun(refreshedRun);
+            }
+            notify('프로젝트 업무에 맞게 화면 패턴 규칙을 보정했습니다.');
+            close();
+          })}
+        >
+          <Text as="p" size="sm" tone="muted">
+            <strong>{modal.patternMatch.label}</strong> 패턴의 기본 슬롯 선택자를 이 프로젝트의 실제 DOM 구조에 맞게 수정하거나, 업무상 불필요한 슬롯을 예외 처리할 수 있습니다.
+          </Text>
+
+          <div className="skill-list">
+            {(modal.patternMatch.slots || []).map(slot => {
+              const isDisabled = disabledSlots.includes(slot.id);
+              return (
+                <Card variant="outlined" padding="sm" key={slot.id}>
+                  <div className="finding-tags">
+                    <Text as="strong" size="xs" weight="semibold">
+                      {slot.label}
+                    </Text>
+                    <span className="finding-source">
+                      <Checkbox
+                        size="sm"
+                        checked={isDisabled}
+                        onChange={e =>
+                          setDisabledSlots(prev =>
+                            e.target.checked
+                              ? [...prev, slot.id]
+                              : prev.filter(id => id !== slot.id)
+                          )
+                        }
+                      >
+                        예외 처리 (미적용)
+                      </Checkbox>
+                    </span>
+                  </div>
+                  <Field label="매칭 CSS 선택자" size="sm">
+                    {field => (
+                      <Input
+                        {...field}
+                        size="sm"
+                        disabled={isDisabled}
+                        value={slotSelectors[slot.id] || ''}
+                        onChange={e =>
+                          setSlotSelectors(prev => ({ ...prev, [slot.id]: e.target.value }))
+                        }
+                      />
+                    )}
+                  </Field>
+                </Card>
+              );
+            })}
+          </div>
+
+          <Field
+            label="프로젝트 업무 보정 메모"
+            optional
+            hint="이 화면이 표준 패턴과 다른 이유나 프로젝트 고유 규칙을 기록하면 내보내기 문서에 함께 포함됩니다."
+          >
+            {field => (
+              <Textarea
+                {...field}
+                rows={4}
+                value={patternNote}
+                onChange={e => setPatternNote(e.target.value)}
+                placeholder="예: 이 목록 화면은 실시간 스트림이라 검색창 대신 상단 상태 필터만 사용함."
+              />
+            )}
+          </Field>
+
+          <div className="form-actions">
+            <Button type="button" onClick={close}>
+              취소
+            </Button>
+            <Button primary type="submit">
+              패턴 보정 저장
+            </Button>
+          </div>
+        </form>
       )}
 
       {type === 'tokens' && project && (
