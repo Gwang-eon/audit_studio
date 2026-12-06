@@ -1,0 +1,2528 @@
+{
+  "package": "@lucian-seo/lucian-ui",
+  "installedVersion": "0.1.3",
+  "capturedAt": "2026-12-05",
+  "components": [
+    {
+      "layer": "common",
+      "name": "AspectRatio",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/AspectRatio/AspectRatio.d.ts",
+      "sha256": "776a8ca7b73bdac2b37725a271924b81764dbb3d7a76a69f1da0d16f79c14806",
+      "apiFields": [
+        "children",
+        "ratio",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Avatar",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Avatar/Avatar.d.ts",
+      "sha256": "01e88dbfb6ad57dc981bb32e5f5b261dd5e1c5bd1713c3a8330511acb3114432",
+      "apiFields": [
+        "name",
+        "src",
+        "size",
+        "shape",
+        "status",
+        "fallbackIcon",
+        "tint",
+        "decorative",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Badge",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Badge/Badge.d.ts",
+      "sha256": "88c47d96c5aae208aaa7c637f9603bb40d98e6365495332cea45e12561d8a2db",
+      "apiFields": [
+        "children",
+        "variant",
+        "tone",
+        "size",
+        "shape",
+        "dot",
+        "icon",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Blockquote",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Blockquote/Blockquote.d.ts",
+      "sha256": "fd4cdb0d89efb98939e2414e39e80697e34921e19b492df73ab3244b3b770423",
+      "apiFields": [
+        "children",
+        "cite",
+        "sourceUrl",
+        "icon",
+        "className",
+        "id"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Button",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Button/Button.d.ts",
+      "sha256": "128c19669b25571dbe5e3072a7efe8b1a1d907af29231260821b23288de8da4c",
+      "apiFields": [
+        "children",
+        "variant",
+        "tone",
+        "size",
+        "shape",
+        "iconStart",
+        "iconEnd",
+        "loading",
+        "disabled",
+        "fullWidth",
+        "type",
+        "href",
+        "onClick",
+        "className",
+        "ref"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "CalibratedPulse",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/CalibratedPulse/CalibratedPulse.d.ts",
+      "sha256": "8472105215d54dd25706fbd24a13923a355ae25ae5e854c1e65b3a9597124871",
+      "apiFields": [
+        "label",
+        "events",
+        "remaining",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Center",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Center/Center.d.ts",
+      "sha256": "7a43dd5bcd1531e025cb04b8fcdb633967a9f9e5623ed521f6ca215a4e89d936",
+      "apiFields": [
+        "children",
+        "as",
+        "inline",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Checkbox",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Checkbox/Checkbox.d.ts",
+      "sha256": "8c0585f638bfe0523ff3edd86a29bab2a0f616c98d960d473ae4109b243f5217",
+      "apiFields": [
+        "children",
+        "checked",
+        "defaultChecked",
+        "indeterminate",
+        "onChange",
+        "size",
+        "disabled",
+        "invalid",
+        "name",
+        "value",
+        "id",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Code",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Code/Code.d.ts",
+      "sha256": "067361657846de53f8ee036fd51ac8e352bd8890d59fe55fed7cdafab7c3e3fb",
+      "apiFields": [
+        "children",
+        "block",
+        "as",
+        "className",
+        "id",
+        "title"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Collapse",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Collapse/Collapse.d.ts",
+      "sha256": "17a7045f5485dbce649f56dc8e2e96b685ae7c15fb1a5271ab883d6176e578aa",
+      "apiFields": [
+        "children",
+        "open",
+        "axis",
+        "id",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Container",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Container/Container.d.ts",
+      "sha256": "79fa84ec2b0f3ff905559b99ecca30a2b1ff86bf204a60243a8300a63c03fa70",
+      "apiFields": [
+        "children",
+        "as",
+        "width",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Divider",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Divider/Divider.d.ts",
+      "sha256": "e0ce7575c2da0bad01feee74b28389713590bc026d0426e766750f68cbbfb6cf",
+      "apiFields": [
+        "tone",
+        "spacing",
+        "className",
+        "orientation",
+        "children"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "FileInput",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/FileInput/FileInput.d.ts",
+      "sha256": "5ee1f17313af21632f527f90b8608f99594ca55557a2716ac3e579049748a570",
+      "apiFields": [
+        "value",
+        "onValueChange",
+        "label",
+        "accept",
+        "multiple",
+        "maxSize",
+        "size",
+        "disabled",
+        "invalid",
+        "id",
+        "name",
+        "placeholder",
+        "required",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Flex",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Flex/Flex.d.ts",
+      "sha256": "958fe87779cdf130e367b211968d56d0ff3d062d0542a9e3789fb17954a72d32",
+      "apiFields": [
+        "children",
+        "direction",
+        "gap",
+        "align",
+        "justify",
+        "wrap",
+        "as",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Glass",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Glass/Glass.d.ts",
+      "sha256": "d03b17bc4eb646b59bedfca8c2e7115a98772557434c07077766a4ae1575db24",
+      "apiFields": [
+        "children",
+        "radius",
+        "rim",
+        "className",
+        "ref"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Grid",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Grid/Grid.d.ts",
+      "sha256": "923f2718b81028601dadcc17ebbd3eeeeb091d1d571a4c06e2cb07b1a89de743",
+      "apiFields": [
+        "children",
+        "as",
+        "columns",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Group",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Group/Group.d.ts",
+      "sha256": "f08529f9bea1906b4a3426f46cb578d51b65c6d404bf8ef7408cf8bb78d7fa15",
+      "apiFields": [
+        "children",
+        "gap",
+        "align",
+        "justify",
+        "wrap",
+        "grow",
+        "as",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Highlight",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Highlight/Highlight.d.ts",
+      "sha256": "d2ec1ec86e1bd7033d5db4ab958d6d6ceece523c00ade17f3762a48b96671a63",
+      "apiFields": [
+        "children",
+        "query",
+        "tone",
+        "className",
+        "id",
+        "text",
+        "matched"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Icon",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Icon/Icon.d.ts",
+      "sha256": "725a034d5862b9c99142d2208fb5ae5eef28dcc766f8ca9e7e6eb7a27bd50211",
+      "apiFields": [
+        "icon",
+        "size",
+        "tone",
+        "label",
+        "className",
+        "style"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "IconButton",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/IconButton/IconButton.d.ts",
+      "sha256": "8135ab4632fb13ab14b5b94578a3676eb853521600b665209de555f6b0329490",
+      "apiFields": [
+        "icon",
+        "label",
+        "variant",
+        "tone",
+        "size",
+        "shape",
+        "loading",
+        "disabled",
+        "type",
+        "href",
+        "onClick",
+        "className",
+        "ref"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Indicator",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Indicator/Indicator.d.ts",
+      "sha256": "5027622ffbb9ca28fc823f087e01d191b6038dbcf6044ba642d49184e7605251",
+      "apiFields": [
+        "children",
+        "label",
+        "count",
+        "max",
+        "position",
+        "target",
+        "tone",
+        "dot",
+        "hidden",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Input",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Input/Input.d.ts",
+      "sha256": "e237ad2c4157eb36d951105967538fe6fc43b97989a663187970675905f4c61d",
+      "apiFields": [
+        "value",
+        "defaultValue",
+        "onChange",
+        "onKeyDown",
+        "onFocus",
+        "onBlur",
+        "ref",
+        "type",
+        "placeholder",
+        "size",
+        "invalid",
+        "disabled",
+        "readOnly",
+        "required",
+        "iconStart",
+        "iconEnd",
+        "slotStart",
+        "slotEnd",
+        "name",
+        "id",
+        "autoComplete",
+        "autoCapitalize",
+        "autoCorrect",
+        "spellCheck",
+        "inputMode",
+        "role",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Kbd",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Kbd/Kbd.d.ts",
+      "sha256": "afed7349a417719d6c19edc6c20f05e1d83b4d18ebecc4c0b40996ffd17010be",
+      "apiFields": [
+        "children",
+        "size",
+        "as",
+        "className",
+        "id",
+        "title"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Link",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Link/Link.d.ts",
+      "sha256": "539c6d03464fee65b33081947640f1db22602f872d441fb9f7651eac61746cec",
+      "apiFields": [
+        "children",
+        "href",
+        "tone",
+        "underline",
+        "external",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Mark",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Mark/Mark.d.ts",
+      "sha256": "45bbb5429616df03ccb4bc5c91b01473f66b0031193a61b2a8d8891c7895210e",
+      "apiFields": [
+        "children",
+        "tone",
+        "as",
+        "className",
+        "id",
+        "title"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "MultiSelect",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/MultiSelect/MultiSelect.d.ts",
+      "sha256": "12b3c0094be31ac1e5383a82464e1146e840556cc8e77e5e9ac3045e16775965",
+      "apiFields": [
+        "value",
+        "label",
+        "description",
+        "disabled",
+        "options",
+        "onValueChange",
+        "placeholder",
+        "max",
+        "searchable",
+        "size",
+        "invalid",
+        "id",
+        "name",
+        "emptyMessage",
+        "required",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "PinInput",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/PinInput/PinInput.d.ts",
+      "sha256": "58795424326323922107985a6c6035718d7a745061474b826164dd3d4b2de888",
+      "apiFields": [
+        "value",
+        "onValueChange",
+        "length",
+        "label",
+        "type",
+        "mask",
+        "size",
+        "disabled",
+        "invalid",
+        "name",
+        "autoFocus",
+        "onComplete",
+        "id",
+        "className",
+        "required"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Progress",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Progress/Progress.d.ts",
+      "sha256": "f6062fea35ee0fea0834871fe32709d384aacb5acfebe82b8cf27e7e43c7d2e9",
+      "apiFields": [
+        "value",
+        "max",
+        "size",
+        "tone",
+        "label",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "RingProgress",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/RingProgress/RingProgress.d.ts",
+      "sha256": "2b1d2feb41dfb911b4204cfc9bd8927d76d8e643ca1260744545195fd1d0f8a6",
+      "apiFields": [
+        "value",
+        "max",
+        "size",
+        "tone",
+        "label",
+        "children",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Radio",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Radio/Radio.d.ts",
+      "sha256": "a350933200a0f6bbaa3401080f51d39fc45124d36ba130a3010dac813bf155fb",
+      "apiFields": [
+        "children",
+        "name",
+        "value",
+        "checked",
+        "defaultChecked",
+        "onChange",
+        "size",
+        "disabled",
+        "invalid",
+        "id",
+        "tabIndex",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "ScrollArea",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/ScrollArea/ScrollArea.d.ts",
+      "sha256": "934f23583cee31ed6c93805cfbc03f1542f7a46cac7b0ec0d022bca80fbd53aa",
+      "apiFields": [
+        "children",
+        "axis",
+        "maxHeight",
+        "label",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Select",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Select/Select.d.ts",
+      "sha256": "498d10d27a4ad5a2d58d43dfefc4a50f7ac1d2f2fc9a85536a1b1317b069f533",
+      "apiFields": [
+        "children",
+        "value",
+        "defaultValue",
+        "onChange",
+        "size",
+        "invalid",
+        "disabled",
+        "required",
+        "autoComplete",
+        "name",
+        "id",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "SimpleGrid",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/SimpleGrid/SimpleGrid.d.ts",
+      "sha256": "ff11128be3cc11d9181ef4c0a27ce6b0c404fbef1f95ad4bff7091f797a08aba",
+      "apiFields": [
+        "children",
+        "as",
+        "columns",
+        "min",
+        "gap",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Skeleton",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Skeleton/Skeleton.d.ts",
+      "sha256": "6841652b51cd79c8e73f608580c554bf264baff62490de4398b2043d28c6d6c5",
+      "apiFields": [
+        "shape",
+        "lines",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Slider",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Slider/Slider.d.ts",
+      "sha256": "fd4e5fe686b31258da5ca0866a017b1c8e42202f9a5ade483acf159ce74536e6",
+      "apiFields": [
+        "value",
+        "label",
+        "onValueChange",
+        "min",
+        "max",
+        "step",
+        "size",
+        "disabled",
+        "invalid",
+        "name",
+        "marks",
+        "formatValue",
+        "id",
+        "className",
+        "required"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Space",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Space/Space.d.ts",
+      "sha256": "09b3822877110a5429ae3475d4af6a5a460794464d8c0145d88ebabe81463b69",
+      "apiFields": [
+        "size",
+        "axis",
+        "as",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Spinner",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Spinner/Spinner.d.ts",
+      "sha256": "276443a0df4f55486b226c439af6ce61cc46b52e01edb2d3faed76ffa7c26439",
+      "apiFields": [
+        "size",
+        "tone",
+        "label",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Stack",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Stack/Stack.d.ts",
+      "sha256": "ee61132fc4b30c818f9b9a8135d32db46828cf22a44bdf02339e547ac8458fd5",
+      "apiFields": [
+        "children",
+        "gap",
+        "align",
+        "justify",
+        "as",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Switch",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Switch/Switch.d.ts",
+      "sha256": "adb0e677e481f21652873e220ac10b5e489805b3fc7917c4f7ed8611d44647a7",
+      "apiFields": [
+        "children",
+        "checked",
+        "defaultChecked",
+        "onChange",
+        "size",
+        "disabled",
+        "name",
+        "value",
+        "id",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Text",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Text/Text.d.ts",
+      "sha256": "2e5bc3eda4855b86bef43f2bc6369d95cb78f27f9f2fe94cef4bc4e79d95d761",
+      "apiFields": [
+        "children",
+        "as",
+        "size",
+        "weight",
+        "tone",
+        "leading",
+        "align",
+        "truncate",
+        "numeric",
+        "className",
+        "style",
+        "id",
+        "role",
+        "title"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Textarea",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Textarea/Textarea.d.ts",
+      "sha256": "44d7f97e29e8f7cefdb3dba7676a268c6d0fd0a7c4b48c7e3b390eaffa110cad",
+      "apiFields": [
+        "value",
+        "defaultValue",
+        "onChange",
+        "placeholder",
+        "rows",
+        "size",
+        "resize",
+        "invalid",
+        "disabled",
+        "readOnly",
+        "required",
+        "name",
+        "id",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Tooltip",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Tooltip/Tooltip.d.ts",
+      "sha256": "04536579726ddf2856b4cd515983fd2c65c0140dabe31dd633ce121fb109c211",
+      "apiFields": [
+        "children",
+        "content",
+        "side",
+        "delay",
+        "open",
+        "defaultOpen",
+        "onOpenChange",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "VisuallyHidden",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/VisuallyHidden/VisuallyHidden.d.ts",
+      "sha256": "9a00acfd0dedf0bebd4110c785aff3d1d698d4552f5eb54f73d5984c4918829a",
+      "apiFields": [
+        "children",
+        "as",
+        "focusable",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "common",
+      "name": "Waveform",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/common/Waveform/Waveform.d.ts",
+      "sha256": "7062a91bac94d0b6d558ad0e536eb98790da2218803205df8c46589a6f4cd177",
+      "apiFields": [
+        "state",
+        "levels",
+        "label",
+        "elapsed",
+        "variant",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "AvatarGroup",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/AvatarGroup/AvatarGroup.d.ts",
+      "sha256": "e70f543c55b478f89312b80afc864c0f1ed5e8961d122bdc1aec399d0907aa59",
+      "apiFields": [
+        "id",
+        "name",
+        "src",
+        "status",
+        "said",
+        "people",
+        "label",
+        "max",
+        "size",
+        "shape",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "ButtonGroup",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/ButtonGroup/ButtonGroup.d.ts",
+      "sha256": "5a1a95dc4e24652fb1d60007c0cbb55075cbc73d0fff006896fbff60fcffcae1",
+      "apiFields": [
+        "children",
+        "label",
+        "orientation",
+        "attached",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "ChoiceCard",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/ChoiceCard/ChoiceCard.d.ts",
+      "sha256": "f508c7ca905a60cca08c072028b9fda4f2c427c7842759a5a0d4a661e9cb581b",
+      "apiFields": [
+        "type",
+        "name",
+        "value",
+        "checked",
+        "defaultChecked",
+        "onChange",
+        "title",
+        "description",
+        "icon",
+        "aside",
+        "indicator",
+        "size",
+        "disabled",
+        "invalid",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "InputGroup",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/InputGroup/InputGroup.d.ts",
+      "sha256": "396767fa54bbeab1f504606727a6273b50ec47d3b67c96449d0a013b60708e30",
+      "apiFields": [
+        "children",
+        "label",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "MorphIcon",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/MorphIcon/MorphIcon.d.ts",
+      "sha256": "4e98e29307d02cdcc1a468646bc39f363e1090543152f7d1c898868362803dc9",
+      "apiFields": [
+        "icon",
+        "label",
+        "tone",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "NumberFlow",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/NumberFlow/NumberFlow.d.ts",
+      "sha256": "f56ad95d36bb2b258b31293d042b386a9f6c1dafcf844336deddf02372836140",
+      "apiFields": [
+        "value",
+        "format",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "NumberInput",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/NumberInput/NumberInput.d.ts",
+      "sha256": "1ac16763eba636276615c5c07089d71b25cbb8c8f7fa630a34aa5275f1860aeb",
+      "apiFields": [
+        "value",
+        "onValueChange",
+        "label",
+        "min",
+        "max",
+        "step",
+        "unit",
+        "size",
+        "atFloor",
+        "disabled",
+        "name",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "PasswordInput",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/PasswordInput/PasswordInput.d.ts",
+      "sha256": "d8e0397e391ea1b3fd35951c464fcc13da9d512c814dbecbe854f1851088ae53",
+      "apiFields": [
+        "label",
+        "id",
+        "name",
+        "placeholder",
+        "size",
+        "purpose",
+        "invalid",
+        "disabled",
+        "required",
+        "revealLabel",
+        "className",
+        "value",
+        "onValueChange",
+        "defaultValue"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "SearchInput",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/SearchInput/SearchInput.d.ts",
+      "sha256": "5e57ff95e1f7f1e0336d44f7b7f663994404b3171dc640f5d47cd8c8a032af01",
+      "apiFields": [
+        "value",
+        "onValueChange",
+        "onSearch",
+        "label",
+        "placeholder",
+        "size",
+        "loading",
+        "disabled",
+        "clearLabel",
+        "name",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "SegmentedControl",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/SegmentedControl/SegmentedControl.d.ts",
+      "sha256": "fdb246b61cc6859c760faf54d787eb183f79b7a1af340feb645289338550f1a3",
+      "apiFields": [
+        "value",
+        "label",
+        "icon",
+        "disabled",
+        "name",
+        "options",
+        "onChange",
+        "size",
+        "motion",
+        "fullWidth",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "SplitButton",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/SplitButton/SplitButton.d.ts",
+      "sha256": "5c0548a4881e73000899ba3dade17e01ce074ebb77259343a33f0cac5d45a93a",
+      "apiFields": [
+        "children",
+        "onClick",
+        "onMenuToggle",
+        "menuOpen",
+        "menuLabel",
+        "menuId",
+        "variant",
+        "tone",
+        "size",
+        "shape",
+        "icon",
+        "loading",
+        "disabled",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "StatusDot",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/StatusDot/StatusDot.d.ts",
+      "sha256": "8ee24d7b65b579691a4add3a7c3e0caac5eeaab8cea1c769e759851c9bc8bded",
+      "apiFields": [
+        "label",
+        "tone",
+        "size",
+        "labelHidden",
+        "pulse",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "Tag",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/Tag/Tag.d.ts",
+      "sha256": "cb68a393c233b91319e48c436c19713345436674eac23807704d90a6da1dbea5",
+      "apiFields": [
+        "children",
+        "variant",
+        "tone",
+        "size",
+        "shape",
+        "icon",
+        "leading",
+        "onClick",
+        "selected",
+        "onRemove",
+        "removeLabel",
+        "disabled",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "TagInput",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/TagInput/TagInput.d.ts",
+      "sha256": "38a4f12c3c905d5044fafc2707aed3bc14dc648c54db98174daab88ca3f63e48",
+      "apiFields": [
+        "value",
+        "onValueChange",
+        "label",
+        "placeholder",
+        "max",
+        "size",
+        "disabled",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "TextCycle",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/TextCycle/TextCycle.d.ts",
+      "sha256": "88a52498114c81c313da8510a2036b80ae071e662bde39c50442acb683088511",
+      "apiFields": [
+        "value",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "derived",
+      "name": "ToggleButton",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/derived/ToggleButton/ToggleButton.d.ts",
+      "sha256": "7c1f53a0b75f79800fb714b7ab763c784e323b88b53a24dbb0ba41d6e2afa54a",
+      "apiFields": [
+        "children",
+        "pressed",
+        "onPressedChange",
+        "variant",
+        "tone",
+        "size",
+        "shape",
+        "icon",
+        "disabled",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "AppShell",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/AppShell/AppShell.d.ts",
+      "sha256": "af40305d5a96954207207cb9a8e005ca6ef73d2f076faaac1c5a72dc7fad9aad",
+      "apiFields": [
+        "rail",
+        "railLabel",
+        "railId",
+        "railOpen",
+        "onRailOpenChange",
+        "railSize",
+        "header",
+        "children",
+        "dock",
+        "dockLabel",
+        "dockOpen",
+        "fit",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Breadcrumb",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Breadcrumb/Breadcrumb.d.ts",
+      "sha256": "9028b2f2ed820d20cad50ff6d80e28d351e0eb6f63ad9e1e5ea0bea78b82580b",
+      "apiFields": [
+        "label",
+        "href",
+        "onClick",
+        "items",
+        "max",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "BulkActionBar",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/BulkActionBar/BulkActionBar.d.ts",
+      "sha256": "263c61c3db7cdf6024ad1cd7a0a61033defdf6a6570462e1e7f4f5993fd0977b",
+      "apiFields": [
+        "count",
+        "noun",
+        "children",
+        "onClear",
+        "outside",
+        "total",
+        "onSelectAll",
+        "clearLabel",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Callout",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Callout/Callout.d.ts",
+      "sha256": "b0b43a3688141d255da211390fbb4c329444356f19fa5741a1d8bcbce8771a69",
+      "apiFields": [
+        "children",
+        "title",
+        "tone",
+        "variant",
+        "icon",
+        "actions",
+        "onDismiss",
+        "dismissLabel",
+        "as",
+        "live",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Card",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Card/Card.d.ts",
+      "sha256": "e60cf6dec5b55782465afae262f2ac7d6e45a1e7a647728038678fb7b2794fcb",
+      "apiFields": [
+        "loading",
+        "children",
+        "variant",
+        "padding",
+        "as",
+        "interactive",
+        "selected",
+        "className",
+        "ref",
+        "href",
+        "onClick",
+        "title",
+        "description",
+        "media",
+        "aside"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Carousel",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Carousel/Carousel.d.ts",
+      "sha256": "b61b6cb483ae43b388c8ab8d3d8abc6ea1118b3c317c8fed718e7537d07a1e09",
+      "apiFields": [
+        "label",
+        "children",
+        "peek",
+        "indicator",
+        "controls",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Combobox",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Combobox/Combobox.d.ts",
+      "sha256": "ca872b431c99a5b364d775618579dd23178151335f960cca71a920313842ed69",
+      "apiFields": [
+        "value",
+        "label",
+        "description",
+        "disabled",
+        "options",
+        "onValueChange",
+        "placeholder",
+        "clearable",
+        "emptyMessage",
+        "onQueryChange",
+        "filterMode",
+        "loading",
+        "error",
+        "onRetry",
+        "selectedOption",
+        "size",
+        "invalid",
+        "id",
+        "required",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "CommandPalette",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/CommandPalette/CommandPalette.d.ts",
+      "sha256": "20a0ed337f3eb7e90f34f66f081ff40bad41e59cc24793b9995813c0c64042d1",
+      "apiFields": [
+        "id",
+        "label",
+        "hint",
+        "group",
+        "icon",
+        "disabled",
+        "run",
+        "open",
+        "onOpenChange",
+        "commands",
+        "placeholder",
+        "emptyMessage",
+        "hotkey",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "DatePicker",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/DatePicker/DatePicker.d.ts",
+      "sha256": "6ce8b07971ed48abe8949a91c085fb85d094fa5ca460ae250516bb541eba6a5b",
+      "apiFields": [
+        "value",
+        "onValueChange",
+        "label",
+        "min",
+        "max",
+        "size",
+        "disabled",
+        "invalid",
+        "id",
+        "required",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "DateRangePicker",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/DateRangePicker/DateRangePicker.d.ts",
+      "sha256": "0a9c502f8e8d5b1a60eb4a1c2f4cb6ef1d94e6dbffd0f3ab859aec0595d4ac0e",
+      "apiFields": [
+        "start",
+        "end",
+        "value",
+        "onValueChange",
+        "label",
+        "min",
+        "max",
+        "size",
+        "disabled",
+        "invalid",
+        "id",
+        "required",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Disclosure",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Disclosure/Disclosure.d.ts",
+      "sha256": "165d141fc322d963f47778dbe785e92e5e6c7bd0a67548327fff726088ef9cfa",
+      "apiFields": [
+        "summary",
+        "children",
+        "defaultOpen",
+        "open",
+        "onOpenChange",
+        "icon",
+        "aside",
+        "plain",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Drawer",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Drawer/Drawer.d.ts",
+      "sha256": "db65e1757cd76c26c548e614689da1777e5d78d3a5a851a2cf8d756662857ea6",
+      "apiFields": [
+        "open",
+        "onOpenChange",
+        "trigger",
+        "title",
+        "description",
+        "children",
+        "footer",
+        "side",
+        "size",
+        "dismissOnOutside",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "EmptyState",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/EmptyState/EmptyState.d.ts",
+      "sha256": "6d1df99364351cc248f491e8cb5c21d940a6148e9768caa716ae17d2143c65e1",
+      "apiFields": [
+        "title",
+        "description",
+        "icon",
+        "media",
+        "actions",
+        "as",
+        "size",
+        "tone",
+        "announce",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Field",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Field/Field.d.ts",
+      "sha256": "c1922df1e9427b3133c4af4dc44940487653cb4ace6656e9b59099ecb961f61b",
+      "apiFields": [
+        "id",
+        "required",
+        "invalid",
+        "label",
+        "children",
+        "hint",
+        "error",
+        "size",
+        "layout",
+        "labelHidden",
+        "className",
+        "optional"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "FilterBar",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/FilterBar/FilterBar.d.ts",
+      "sha256": "7af95061bc61a842389689241bce41f01184d57395a2bdc1eb692540f2081173",
+      "apiFields": [
+        "id",
+        "field",
+        "value",
+        "filters",
+        "onRemove",
+        "onClear",
+        "label",
+        "add",
+        "count",
+        "className",
+        "children",
+        "onClick"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "FormSection",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/FormSection/FormSection.d.ts",
+      "sha256": "efd01e720c8cf510a52b4ad15d7f710162603c62fec42496fc4d2f90ca27847c",
+      "apiFields": [
+        "title",
+        "children",
+        "description",
+        "as",
+        "aside",
+        "divided",
+        "columns",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "ListRow",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/ListRow/ListRow.d.ts",
+      "sha256": "560dbb0e244601507f723437dd558361e3fc5bfe8d11df5420b4704986e86510",
+      "apiFields": [
+        "id",
+        "label",
+        "icon",
+        "tone",
+        "onAction",
+        "title",
+        "description",
+        "media",
+        "meta",
+        "actions",
+        "as",
+        "interactive",
+        "selected",
+        "disabled",
+        "density",
+        "loading",
+        "clamp",
+        "swipeActions",
+        "className",
+        "children",
+        "href",
+        "onClick"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Menu",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Menu/Menu.d.ts",
+      "sha256": "b6e92908e1b417fc57ee99d09b53acec03bd7d63b9ba655c337d3ea84afd2b81",
+      "apiFields": [
+        "children",
+        "items",
+        "side",
+        "align",
+        "open",
+        "onOpenChange",
+        "disabled",
+        "id",
+        "className",
+        "icon",
+        "shortcut",
+        "destructive",
+        "onSelect",
+        "checked",
+        "onCheckedChange",
+        "value",
+        "onValueChange",
+        "label"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Modal",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Modal/Modal.d.ts",
+      "sha256": "06605390c04bc225b17ef8b0023922c76fc69c396d981f14ea22ac437c8cc1eb",
+      "apiFields": [
+        "open",
+        "onOpenChange",
+        "trigger",
+        "title",
+        "description",
+        "children",
+        "footer",
+        "size",
+        "narrow",
+        "urgent",
+        "dismissOnOutside",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "PageHeader",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/PageHeader/PageHeader.d.ts",
+      "sha256": "a70b966570a665fbf1f9bbbba13f236f9735f8ed0a0076470c57bfdd40d03946",
+      "apiFields": [
+        "onRailToggle",
+        "railOpen",
+        "railLabel",
+        "railId",
+        "title",
+        "breadcrumb",
+        "description",
+        "status",
+        "actions",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Pagination",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Pagination/Pagination.d.ts",
+      "sha256": "6b732574093bd91cf57d172c77511c34cf4409fb2e1fa98dee07a416c00a8382",
+      "apiFields": [
+        "page",
+        "pageCount",
+        "onPageChange",
+        "label",
+        "siblings",
+        "summary",
+        "size",
+        "responsive",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Popover",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Popover/Popover.d.ts",
+      "sha256": "348e257cace27f19cc15cde3fb4f57040e7ec0f13bde31afe2ce9b9714e0a7fd",
+      "apiFields": [
+        "children",
+        "content",
+        "title",
+        "titleHidden",
+        "description",
+        "side",
+        "align",
+        "width",
+        "arrow",
+        "dismissible",
+        "open",
+        "defaultOpen",
+        "onOpenChange",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "PreferenceRow",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/PreferenceRow/PreferenceRow.d.ts",
+      "sha256": "945628ccc6f149226de9828010b5aa53f039ff93d99bffaaa3711001903ed66e",
+      "apiFields": [
+        "id",
+        "title",
+        "control",
+        "description",
+        "children",
+        "icon",
+        "lead",
+        "stacked",
+        "disabled",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "SidePanel",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/SidePanel/SidePanel.d.ts",
+      "sha256": "c304aa4ca9bd4ad6d8aefdfe29795fb0862dca8a20420da933e1bc269387f2a5",
+      "apiFields": [
+        "title",
+        "meta",
+        "children",
+        "footer",
+        "onClose",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "SidebarNav",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/SidebarNav/SidebarNav.d.ts",
+      "sha256": "4fc0f51d116f6f185ece6e0f619467155651081a61906701e4263c0b942c9921",
+      "apiFields": [
+        "value",
+        "label",
+        "icon",
+        "href",
+        "onClick",
+        "badge",
+        "disabled",
+        "title",
+        "items",
+        "collapsible",
+        "defaultOpen",
+        "action",
+        "groups",
+        "collapsed",
+        "emphasis",
+        "icons",
+        "variant",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Sheet",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Sheet/Sheet.d.ts",
+      "sha256": "6fc63681f4ff2399fe83c063c521394ea37e515becf8f9ec0a0260ffd269578f",
+      "apiFields": [
+        "title",
+        "children",
+        "detents",
+        "detent",
+        "onDetentChange",
+        "fit",
+        "footer",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Spotlight",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Spotlight/Spotlight.d.ts",
+      "sha256": "3b5aada25ee77ee328ec8610c3c5ce2d4b7233df54e45342350d305bb5968b78",
+      "apiFields": [
+        "id",
+        "target",
+        "title",
+        "body",
+        "side",
+        "steps",
+        "step",
+        "onStepChange",
+        "label",
+        "finishLabel",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Stepper",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Stepper/Stepper.d.ts",
+      "sha256": "6ab61b562e4fe766ab4ab42dc949350b0bb2482e84d888719daf6503aca5a4ab",
+      "apiFields": [
+        "value",
+        "label",
+        "description",
+        "onClick",
+        "steps",
+        "current",
+        "errors",
+        "orientation",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Table",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Table/Table.d.ts",
+      "sha256": "230e0986d7547dd978184290cd0e00024c8f97ad7d40c0e69bc18c7b65ec8fe1",
+      "apiFields": [
+        "key",
+        "header",
+        "cell",
+        "align",
+        "numeric",
+        "sortable",
+        "width",
+        "columns",
+        "rows",
+        "rowKey",
+        "caption",
+        "captionHidden",
+        "sort",
+        "onSortChange",
+        "selectedKeys",
+        "onSelectionChange",
+        "rowLabel",
+        "stickyHeader",
+        "rowProps",
+        "density",
+        "changed",
+        "empty",
+        "loading",
+        "loadingRows",
+        "error",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Tabs",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Tabs/Tabs.d.ts",
+      "sha256": "79023c7516efffffe66797afe2d00207e4ee57312105d8c0e258984f3b96386b",
+      "apiFields": [
+        "value",
+        "label",
+        "icon",
+        "badge",
+        "disabled",
+        "tabs",
+        "onValueChange",
+        "children",
+        "activation",
+        "variant",
+        "size",
+        "level",
+        "fitted",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "TimeInput",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/TimeInput/TimeInput.d.ts",
+      "sha256": "03fc31d6f95f83d5b2c4d1db6eaa12615261417d735a71af86d4ad4fe779cf93",
+      "apiFields": [
+        "value",
+        "onValueChange",
+        "label",
+        "min",
+        "max",
+        "step",
+        "size",
+        "disabled",
+        "invalid",
+        "id",
+        "name",
+        "required",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Toast",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Toast/Toast.d.ts",
+      "sha256": "b0d4751b6fb97a84305b4e3d86b214495aa88be0d5cc1f1c05d9281b9db2f2f5",
+      "apiFields": [
+        "id",
+        "title",
+        "description",
+        "tone",
+        "action",
+        "duration",
+        "toasts",
+        "onDismiss",
+        "label",
+        "placement",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "composed",
+      "name": "Toolbar",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/composed/Toolbar/Toolbar.d.ts",
+      "sha256": "eba62a68d4c0b567992529fc991e2bfcbe42dcc836ebdc16fe4ca99e33e51abc",
+      "apiFields": [
+        "children",
+        "label",
+        "orientation",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "ActivityList",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/ActivityList/ActivityList.d.ts",
+      "sha256": "160d8a9cdab4990d8702d018194bbe645f4a4458888199ad6a3645662175be49",
+      "apiFields": [
+        "id",
+        "label",
+        "detail",
+        "state",
+        "duration",
+        "steps",
+        "announce",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "BackgroundProgress",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/BackgroundProgress/BackgroundProgress.d.ts",
+      "sha256": "ff0bd87f44e09aecebfc53b494b27e0c88786ddbd267ea6845c1149789850c5d",
+      "apiFields": [
+        "id",
+        "label",
+        "state",
+        "value",
+        "detail",
+        "onCancel",
+        "title",
+        "jobs",
+        "open",
+        "onOpenChange",
+        "onDismiss",
+        "fit",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "AddressForm",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/AddressForm/AddressForm.d.ts",
+      "sha256": "71cb4aa9098c1c2dc2871f43a8ec948e5842db978276e1b0a301e496af6f8ebd",
+      "apiFields": [
+        "country",
+        "name",
+        "phone",
+        "postalCode",
+        "line1",
+        "line2",
+        "city",
+        "region",
+        "value",
+        "onChange",
+        "label",
+        "onFindPostcode",
+        "errors",
+        "countries",
+        "regions",
+        "namePrefix",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "ApprovalGate",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/ApprovalGate/ApprovalGate.d.ts",
+      "sha256": "15803e453f5faeb842ff55801cf0c2638ebaf9006e08de759d009bf097ed0f33",
+      "apiFields": [
+        "id",
+        "label",
+        "description",
+        "title",
+        "action",
+        "detail",
+        "scopes",
+        "scope",
+        "onScopeChange",
+        "onApprove",
+        "onDeny",
+        "approveLabel",
+        "denyLabel",
+        "risk",
+        "state",
+        "decision",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "Citation",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/Citation/Citation.d.ts",
+      "sha256": "3cf4c6d5b97872cc60d2ca31da83e0655665dadd97bc2c5c559f904452b094b9",
+      "apiFields": [
+        "index",
+        "title",
+        "domain",
+        "className",
+        "href",
+        "onActivate"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "CommentThread",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/CommentThread/CommentThread.d.ts",
+      "sha256": "84b900456b04bbba0d47a981bcc984b11f02fd368161d085deade2cde0608989",
+      "apiFields": [
+        "id",
+        "author",
+        "time",
+        "timeLabel",
+        "body",
+        "edited",
+        "replies",
+        "actions",
+        "comments",
+        "label",
+        "resolved",
+        "onResolve",
+        "onReopen",
+        "composer",
+        "loading",
+        "loadingComments",
+        "empty",
+        "error",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "Composer",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/Composer/Composer.d.ts",
+      "sha256": "551c92782ef9db778c4a4ff4b38b2f8ba2d1731cdf6b27e07ce294551e597457",
+      "apiFields": [
+        "value",
+        "onValueChange",
+        "onSubmit",
+        "onStop",
+        "running",
+        "label",
+        "placeholder",
+        "maxRows",
+        "attachments",
+        "tools",
+        "hint",
+        "disabled",
+        "enterSends",
+        "sendLabel",
+        "stopLabel",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "CouponField",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/CouponField/CouponField.d.ts",
+      "sha256": "daaa955d85bb3f5e38bb8f98e897e9563d89b98f64578c10e915b4393ebd235d",
+      "apiFields": [
+        "code",
+        "effect",
+        "value",
+        "onValueChange",
+        "onApply",
+        "applied",
+        "onRemove",
+        "error",
+        "pending",
+        "as",
+        "label",
+        "placeholder",
+        "applyLabel",
+        "disabled",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "DataGrid",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/DataGrid/DataGrid.d.ts",
+      "sha256": "29cf7d2922afdf53863ff696a3a5c752e6f4a3bb503ab9c657d0b6cfba83ae4b",
+      "apiFields": [
+        "columnId",
+        "direction",
+        "pending",
+        "error",
+        "draft",
+        "id",
+        "header",
+        "cell",
+        "width",
+        "align",
+        "numeric",
+        "sortable",
+        "hideable",
+        "editable",
+        "value",
+        "footer",
+        "rows",
+        "columns",
+        "changed",
+        "rowKey",
+        "label",
+        "pinFirst",
+        "density",
+        "height",
+        "onRowActivate",
+        "empty",
+        "loading",
+        "loadingRows",
+        "retainRowsOnError",
+        "lastUpdated",
+        "selectedKeys",
+        "onSelectedChange",
+        "rowLabel",
+        "sort",
+        "onSortChange",
+        "hiddenColumns",
+        "onHiddenColumnsChange",
+        "onCellCommit",
+        "cellState",
+        "meta",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "Dropzone",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/Dropzone/Dropzone.d.ts",
+      "sha256": "81c3533d75686e0a4c75eaf895da8d19d5da28d8a8f619db88aa57f39acedcc2",
+      "apiFields": [
+        "id",
+        "name",
+        "size",
+        "state",
+        "value",
+        "error",
+        "onCancel",
+        "onRetry",
+        "label",
+        "hint",
+        "illustration",
+        "accept",
+        "multiple",
+        "onFiles",
+        "files",
+        "disabled",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "FeedbackControl",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/FeedbackControl/FeedbackControl.d.ts",
+      "sha256": "a11bc4db78d097c9bec73000179cf7d2a4f599fdea38fe09ceeaa0b18c7c84df",
+      "apiFields": [
+        "id",
+        "label",
+        "value",
+        "onRate",
+        "reasons",
+        "onReasons",
+        "askOn",
+        "noteLabel",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "FilterBuilder",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/FilterBuilder/FilterBuilder.d.ts",
+      "sha256": "a6350438b2609581e889e63f114034ef8dd59566955e27c30d02f64a336e2863",
+      "apiFields": [
+        "id",
+        "label",
+        "type",
+        "options",
+        "field",
+        "operator",
+        "value",
+        "fields",
+        "rules",
+        "onRulesChange",
+        "join",
+        "onJoinChange",
+        "addLabel",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "FollowUpList",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/FollowUpList/FollowUpList.d.ts",
+      "sha256": "b74f907df52fbfa494b7ad2affc35db252ad32ec990151531512faf85cef9bdc",
+      "apiFields": [
+        "id",
+        "question",
+        "items",
+        "onAsk",
+        "label",
+        "collapsible",
+        "defaultOpen",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "KanbanColumn",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/KanbanColumn/KanbanColumn.d.ts",
+      "sha256": "abda019fbe6fac4b2841d7ddb70e8206427eedd1441d642b56d9606ecf254e8e",
+      "apiFields": [
+        "id",
+        "title",
+        "meta",
+        "footer",
+        "cards",
+        "limit",
+        "onMove",
+        "onDropCard",
+        "onAdd",
+        "loading",
+        "loadingCards",
+        "empty",
+        "error",
+        "neighbours",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "Message",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/Message/Message.d.ts",
+      "sha256": "330b2a4b5a45eb83f687451daeb2dddc8c443d11a87b950228f45d688ae3da41",
+      "apiFields": [
+        "children",
+        "role",
+        "author",
+        "avatar",
+        "time",
+        "timeLabel",
+        "state",
+        "edited",
+        "actions",
+        "attachments",
+        "footer",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "MessageList",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/MessageList/MessageList.d.ts",
+      "sha256": "2d10a4c81b9d3a0e598b547fc3551fdb2cd412b578421034722266b62684cbdf",
+      "apiFields": [
+        "children",
+        "loading",
+        "loadingMessages",
+        "empty",
+        "error",
+        "streaming",
+        "label",
+        "threshold",
+        "jumpLabel",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "MetricCard",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/MetricCard/MetricCard.d.ts",
+      "sha256": "dfd36e2a4aa5df23f40f46050768eadd6bdbf0aa8fdd94f3e990e49436172bef",
+      "apiFields": [
+        "value",
+        "direction",
+        "meaning",
+        "label",
+        "delta",
+        "compare",
+        "chart",
+        "loading",
+        "empty",
+        "error",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "OrderSummary",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/OrderSummary/OrderSummary.d.ts",
+      "sha256": "0d0f59b6c09c9eee4cbb8b05f6b16a9722dd97cba0748365b9e518df9f07abd3",
+      "apiFields": [
+        "id",
+        "label",
+        "amount",
+        "kind",
+        "note",
+        "lines",
+        "total",
+        "currency",
+        "locale",
+        "affix",
+        "estimated",
+        "totalNote",
+        "totalLabel",
+        "estimateNote",
+        "freeLabel",
+        "actions",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "PaymentMethodSelector",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/PaymentMethodSelector/PaymentMethodSelector.d.ts",
+      "sha256": "cda928f11e140290908d324c8d4e32924a3a3f44d5892a8b59aef6872a9d3f3c",
+      "apiFields": [
+        "id",
+        "label",
+        "icon",
+        "note",
+        "fields",
+        "disabled",
+        "unavailable",
+        "methods",
+        "value",
+        "onValueChange",
+        "name",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "PresenceBar",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/PresenceBar/PresenceBar.d.ts",
+      "sha256": "cb68823676f229b464e6c713efc84d9c009908649be25b5fc4a9114bcf7a54f2",
+      "apiFields": [
+        "id",
+        "name",
+        "src",
+        "state",
+        "you",
+        "people",
+        "label",
+        "max",
+        "size",
+        "following",
+        "onFollow",
+        "followLabel",
+        "aside",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "PriceDisplay",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/PriceDisplay/PriceDisplay.d.ts",
+      "sha256": "5f129aba045b9cfbfb2aa62b953bdcaea63e2401f20f137eb1ff6fc44985d142",
+      "apiFields": [
+        "amount",
+        "was",
+        "currency",
+        "locale",
+        "affix",
+        "size",
+        "note",
+        "saving",
+        "label",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "ProductCard",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/ProductCard/ProductCard.d.ts",
+      "sha256": "35362bbc4788a79d7e5895832a1ef5c15b5886f57d0df45d2ff4176fa6898388",
+      "apiFields": [
+        "id",
+        "name",
+        "image",
+        "href",
+        "price",
+        "was",
+        "currency",
+        "locale",
+        "affix",
+        "imageAlt",
+        "flag",
+        "soldOut",
+        "swatches",
+        "swatch",
+        "onSwatchChange",
+        "swatchLabel",
+        "meta",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "QuantityStepper",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/QuantityStepper/QuantityStepper.d.ts",
+      "sha256": "62a45239ad936cb95dcbbf804748525efc5b5de9e8bf098f3bc4635473e4fc6d",
+      "apiFields": [
+        "value",
+        "onValueChange",
+        "label",
+        "stock",
+        "onRemove",
+        "removeLabel",
+        "pending",
+        "min",
+        "size",
+        "disabled",
+        "note",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "ReasoningDisclosure",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/ReasoningDisclosure/ReasoningDisclosure.d.ts",
+      "sha256": "d4c7fb4ff667000e014fd0dff478078ba0e829e16ec429d3df22a20c3b729645",
+      "apiFields": [
+        "children",
+        "state",
+        "duration",
+        "summary",
+        "defaultOpen",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "RecognitionFallback",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/RecognitionFallback/RecognitionFallback.d.ts",
+      "sha256": "ce48edab8c46223d5f4eb2896589dc6b867980968119b9243187222e2dab4ac1",
+      "apiFields": [
+        "reason",
+        "carried",
+        "detail",
+        "onRetry",
+        "onType",
+        "onDiscard",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "RunStatusCard",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/RunStatusCard/RunStatusCard.d.ts",
+      "sha256": "57364b89b9cbeef3b6fc77fda19bf5b7ad3acab52641c0effd01744b5595a336",
+      "apiFields": [
+        "title",
+        "state",
+        "elapsed",
+        "progress",
+        "detail",
+        "onCancel",
+        "cancelLabel",
+        "actions",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "SavedViewTabs",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/SavedViewTabs/SavedViewTabs.d.ts",
+      "sha256": "2a8b3bbd4b6c512580f43d07ea0766e1db1943c625564af97a3d6aa3d800229d",
+      "apiFields": [
+        "id",
+        "label",
+        "dirty",
+        "count",
+        "views",
+        "value",
+        "onValueChange",
+        "panelId",
+        "menu",
+        "onAdd",
+        "addLabel",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "SourceChip",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/SourceChip/SourceChip.d.ts",
+      "sha256": "634b1bad149e32c2a64df5964d5c82a48d511ff4bc9be7489279f11ea60614bc",
+      "apiFields": [
+        "title",
+        "domain",
+        "href",
+        "index",
+        "favicon",
+        "compact",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "SourceChipRow",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/SourceChipRow/SourceChipRow.d.ts",
+      "sha256": "5666b7d2724bd0d593da7afa2864c8e9de0df747385860cd487206242a3cbc64",
+      "apiFields": [
+        "id",
+        "title",
+        "domain",
+        "href",
+        "index",
+        "favicon",
+        "sources",
+        "label",
+        "onOverflow",
+        "compact",
+        "size",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "SourcePanel",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/SourcePanel/SourcePanel.d.ts",
+      "sha256": "1d5ccda7e7177565955a73093a54a46994041dca0ed7d0407e0c752776a09163",
+      "apiFields": [
+        "id",
+        "index",
+        "title",
+        "domain",
+        "href",
+        "favicon",
+        "snippet",
+        "sources",
+        "label",
+        "found",
+        "group",
+        "empty",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "StreamingText",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/StreamingText/StreamingText.d.ts",
+      "sha256": "7edead086d943067148697b4825c4903dc3910282543ec1916b7c77feaa9e7a6",
+      "apiFields": [
+        "text",
+        "done",
+        "placeholder",
+        "caret",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "ToolCallCard",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/ToolCallCard/ToolCallCard.d.ts",
+      "sha256": "16a528085101760e4db6f24edefe3264c3498e93bd604ade08122650cd65a4fc",
+      "apiFields": [
+        "name",
+        "state",
+        "args",
+        "result",
+        "error",
+        "duration",
+        "summary",
+        "actions",
+        "defaultOpen",
+        "open",
+        "onOpenChange",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "TranscriptSync",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/TranscriptSync/TranscriptSync.d.ts",
+      "sha256": "2703c9bea656ba048138bb2f210e765ee564a723c624f69ce2253ad3384ac9ea",
+      "apiFields": [
+        "id",
+        "text",
+        "start",
+        "end",
+        "speaker",
+        "segments",
+        "currentTime",
+        "onSeek",
+        "label",
+        "loading",
+        "empty",
+        "error",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "TrustBlock",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/TrustBlock/TrustBlock.d.ts",
+      "sha256": "eea822159380ccd8f7cec049ea00ee0cdc332d4636c9c72649ae974c3eeeb883",
+      "apiFields": [
+        "id",
+        "icon",
+        "title",
+        "body",
+        "points",
+        "label",
+        "layout",
+        "size",
+        "align",
+        "className"
+      ],
+      "ruleStatus": "not-verified"
+    },
+    {
+      "layer": "extended",
+      "name": "VoiceControlBar",
+      "source": "node_modules/@lucian-seo/lucian-ui/dist/lib/components/extended/VoiceControlBar/VoiceControlBar.d.ts",
+      "sha256": "b7280852bd441d0bef261bbb3d9f944d110677abd0ebaa44e75835a7b4677778",
+      "apiFields": [
+        "label",
+        "state",
+        "levels",
+        "elapsed",
+        "onEnd",
+        "device",
+        "deviceProblem",
+        "placement",
+        "children",
+        "className",
+        "muted",
+        "onMuteChange"
+      ],
+      "ruleStatus": "not-verified"
+    }
+  ],
+  "sources": {
+    "node_modules/@lucian-seo/lucian-ui/package.json": "f76f3e1dbeaa7710e543d40bbf53842efaf4a1d2b03810d18c4a2b7766d615af",
+    "node_modules/@lucian-seo/lucian-ui/README.md": "54569f24444161016f2ff6d857a620fd724fa4196707ec0c797332bf1c372ab9",
+    "node_modules/@lucian-seo/lucian-ui/dist/lib/tokens.css": "ab010e6e5c90a2762f9485571b49755845802a44d53126acf57cc4a58a81301f",
+    "node_modules/@lucian-seo/lucian-ui/dist/lib/styles.css": "a43ed75cc06a3a91eb06edf5cdedb7ecb6694e9f4875a04b118077989361a154"
+  }
+}

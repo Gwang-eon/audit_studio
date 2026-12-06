@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>반응형 업무 화면 · 검증용</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #172536; background: #f3f5f8; font: 16px/1.6 system-ui, sans-serif; }
+    header { padding: 20px 24px; background: #fff; border-bottom: 1px solid #ccd4df; }
+    h1 { margin: 0; font-size: 22px; }
+    p { margin: 8px 0; }
+    main { padding: 24px; }
+    nav { display: flex; gap: 24px; margin-top: 16px; }
+    a { color: #254fa8; }
+    #mobile-menu { display: none; padding: 10px 16px; background: #fff; color: #172536; border: 1px solid #8496ae; border-radius: 6px; }
+    #cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    article { padding: 20px; background: #fff; border: 1px solid #ccd4df; border-radius: 8px; }
+    article h2 { font-size: 16px; margin: 0; }
+    article strong { font-size: 28px; }
+    #records { margin-top: 24px; }
+    #records article { margin: 12px 0; }
+    footer { padding: 24px; border-top: 1px solid #ccd4df; }
+    @media (max-width: 600px) {
+      header, main, footer { padding: 16px; }
+      #desktop-nav { display: none; }
+      #mobile-menu { display: block; margin-top: 16px; }
+      #cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header><h1>업무 현황</h1><p>반응형 검증용 데이터</p><nav id="desktop-nav" aria-label="업무 메뉴"><a href="#cards">현황</a><a href="#records">처리 내역</a></nav><button id="mobile-menu" type="button">모바일 메뉴</button></header>
+  <main>
+    <section id="cards" aria-label="업무 지표">
+      <article id="card-one" data-audit-key="summary.pending"><h2>처리 대기</h2><strong>24건</strong><p>오늘 접수된 요청</p></article>
+      <article id="card-two" data-audit-key="summary.progress"><h2>진행 중</h2><strong>12건</strong><p>담당자 확인 중</p></article>
+      <article id="card-three" data-audit-key="summary.complete"><h2>처리 완료</h2><strong>86건</strong><p>이번 주 처리 결과</p></article>
+    </section>
+    <section id="records" aria-label="처리 내역"><h2>최근 처리 내역</h2>
+      <article><h2>요청 001 · 검토 완료</h2><p>검증용 기록 · 담당자 확인</p></article>
+      <article><h2>요청 002 · 자료 보완</h2><p>검증용 기록 · 추가 자료 대기</p></article>
+      <article><h2>요청 003 · 승인 대기</h2><p>검증용 기록 · 승인자 확인</p></article>
+      <article><h2>요청 004 · 처리 완료</h2><p>검증용 기록 · 요청자 통보</p></article>
+    </section>
+  </main>
+  <footer id="page-end">화면 끝 · 스크롤 도달 검증</footer>
+</body>
+</html>

@@ -1,0 +1,291 @@
+import React from 'react';
+import { Code, Text } from '@lucian-seo/lucian-ui/common';
+import { Card, EmptyState } from '@lucian-seo/lucian-ui/composed';
+import { StatusDot } from '@lucian-seo/lucian-ui/derived';
+import { Box, Plus } from 'lucide-react';
+import { Badge, Button } from '../../components/Primitives.jsx';
+import { ElementDetails } from './ElementDetails.jsx';
+
+const COMPARISON_LABELS = {
+  new: '신규',
+  remaining: '남음',
+  resolved: '해소 확인',
+  'needs-review': '재확인 필요',
+};
+
+function getElementDepth(element, elements) {
+  let depth = 0;
+  let parent = element.parentId;
+  while (parent && depth < 5) {
+    depth += 1;
+    parent = elements.find(item => item.id === parent)?.parentId;
+  }
+  return depth;
+}
+
+export function InspectorPanel({
+  run,
+  screen,
+  tab,
+  filter,
+  counts,
+  displayedFindings,
+  selected,
+  selectedElement,
+  compareElement,
+  busy,
+  onChangeTab,
+  onChangeFilter,
+  onSelectElement,
+  onPreviewCss,
+  onRegisterActionState,
+  onOpenPinModal,
+  onOpenReviewModal,
+}) {
+  return (
+    <aside className="inspector">
+      <div className="inspector-heading">
+        <Text as="h2" size="sm" weight="semibold">
+          Inspector
+        </Text>
+        <Text size="xs" tone="muted">
+          EVIDENCE FIRST
+        </Text>
+      </div>
+
+      <div className="stat-grid">
+        {[
+          ['P0', 'Blocker', 'danger'],
+          ['P1', 'Major', 'warning'],
+          ['P2', 'Minor', 'accent'],
+        ].map(([key, label, tone]) => (
+          <div key={key}>
+            <Text as="strong" size="lg" weight="semibold" tone={tone} numeric>
+              {run ? counts[key] : '—'}
+            </Text>
+            <Text size="xs" tone="muted">
+              {key} {label}
+            </Text>
+          </div>
+        ))}
+        <div>
+          <Text as="strong" size="lg" weight="semibold" numeric>
+            {run ? run.checks.filter(item => item.status === 'not-tested').length : '—'}
+          </Text>
+          <Text size="xs" tone="muted">
+            미검증
+          </Text>
+        </div>
+      </div>
+
+      <div className="inspector-tabs" role="tablist" aria-label="검수 정보">
+        {[
+          ['findings', '검수 의견'],
+          ['elements', '화면 구조'],
+          ['checks', '체크리스트'],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => onChangeTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="inspector-body">
+        {!run ? (
+          <div>
+            <EmptyState
+              icon={Box}
+              size="sm"
+              title="측정 전입니다"
+              description="화면을 수집하면 요소 구조, 측정값과 검수 의견을 확인할 수 있습니다."
+            />
+            <div className="evidence-legend">
+              <StatusDot label="확인된 실패" tone="danger" size="sm" />
+              <StatusDot label="검토 후보" tone="warning" size="sm" />
+              <StatusDot label="미검증" tone="neutral" size="sm" />
+            </div>
+          </div>
+        ) : tab === 'findings' ? (
+          <>
+            <div className="filter-row">
+              {['all', 'P0', 'P1', 'P2'].map(value => (
+                <Button
+                  key={value}
+                  variant={filter === value ? 'solid' : 'outline'}
+                  tone={filter === value ? 'accent' : 'neutral'}
+                  aria-pressed={filter === value}
+                  onClick={() => onChangeFilter(value)}
+                >
+                  {value === 'all' ? '전체' : value}
+                </Button>
+              ))}
+            </div>
+            <Text as="p" size="xs" tone="muted">
+              필터는 전체 판정에 영향을 주지 않습니다.
+            </Text>
+
+            {displayedFindings.map(finding => (
+              <Card
+                id={`finding-${finding.id}`}
+                variant="outlined"
+                padding="sm"
+                className="finding-card"
+                key={finding.id}
+              >
+                <div className="finding-tags">
+                  <Badge value={finding.severity} shape="rounded" />
+                  <Badge value={finding.status} />
+                  <Text size="xs" tone="muted" className="finding-source">
+                    {finding.source}
+                  </Text>
+                </div>
+
+                <Text as="h3" size="sm" weight="semibold">
+                  {finding.title}
+                </Text>
+
+                <button
+                  type="button"
+                  className="selector-button"
+                  onClick={() => {
+                    const el = run.elements.find(item => item.selector === finding.selector);
+                    if (el) onSelectElement(el.id);
+                  }}
+                >
+                  {finding.selector}
+                </button>
+
+                <dl className="kv-list">
+                  <dt>실측</dt>
+                  <dd>{finding.actual}</dd>
+                  <dt>기준</dt>
+                  <dd>{finding.expected}</dd>
+                </dl>
+
+                <details className="finding-details">
+                  <summary>개선 방향</summary>
+                  <Code block>{finding.suggestion}</Code>
+                  {finding.helpUrl && (
+                    <a href={finding.helpUrl} target="_blank" rel="noreferrer">
+                      검수 기준 보기 ↗
+                    </a>
+                  )}
+                  {finding.css && (
+                    <Button disabled={!!busy} onClick={() => onPreviewCss(finding.id)}>
+                      CSS 미리보기 · 선택 자동화
+                    </Button>
+                  )}
+                </details>
+              </Card>
+            ))}
+
+            {!displayedFindings.length && (
+              <Text as="p" size="xs" tone="muted">
+                이 필터에 해당하는 의견이 없습니다. 미검증 항목은 체크리스트에서 확인하세요.
+              </Text>
+            )}
+          </>
+        ) : tab === 'elements' ? (
+          <>
+            <Text as="p" size="xs" tone="muted">
+              실제 DOM 기반 분해 · 숨겨진 상태는 별도 수집하세요.
+            </Text>
+            {selectedElement && (
+              <ElementDetails
+                element={selectedElement}
+                compare={compareElement}
+                onPin={onOpenPinModal}
+              />
+            )}
+            <div className="element-tree">
+              {run.elements.map(element => (
+                <button
+                  type="button"
+                  className={selected === element.id ? 'active' : ''}
+                  key={element.id}
+                  style={{ paddingLeft: 12 + getElementDepth(element, run.elements) * 12 }}
+                  onClick={event => onSelectElement(element.id, event.shiftKey)}
+                >
+                  <Code>{element.role || element.tag}</Code>
+                  <span>{element.name || element.component || element.selector}</span>
+                </button>
+              ))}
+            </div>
+
+            {run.actions.length > 0 && (
+              <div className="actions-list">
+                <Text as="h3" size="sm" weight="semibold">
+                  발견한 메뉴·탭 상태
+                </Text>
+                <Text as="p" size="xs" tone="muted">
+                  앱에서 직접 상태를 연 뒤 확장으로 수집하거나, 이 동작을 선택 자동화 상태로 등록하세요.
+                </Text>
+                {run.actions.map((action, index) => (
+                  <Button
+                    key={index}
+                    fullWidth
+                    iconStart={Plus}
+                    onClick={() => onRegisterActionState(action, screen)}
+                  >
+                    {action.name || action.selector}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <Text as="p" size="xs" tone="muted">
+              자동 검사는 일부 접근성·레이아웃 기준만 다룹니다. 전체 WCAG 준수나 업무 흐름 통과를 의미하지 않습니다.
+            </Text>
+            {run.checks.map((check, index) => (
+              <div className="check-row" key={`${check.id}-${index}`}>
+                <div>
+                  <Text as="strong" size="xs" weight="semibold">
+                    {check.name}
+                  </Text>
+                  <Text size="xs" tone="muted">
+                    {check.source || 'system'}
+                  </Text>
+                  {check.note && (
+                    <Text as="p" size="xs" tone="muted">
+                      {check.note}
+                    </Text>
+                  )}
+                </div>
+                <Badge value={check.status} />
+                {check.source === 'manual' && (
+                  <Button variant="ghost" onClick={() => onOpenReviewModal(check)}>
+                    근거 기록
+                  </Button>
+                )}
+              </div>
+            ))}
+
+            {run.comparison && (
+              <div className="comparison">
+                <Text as="h3" size="sm" weight="semibold">
+                  이전 검수와 비교
+                </Text>
+                <Text as="p" size="xs" tone="muted">
+                  {run.comparison.reason || '동일 URL·상태·뷰포트·정책 비교'}
+                </Text>
+                {run.comparison.items.map((item, index) => (
+                  <Text as="p" size="xs" key={index}>
+                    <strong>{COMPARISON_LABELS[item.change]}</strong> · {item.selector}
+                  </Text>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}

@@ -1,0 +1,395 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@lucian-seo/lucian-ui/pretendard.css';
+import '@lucian-seo/lucian-ui/tokens.css';
+import '@lucian-seo/lucian-ui/reset.css';
+import '@lucian-seo/lucian-ui/styles.css';
+import './styles/tokens.css';
+import './styles/layout.css';
+import './styles/canvas.css';
+import './styles/panels.css';
+import './styles/modals.css';
+
+import { IconButton, Spinner, Text } from '@lucian-seo/lucian-ui/common';
+import { X } from 'lucide-react';
+import { apiCall, setAuthToken } from './api/client.js';
+import { TopBar } from './components/TopBar.jsx';
+import { WorkBar } from './components/WorkBar.jsx';
+import { FloatingPanel } from './components/FloatingPanel.jsx';
+import { ScreenSidebar } from './features/screens/ScreenSidebar.jsx';
+import { CaptureCanvas, EmptyCanvas } from './features/canvas/CaptureCanvas.jsx';
+import { InspectorPanel } from './features/inspector/InspectorPanel.jsx';
+import { SettingsModal } from './features/modals/SettingsModal.jsx';
+
+function App() {
+  const [data, setData] = useState({ projects: [], skills: [], runs: [] });
+  const [projectId, setProjectId] = useState(localStorage.getItem('audit-project') || '');
+  const [screenId, setScreenId] = useState('');
+  const [run, setRun] = useState(null);
+  const [tab, setTab] = useState('findings');
+  const [modal, setModal] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [notice, setNotice] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [selected, setSelected] = useState('');
+  const [compare, setCompare] = useState('');
+  const [width, setWidth] = useState(1440);
+  const [height, setHeight] = useState(1000);
+  const [viewZoom, setViewZoom] = useState('fit');
+  const [canvasSize, setCanvasSize] = useState({ width: 1440, height: 900 });
+  const [overlay, setOverlay] = useState(true);
+  const [search, setSearch] = useState('');
+  const [panelsHidden, setPanelsHidden] = useState(false);
+  const [panelReset, setPanelReset] = useState(0);
+  const [openScreens, setOpenScreens] = useState(0);
+  const [openInspector, setOpenInspector] = useState(0);
+
+  const noticeTimer = useRef();
+  const workspaceRef = useRef();
+
+  useEffect(() => {
+    const observer = new ResizeObserver(entries => {
+      const rect = entries[0].contentRect;
+      setCanvasSize({ width: rect.width, height: rect.height });
+    });
+    if (workspaceRef.current) observer.observe(workspaceRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const project = data.projects.find(item => item.id === projectId);
+  const screen = project?.screens.find(item => item.id === screenId);
+  const selectedElement = run?.elements.find(item => item.id === selected);
+  const compareElement = run?.elements.find(item => item.id === compare);
+
+  const notify = message => {
+    setNotice(message);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(''), 8000);
+  };
+
+  const refresh = async () => {
+    const state = await apiCall('/api/state');
+    setAuthToken(state.token);
+    setData(state);
+    setProjectId(id =>
+      state.projects.some(item => item.id === id) ? id : state.projects[0]?.id || ''
+    );
+    return state;
+  };
+
+  useEffect(() => {
+    refresh().catch(error => notify(error.message));
+    return () => clearTimeout(noticeTimer.current);
+  }, []);
+
+  const firstScreenId = project?.screens[0]?.id || '';
+  useEffect(() => {
+    localStorage.setItem('audit-project', projectId);
+    setScreenId(firstScreenId);
+    setRun(null);
+    setSelected('');
+    setCompare('');
+  }, [projectId, firstScreenId]);
+
+  useEffect(() => {
+    let active = true;
+    const current = project?.screens.find(item => item.id === screenId);
+    setSelected('');
+    setCompare('');
+    if (current?.lastRunId) {
+      apiCall(`/api/runs/${current.lastRunId}`)
+        .then(nextRun => {
+          if (active) setRun(nextRun);
+        })
+        .catch(error => notify(error.message));
+    } else {
+      setRun(null);
+    }
+    return () => {
+      active = false;
+    };
+  }, [screenId, screen?.lastRunId]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden && !busy && !modal) refresh().catch(() => {});
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [busy, modal]);
+
+  const perform = async (label, operation) => {
+    setBusy(label);
+    try {
+      await operation();
+      await refresh();
+    } catch (error) {
+      notify(error.message);
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const waitJob = async initial => {
+    let job = initial;
+    while (job.status === 'running') {
+      setBusy(job.message);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      job = await apiCall(`/api/jobs/${job.id}`);
+    }
+    if (job.status === 'error') throw new Error(job.error);
+    if (job.result?.errors?.length) {
+      notify(`${job.result.errors.length}개 화면 처리 실패: ${job.result.errors[0].error}`);
+    }
+    if (job.result?.runs?.[0]) {
+      const next = await apiCall(`/api/runs/${job.result.runs[0]}`);
+      setScreenId(next.screenId);
+      setRun(next);
+    }
+    if (job.result?.message) notify(job.result.message);
+  };
+
+  const projectPath = project ? `/api/projects/${project.id}` : '';
+
+  const capture = all =>
+    perform(all ? '전체 화면 검수' : '현재 화면 검수', async () => {
+      const screenIds = all
+        ? project.screens
+            .filter(item => !item.stateLabel || item.steps.length)
+            .map(item => item.id)
+        : [screen.id];
+      const job = await apiCall(`${projectPath}/capture`, {
+        screenIds,
+        width: Number(width),
+        height: Number(height),
+      });
+      await waitJob(job);
+    });
+
+  const selectElement = (id, comparison = false) => {
+    if (comparison) {
+      setCompare(id);
+    } else {
+      setSelected(id);
+      setCompare('');
+      setTab('elements');
+    }
+  };
+
+  const counts = { P0: 0, P1: 0, P2: 0 };
+  run?.findings.forEach(item => {
+    counts[item.severity] = (counts[item.severity] || 0) + 1;
+  });
+
+  const displayedFindings =
+    run?.findings.filter(item => filter === 'all' || item.severity === filter) || [];
+
+  const computedScale =
+    run && viewZoom === 'fit'
+      ? Math.max(
+          0.1,
+          Math.min(
+            1,
+            (canvasSize.width - 32) / run.viewport.width,
+            (canvasSize.height - 56) / run.viewport.height
+          )
+        )
+      : Number(viewZoom);
+
+  return (
+    <div className="audit-shell">
+      <TopBar
+        projects={data.projects}
+        projectId={projectId}
+        project={project}
+        screen={screen}
+        run={run}
+        onSelectProject={setProjectId}
+        onOpenModal={setModal}
+      />
+
+      <div className="workspace">
+        <FloatingPanel
+          id="screens"
+          title="화면"
+          workspaceRef={workspaceRef}
+          projectId={projectId}
+          hidden={panelsHidden}
+          resetKey={panelReset}
+          openKey={openScreens}
+        >
+          <ScreenSidebar
+            project={project}
+            screenId={screenId}
+            search={search}
+            busy={busy}
+            onSearchChange={setSearch}
+            onSelectScreen={setScreenId}
+            onOpenModal={setModal}
+            onDiscover={() =>
+              perform('메뉴 링크 탐색', async () =>
+                waitJob(await apiCall(`${projectPath}/discover`, { depth: 2, maxPages: 12 }))
+              )
+            }
+          />
+        </FloatingPanel>
+
+        <main className="main-panel">
+          <WorkBar
+            width={width}
+            height={height}
+            onChangeViewport={(w, h) => {
+              setWidth(w);
+              setHeight(h);
+            }}
+            viewZoom={viewZoom}
+            onChangeZoom={setViewZoom}
+            overlay={overlay}
+            onToggleOverlay={setOverlay}
+            screen={screen}
+            project={project}
+            busy={busy}
+            selected={selected}
+            panelsHidden={panelsHidden}
+            onCaptureCurrent={() => capture(false)}
+            onCaptureAll={() => capture(true)}
+            onOpenScreens={() => {
+              setPanelsHidden(false);
+              setOpenScreens(n => n + 1);
+            }}
+            onOpenInspector={() => {
+              setPanelsHidden(false);
+              setOpenInspector(n => n + 1);
+            }}
+            onTogglePanelsHidden={() => setPanelsHidden(v => !v)}
+            onResetPanels={() => {
+              setPanelsHidden(false);
+              setPanelReset(n => n + 1);
+            }}
+            onFocusSelected={() => {
+              setPanelsHidden(true);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector('.selection')
+                  ?.scrollIntoView({ block: 'center', inline: 'center' })
+              );
+            }}
+          />
+
+          <div className="canvas-workspace" ref={workspaceRef}>
+            <div className="canvas-area" tabIndex={0} role="region" aria-label="화면 캡처와 레드라인">
+              {run ? (
+                <CaptureCanvas
+                  run={run}
+                  scale={computedScale}
+                  requested={{ width, height }}
+                  overlay={overlay}
+                  selected={selectedElement}
+                  compare={compareElement}
+                  onSelectElement={selectElement}
+                  onFindingClick={finding => {
+                    const element = run.elements.find(el => el.selector === finding.selector);
+                    setSelected(element?.id || '');
+                    setTab('findings');
+                    document
+                      .getElementById(`finding-${finding.id}`)
+                      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                  }}
+                />
+              ) : (
+                <EmptyCanvas project={project} onOpenModal={setModal} />
+              )}
+            </div>
+          </div>
+        </main>
+
+        <FloatingPanel
+          id="inspector"
+          title="검수"
+          workspaceRef={workspaceRef}
+          projectId={projectId}
+          hidden={panelsHidden}
+          resetKey={panelReset}
+          openKey={openInspector}
+        >
+          <InspectorPanel
+            run={run}
+            screen={screen}
+            tab={tab}
+            filter={filter}
+            counts={counts}
+            displayedFindings={displayedFindings}
+            selected={selected}
+            selectedElement={selectedElement}
+            compareElement={compareElement}
+            busy={busy}
+            onChangeTab={setTab}
+            onChangeFilter={setFilter}
+            onSelectElement={selectElement}
+            onPreviewCss={findingId =>
+              perform('CSS 미리보기', async () =>
+                waitJob(await apiCall(`/api/runs/${run.id}/preview`, { findingId }))
+              )
+            }
+            onRegisterActionState={(action, currentScreen) =>
+              perform('상태 등록', async () => {
+                await apiCall(`${projectPath}/screens`, {
+                  name: action.name || '메뉴 상태',
+                  url: run.url,
+                  stateLabel: action.name || '메뉴 상태',
+                  steps: [...(currentScreen?.steps || []), { selector: action.selector }],
+                });
+                notify('화면 상태를 등록했습니다. 자동 검수 시 해당 메뉴·탭을 엽니다.');
+              })
+            }
+            onOpenPinModal={() => setModal('pin')}
+            onOpenReviewModal={check => setModal({ type: 'review', check })}
+          />
+        </FloatingPanel>
+      </div>
+
+      {busy && (
+        <div className="task-bar" role="status">
+          <Spinner size="xs" tone="accent" />
+          <Text size="xs">{busy}</Text>
+        </div>
+      )}
+
+      {notice && (
+        <div className="toast" role="status">
+          <Text size="xs">{notice}</Text>
+          <IconButton
+            icon={X}
+            label="알림 닫기"
+            variant="ghost"
+            tone="neutral"
+            size="sm"
+            onClick={() => setNotice('')}
+          />
+        </div>
+      )}
+
+      {modal && (
+        <SettingsModal
+          modal={modal}
+          close={() => setModal(null)}
+          project={project}
+          data={data}
+          run={run}
+          element={selectedElement}
+          perform={perform}
+          notify={notify}
+          setProjectId={setProjectId}
+          setScreenId={setScreenId}
+          setRun={setRun}
+          onOpenLogin={() =>
+            perform('자동화 브라우저 열기', async () =>
+              waitJob(await apiCall(`${projectPath}/login`, {}))
+            )
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);

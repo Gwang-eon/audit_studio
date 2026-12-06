@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI 스펙 레드라인 검수기 (Design Token QA Inspector)</title>
+
+  <!-- Pretendard & JetBrains Mono 폰트 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Pretendard Variable"', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 아트보드 배경 미세 그리드 */
+    .artboard-grid {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, rgba(226, 232, 240, 0.55) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(226, 232, 240, 0.55) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* 스펙 박스 모드 (Box View) 스타일 - 레퍼런스 도면 컬러 매칭 */
+    .mode-box .spec-list-container {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+    .mode-box .spec-row {
+      background: transparent;
+    }
+    .mode-box .spec-icon {
+      background-color: #c048c8;
+      color: rgba(255, 255, 255, 0.65);
+      border-radius: 0px;
+    }
+    .mode-box .spec-icon .live-only { display: none; }
+    .mode-box .spec-icon .box-only { display: flex; }
+
+    .mode-box .spec-title {
+      background-color: #76ff7a;
+      color: #46b84a;
+      border-radius: 0px;
+      padding-left: 4px;
+    }
+    .mode-box .spec-subtitle {
+      background-color: #76ff7a;
+      color: #46b84a;
+      border-radius: 0px;
+      padding-left: 4px;
+    }
+    .mode-box .spec-button {
+      background-color: #c048c8;
+      border: none;
+      border-radius: 0px;
+      padding: 8px 10px;
+    }
+    .mode-box .spec-button-inner {
+      background-color: #5ea368;
+      color: rgba(255, 255, 255, 0.65);
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* 실제 UI 모드 (Live UI) 스타일 */
+    .mode-live .spec-list-container {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(226, 232, 240, 0.9);
+    }
+    .mode-live .spec-row {
+      background: #ffffff;
+    }
+    .mode-live .spec-row:first-child {
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+    .mode-live .spec-row:last-child {
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
+    }
+    .mode-live .spec-icon {
+      background-color: #eff6ff;
+      color: #2563eb;
+      border-radius: 12px;
+      border: 1px solid #dbeafe;
+    }
+    .mode-live .spec-icon .live-only { display: flex; }
+    .mode-live .spec-icon .box-only { display: none; }
+
+    .mode-live .spec-title {
+      background-color: transparent;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .mode-live .spec-subtitle {
+      background-color: transparent;
+      color: #64748b;
+      font-weight: 400;
+    }
+    .mode-live .spec-button {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0 12px;
+      transition: background-color 0.15s;
+    }
+    .mode-live .spec-button:hover {
+      background-color: #f1f5f9;
+    }
+    .mode-live .spec-button-inner {
+      background-color: transparent;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* SVG 레드라인 트랜지션 */
+    .redline-group {
+      transition: opacity 0.15s ease;
+    }
+    .redline-label {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .fail-pulse {
+      animation: pulseSoft 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       TOP HEADER & QA TOOLBAR
+  ========================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 lg:px-6 py-3">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- 좌측: 앱 타이틀 & 전체 검수 상태 배지 -->
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">
+            UI 스펙 레드라인 검수기 <span class="hidden md:inline font-normal text-slate-400">| Design Token QA Inspector</span>
+          </h1>
+          <p class="text-[11px] text-slate-500">4-Row List 컴포넌트 · getBoundingClientRect() 실시간 DOM 측정</p>
+        </div>
+
+        <!-- 전체 검수 상태 배지 -->
+        <div id="overallStatusBadge" class="ml-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tabular-nums bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>10 / 10 PASS</span>
+        </div>
+      </div>
+
+      <!-- 우측: 뷰 모드, 오버레이 옵션, 퀵 프리셋 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- 뷰 모드 토글 -->
+        <div class="inline-flex p-0.5 rounded-lg bg-slate-100 border border-slate-200" role="group">
+          <button id="btnModeBox" onclick="setViewMode('box')" class="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-all">
+            스펙 박스 모드
+          </button>
+          <button id="btnModeLive" onclick="setViewMode('live')" class="px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+            실제 UI 모드
+          </button>
+        </div>
+
+        <!-- 오버레이 컨트롤 -->
+        <div class="flex items-center gap-3 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="chkShowRedlines" checked onchange="renderOverlay()" class="rounded border-slate-300 text-red-600 focus:ring-red-500" />
+            <span>레드라인 표시</span>
+          </label>
+          <span class="text-slate-300">|</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="chkOnlyFail" onchange="renderOverlay()" class="rounded border-slate-300 text-red-600 focus:ring-red-500" />
+            <span>오차 항목만 강조</span>
+          </label>
+        </div>
+
+        <!-- 퀵 프리셋 -->
+        <div class="flex items-center gap-1.5">
+          <button onclick="applyPreset('pass')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors">
+            정상 상태 (All PASS)
+          </button>
+          <button onclick="applyPreset('fail')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors">
+            구현 오차 주입 (QA 테스트)
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN WORKSPACE (CENTER STAGE + RIGHT INSPECTOR)
+  ========================================================== -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-6 p-4 lg:p-6">
+
+    <!-- CENTER STAGE: 라이브 DOM 캔버스 + SVG 레드라인 오버레이 -->
+    <main class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+      <!-- 캔버스 상단 안내 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+        <div class="flex items-center gap-2">
+          <span class="font-semibold text-slate-700">검수 대상 아트보드</span>
+          <span>•</span>
+          <span>라벨(A~J)이나 우측 토큰 행에 마우스를 올리면 해당 가이드라인이 강조됩니다.</span>
+        </div>
+        <div id="canvasDimensionInfo" class="font-mono text-[11px] bg-slate-200/70 text-slate-600 px-2 py-0.5 rounded tabular-nums">
+          List Width: --px
+        </div>
+      </div>
+
+      <!-- 아트보드 컨테이너 -->
+      <div class="relative flex-1 min-h-[520px] artboard-grid rounded-2xl border border-slate-200 shadow-xs flex items-center justify-center p-4 sm:p-6 overflow-x-auto">
+
+        <!-- 플로팅 측정 툴팁 -->
+        <div id="canvasTooltip" class="pointer-events-none fixed z-50 hidden px-3 py-2 rounded-lg bg-slate-900 text-white text-xs shadow-lg border border-slate-700">
+          <div class="flex items-center gap-2 mb-0.5">
+            <span id="ttBadge" class="px-1.5 py-0.5 rounded font-mono font-bold text-[11px] bg-red-500 text-white">H</span>
+            <span id="ttName" class="font-semibold">아이콘-텍스트 간격</span>
+            <span id="ttStatus" class="ml-auto px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">PASS</span>
+          </div>
+          <div class="font-mono text-[11px] text-slate-300 tabular-nums">
+            기준 스펙: <span id="ttSpec" class="text-white font-semibold">12px</span>
+            <span class="mx-1.5 text-slate-500">|</span>
+            실제 측정: <span id="ttActual" class="text-white font-semibold">12px</span>
+          </div>
+        </div>
+
+        <!-- 실제 측정 래퍼 (여백 안에 A~J 라벨이 배치됨) -->
+        <div id="inspectionStage" class="relative w-full max-w-[680px] mode-box" style="padding: 32px 54px 48px 54px;">
+
+          <!-- 실제 DOM 4행 리스트 컴포넌트 -->
+          <div id="listContainer" class="spec-list-container w-full flex flex-col">
+            <!-- JS로 4개 행 렌더링 -->
+          </div>
+
+          <!-- 동적 SVG 레드라인 오버레이 레이어 -->
+          <svg id="redlineSvg" class="absolute inset-0 w-full h-full pointer-events-none overflow-visible" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+
+      <!-- 하단 범례 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-4 border-t border-dashed border-red-500"></span>
+            <span>스펙 가이드라인 (1px Dashed)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-xs bg-red-500/20 border border-red-500"></span>
+            <span>불일치 오차 영역 (FAIL)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-xs bg-[#c048c8]"></span>
+            <span>아이콘 / 버튼 박스</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-xs bg-[#76ff7a] border border-green-400"></span>
+            <span>텍스트 라인 박스</span>
+          </span>
+        </div>
+        <span class="font-mono text-[11px] text-slate-400">허용 오차: ±0.5px</span>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR PANEL: 디자인 토큰 검수 테이블 & Auto-Fix -->
+    <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 mt-6 lg:mt-0">
+
+      <!-- 토큰 검수 리스트 카드 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">디자인 토큰 검수표 (A ~ J)</h2>
+            <p class="text-[11px] text-slate-500">실제 DOM CSS 값을 +/-로 조절해 오차를 테스트하세요.</p>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">Spec vs Actual</span>
+        </div>
+
+        <div class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto">
+          <!-- 가로 토큰 그룹 (G, H, I, J) -->
+          <div class="px-4 py-2 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+            <span>가로 여백 및 간격 (Horizontal)</span>
+            <span class="font-mono">G · H · I · J</span>
+          </div>
+          <div id="horizontalTokenList" class="divide-y divide-slate-100"></div>
+
+          <!-- 세로 토큰 그룹 (A, B, C, D, E, F) -->
+          <div class="px-4 py-2 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+            <span>세로 여백 및 높이 (Vertical)</span>
+            <span class="font-mono">A · B · C · D · E · F</span>
+          </div>
+          <div id="verticalTokenList" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+
+      <!-- CSS 수정 코드 제안 (Auto-Fix Patch) -->
+      <div class="bg-slate-900 text-slate-100 rounded-2xl border border-slate-800 shadow-xs overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400" id="patchDot"></span>
+            <h3 class="text-xs font-bold tracking-tight">CSS 수정 코드 제안 (Auto-Fix Patch)</h3>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="copyJsonReport()" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+              JSON 리포트 복사
+            </button>
+            <button id="btnAutoFix" onclick="applyPreset('pass')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              원클릭 자동 수정
+            </button>
+          </div>
+        </div>
+        <pre id="cssPatchOutput" class="p-4 text-xs font-mono leading-relaxed overflow-x-auto text-emerald-400 max-h-48"></pre>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg">
+    알림 메시지
+  </div>
+
+  <!-- =========================================================
+       APPLICATION SCRIPT
+  ========================================================== -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. 디자인 토큰 스펙 정의 (A ~ J)
+    // ---------------------------------------------------------
+    const TOKENS = {
+      // Horizontal
+      G: { key: 'G', group: 'H', name: '좌측 여백', cssVar: '--list-padding-left', spec: 16, min: 0, max: 40 },
+      H: { key: 'H', group: 'H', name: '아이콘-텍스트 간격', cssVar: '--item-gap-icon', spec: 12, min: 0, max: 40 },
+      I: { key: 'I', group: 'H', name: '텍스트-버튼 간격', cssVar: '--item-gap-action', spec: 20, min: 4, max: 48 },
+      J: { key: 'J', group: 'H', name: '우측 여백', cssVar: '--list-padding-right', spec: 16, min: 0, max: 40 },
+      // Vertical
+      A: { key: 'A', group: 'V', name: '아이콘 상하 여백', cssVar: '--icon-padding-y', spec: 14, min: 4, max: 30 },
+      B: { key: 'B', group: 'V', name: '리스트 행 간격/구분선', cssVar: '--list-row-divider', spec: 2, min: 0, max: 20 },
+      C: { key: 'C', group: 'V', name: '텍스트 그룹 상하 여백', cssVar: '--text-group-padding-y', spec: 18, min: 6, max: 36 },
+      D: { key: 'D', group: 'V', name: '텍스트 라인 박스 높이', cssVar: '--text-line-height', spec: 24, min: 16, max: 36 },
+      E: { key: 'E', group: 'V', name: '타이틀-서브텍스트 간격', cssVar: '--text-title-desc-gap', spec: 4, min: 0, max: 20 },
+      F: { key: 'F', group: 'V', name: '버튼 상하 여백', cssVar: '--button-padding-y', spec: 22, min: 6, max: 34 },
+    };
+
+    // 실제 DOM에 적용 중인 CSS 값 (초기값 = 스펙과 동일)
+    const actualCss = {};
+    Object.keys(TOKENS).forEach(k => actualCss[k] = TOKENS[k].spec);
+
+    // DOM 측정 결과 저장소
+    let measured = {};
+    let activeToken = null; // 현재 호버/선택된 토큰 키
+    let viewMode = 'box';   // 'box' | 'live'
+
+    // 4개 리스트 행 목업 데이터
+    const LIST_ITEMS = [
+      { title: 'List Title Text', desc: 'Text Text Text Text Text Text.', btn: 'Text Button', liveTitle: '디자인 토큰 자동 동기화', liveDesc: 'Figma Variables와 CSS 변수를 실시간으로 검증합니다.', liveBtn: '설정 열기', iconPath: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
+      { title: 'List Title Text', desc: 'Text Text Text Text Text Text.', btn: 'Text Button', liveTitle: '레이아웃 간격 회귀 테스트', liveDesc: 'PR 배포 전 주요 컴포넌트의 픽셀 오차를 탐지합니다.', liveBtn: '리포트 보기', iconPath: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
+      { title: 'List Title Text', desc: 'Text Text Text Text Text Text.', btn: 'Text Button', liveTitle: '접근성 대비 및 타이포 검수', liveDesc: 'WCAG 2.1 AA 기준 명도 대비와 줄 높이를 확인합니다.', liveBtn: '상세 검수', iconPath: 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' },
+      { title: 'List Title Text', desc: 'Text Text Text Text Text Text.', btn: 'Text Button', liveTitle: '컴포넌트 스펙 문서 내보내기', liveDesc: '검수 완료된 레드라인 결과를 JSON으로 공유합니다.', liveBtn: '내보내기', iconPath: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' },
+    ];
+
+    // ---------------------------------------------------------
+    // 2. 리스트 DOM 생성 및 스타일 적용
+    // ---------------------------------------------------------
+    function buildListDom() {
+      const container = document.getElementById('listContainer');
+      container.innerHTML = LIST_ITEMS.map((item, idx) => `
+        <div class="spec-row relative flex items-center w-full box-border" data-row="${idx}">
+          <!-- 좌측 ICON -->
+          <div class="spec-icon shrink-0 flex items-center justify-center select-none box-border" data-el="icon">
+            <span class="box-only text-sm font-bold tracking-wide">ICON</span>
+            <span class="live-only items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="${item.iconPath}" />
+              </svg>
+            </span>
+          </div>
+
+          <!-- 중앙 텍스트 그룹 -->
+          <div class="spec-text-group flex-1 min-w-0 flex flex-col justify-center" data-el="text-group">
+            <div class="spec-title flex items-center text-[15px] truncate leading-none" data-el="title">
+              ${viewMode === 'box' ? item.title : item.liveTitle}
+            </div>
+            <div class="spec-subtitle flex items-center text-[13px] truncate leading-none" data-el="subtitle">
+              ${viewMode === 'box' ? item.desc : item.liveDesc}
+            </div>
+          </div>
+
+          <!-- 우측 버튼 -->
+          <button type="button" class="spec-button shrink-0 flex items-center justify-center box-border w-[116px]" data-el="button">
+            <span class="spec-button-inner">${viewMode === 'box' ? item.btn : item.liveBtn}</span>
+          </button>
+        </div>
+      `).join('');
+
+      applyActualCssToDom();
+    }
+
+    function applyActualCssToDom() {
+      const container = document.getElementById('listContainer');
+      container.style.gap = `${actualCss.B}px`;
+
+      // 행 높이 = C*2 + D*2 + E (기준: 18*2 + 24*2 + 4 = 88px)
+      const rowHeight = actualCss.C * 2 + actualCss.D * 2 + actualCss.E;
+      const iconHeight = Math.max(20, rowHeight - actualCss.A * 2);
+      const buttonHeight = Math.max(20, rowHeight - actualCss.F * 2);
+
+      const rows = container.querySelectorAll('.spec-row');
+      rows.forEach(row => {
+        row.style.height = `${rowHeight}px`;
+        row.style.paddingLeft = `${actualCss.G}px`;
+        row.style.paddingRight = `${actualCss.J}px`;
+
+        const icon = row.querySelector('[data-el="icon"]');
+        icon.style.width = `60px`;
+        icon.style.height = `${iconHeight}px`;
+        icon.style.marginRight = `${actualCss.H}px`;
+
+        const textGroup = row.querySelector('[data-el="text-group"]');
+        textGroup.style.marginRight = `${actualCss.I}px`;
+        textGroup.style.gap = `${actualCss.E}px`;
+
+        const title = row.querySelector('[data-el="title"]');
+        const subtitle = row.querySelector('[data-el="subtitle"]');
+        title.style.height = `${actualCss.D}px`;
+        subtitle.style.height = `${actualCss.D}px`;
+
+        const btn = row.querySelector('[data-el="button"]');
+        btn.style.height = `${buttonHeight}px`;
+      });
+
+      // DOM 반영 후 즉시 측정 및 오버레이 갱신
+      requestAnimationFrame(() => {
+        measureDomAndAudit();
+        renderOverlay();
+        renderInspectorPanel();
+        renderPatchBox();
+      });
+    }
+
+    // ---------------------------------------------------------
+    // 3. getBoundingClientRect() 기반 실제 DOM 측정 및 QA 판정
+    // ---------------------------------------------------------
+    function measureDomAndAudit() {
+      const stage = document.getElementById('inspectionStage');
+      const stageRect = stage.getBoundingClientRect();
+      const rows = Array.from(document.querySelectorAll('.spec-row'));
+      if (rows.length === 0) return;
+
+      const r0 = rows[0].getBoundingClientRect();
+      const r1 = rows[1].getBoundingClientRect();
+      const icon0 = rows[0].querySelector('[data-el="icon"]').getBoundingClientRect();
+      const title0 = rows[0].querySelector('[data-el="title"]').getBoundingClientRect();
+      const sub0 = rows[0].querySelector('[data-el="subtitle"]').getBoundingClientRect();
+      const btn0 = rows[0].querySelector('[data-el="button"]').getBoundingClientRect();
+
+      // 리스트 너비 표시
+      document.getElementById('canvasDimensionInfo').textContent =
+        `List: ${Math.round(r0.width)}px × ${Math.round(rows[rows.length - 1].getBoundingClientRect().bottom - r0.top)}px`;
+
+      const raw = {
+        G: icon0.left - r0.left,
+        H: title0.left - icon0.right,
+        I: btn0.left - title0.right,
+        J: r0.right - btn0.right,
+        A: icon0.top - r0.top,
+        B: r1.top - r0.bottom,
+        C: title0.top - r0.top,
+        D: title0.height,
+        E: sub0.top - title0.bottom,
+        F: btn0.top - r0.top,
+      };
+
+      measured = {};
+      let passCount = 0;
+      Object.keys(TOKENS).forEach(k => {
+        const val = Math.round(raw[k] * 10) / 10;
+        const spec = TOKENS[k].spec;
+        const diff = Math.round((val - spec) * 10) / 10;
+        const pass = Math.abs(diff) <= 0.5;
+        if (pass) passCount++;
+        measured[k] = { val, spec, diff, pass };
+      });
+
+      // 상단 전체 상태 배지 업데이트
+      const badge = document.getElementById('overallStatusBadge');
+      const total = Object.keys(TOKENS).length;
+      const failCount = total - passCount;
+      if (failCount === 0) {
+        badge.className = 'ml-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tabular-nums bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${passCount} / ${total} PASS</span>`;
+      } else {
+        badge.className = 'ml-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tabular-nums bg-red-50 text-red-700 border border-red-200';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 fail-pulse"></span><span>${passCount} / ${total} PASS · ${failCount} FAIL</span>`;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 4. SVG 레드라인 오버레이 동적 렌더링
+    // ---------------------------------------------------------
+    function renderOverlay() {
+      const svg = document.getElementById('redlineSvg');
+      const showRedlines = document.getElementById('chkShowRedlines').checked;
+      const onlyFail = document.getElementById('chkOnlyFail').checked;
+
+      if (!showRedlines) {
+        svg.innerHTML = '';
+        return;
+      }
+
+      const stageRect = document.getElementById('inspectionStage').getBoundingClientRect();
+      const rows = Array.from(document.querySelectorAll('.spec-row'));
+      if (rows.length === 0) return;
+
+      // 상대 좌표 변환 헬퍼
+      const rel = (rect) => ({
+        left: rect.left - stageRect.left,
+        right: rect.right - stageRect.left,
+        top: rect.top - stageRect.top,
+        bottom: rect.bottom - stageRect.top,
+        width: rect.width,
+        height: rect.height
+      });
+
+      const rowRects = rows.map(r => rel(r.getBoundingClientRect()));
+      const iconRects = rows.map(r => rel(r.querySelector('[data-el="icon"]').getBoundingClientRect()));
+      const titleRects = rows.map(r => rel(r.querySelector('[data-el="title"]').getBoundingClientRect()));
+      const subRects = rows.map(r => rel(r.querySelector('[data-el="subtitle"]').getBoundingClientRect()));
+      const btnRects = rows.map(r => rel(r.querySelector('[data-el="button"]').getBoundingClientRect()));
+
+      const listLeft = rowRects[0].left;
+      const listRight = rowRects[0].right;
+      const listTop = rowRects[0].top;
+      const listBottom = rowRects[rowRects.length - 1].bottom;
+
+      const extL = listLeft - 24;
+      const extR = listRight + 24;
+      const extB = listBottom + 24;
+
+      // 토큰별 SVG 요소 수집
+      const groups = {};
+      Object.keys(TOKENS).forEach(k => groups[k] = []);
+
+      const line = (x1, y1, x2, y2, stroke = '#ef4444', width = 1) =>
+        `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="3,2" />`;
+
+      const rectFill = (x, y, w, h, color) => {
+        if (w <= 0 || h <= 0) return '';
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${color}" />`;
+      };
+
+      const labelEl = (tokenKey, x, y, anchor = 'middle') => {
+        const m = measured[tokenKey];
+        const isFail = m && !m.pass;
+        const text = isFail ? `${tokenKey}` : tokenKey;
+        const bgColor = isFail ? '#dc2626' : 'transparent';
+        const textColor = isFail ? '#ffffff' : '#ef4444';
+        const pill = isFail
+          ? `<rect x="${(x - 10).toFixed(1)}" y="${(y - 10).toFixed(1)}" width="20" height="16" rx="4" fill="${bgColor}" class="fail-pulse" />`
+          : '';
+        return `
+          <g class="redline-label pointer-events-auto" data-token="${tokenKey}"
+             onmouseenter="highlightToken('${tokenKey}', event)"
+             onmousemove="moveTooltip(event)"
+             onmouseleave="clearHighlight()">
+            ${pill}
+            <text x="${x.toFixed(1)}" y="${(y + 2).toFixed(1)}" text-anchor="${anchor}" fill="${textColor}" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">${text}</text>
+          </g>
+        `;
+      };
+
+      // --- 1. 수직 가이드라인 (G, H, I, J) ---
+      const xListL = listLeft;
+      const xIconL = iconRects[0].left;
+      const xIconR = iconRects[0].right;
+      const xTextL = titleRects[0].left;
+      const xTextR = titleRects[0].right;
+      const xBtnL = btnRects[0].left;
+      const xBtnR = btnRects[0].right;
+      const xListR = listRight;
+
+      // G (좌측 여백)
+      if (!measured.G.pass || activeToken === 'G') {
+        groups.G.push(rectFill(xListL, listTop, xIconL - xListL, listBottom - listTop, !measured.G.pass ? 'rgba(239,68,68,0.16)' : 'rgba(37,99,235,0.12)'));
+      }
+      groups.G.push(line(xListL, listTop, xListL, extB));
+      groups.G.push(line(xIconL, listTop, xIconL, extB));
+      groups.G.push(labelEl('G', (xListL + xIconL) / 2, extB + 14));
+
+      // H (아이콘-텍스트 간격)
+      if (!measured.H.pass || activeToken === 'H') {
+        groups.H.push(rectFill(xIconR, listTop, xTextL - xIconR, listBottom - listTop, !measured.H.pass ? 'rgba(239,68,68,0.16)' : 'rgba(37,99,235,0.12)'));
+      }
+      groups.H.push(line(xIconR, listTop, xIconR, extB));
+      groups.H.push(line(xTextL, listTop, xTextL, extB));
+      groups.H.push(labelEl('H', (xIconR + xTextL) / 2, extB + 14));
+
+      // I (텍스트-버튼 간격)
+      if (!measured.I.pass || activeToken === 'I') {
+        groups.I.push(rectFill(xTextR, listTop, xBtnL - xTextR, listBottom - listTop, !measured.I.pass ? 'rgba(239,68,68,0.16)' : 'rgba(37,99,235,0.12)'));
+      }
+      groups.I.push(line(xTextR, listTop, xTextR, extB));
+      groups.I.push(line(xBtnL, listTop, xBtnL, extB));
+      groups.I.push(labelEl('I', (xTextR + xBtnL) / 2, extB + 14));
+
+      // J (우측 여백)
+      if (!measured.J.pass || activeToken === 'J') {
+        groups.J.push(rectFill(xBtnR, listTop, xListR - xBtnR, listBottom - listTop, !measured.J.pass ? 'rgba(239,68,68,0.16)' : 'rgba(37,99,235,0.12)'));
+      }
+      groups.J.push(line(xBtnR, listTop, xBtnR, extB));
+      groups.J.push(line(xListR, listTop, xListR, extB));
+      groups.J.push(labelEl('J', (xBtnR + xListR) / 2, extB + 14));
+
+      // --- 2. 수평 가이드라인 (A, B, C, D, E, F) 각 행별 렌더링 ---
+      const gapCenterX = (xTextR + xBtnL) / 2;
+
+      rowRects.forEach((rr, idx) => {
+        const ir = iconRects[idx];
+        const tr = titleRects[idx];
+        const sr = subRects[idx];
+        const br = btnRects[idx];
+
+        // 행 상단/하단 경계선 (B와 공유)
+        groups.B.push(line(extL, rr.top, extR, rr.top));
+        groups.B.push(line(extL, rr.bottom, extR, rr.bottom));
+
+        // B (행 간격: 다음 행과의 사이)
+        if (idx < rowRects.length - 1) {
+          const nextTop = rowRects[idx + 1].top;
+          if (!measured.B.pass || activeToken === 'B') {
+            groups.B.push(rectFill(listLeft, rr.bottom, listRight - listLeft, nextTop - rr.bottom, !measured.B.pass ? 'rgba(239,68,68,0.22)' : 'rgba(37,99,235,0.15)'));
+          }
+          groups.B.push(labelEl('B', extL - 14, (rr.bottom + nextTop) / 2));
+        }
+
+        // A (아이콘 상하 여백)
+        if (!measured.A.pass || activeToken === 'A') {
+          const col = !measured.A.pass ? 'rgba(239,68,68,0.16)' : 'rgba(37,99,235,0.12)';
+          groups.A.push(rectFill(ir.left, rr.top, ir.width, ir.top - rr.top, col));
+          groups.A.push(rectFill(ir.left, ir.bottom, ir.width, rr.bottom - ir.bottom, col));
+        }
+        groups.A.push(line(extL, ir.top, ir.right, ir.top));
+        groups.A.push(line(extL, ir.bottom, ir.right, ir.bottom));
+        groups.A.push(labelEl('A', extL - 2, (rr.top + ir.top) / 2));
+        groups.A.push(labelEl('A', extL - 2, (ir.bottom + rr.bottom) / 2));
+
+        // C (텍스트 그룹 상하 여백)
+        if (!measured.C.pass || activeToken === 'C') {
+          const col = !measured.C.pass ? 'rgba(239,68,68,0.16)' : 'rgba(37,99,235,0.12)';
+          groups.C.push(rectFill(tr.left, rr.top, tr.width, tr.top - rr.top, col));
+          groups.C.push(rectFill(sr.left, sr.bottom, sr.width, rr.bottom - sr.bottom, col));
+        }
+        groups.C.push(line(tr.left, tr.top, xBtnL, tr.top));
+        groups.C.push(line(sr.left, sr.bottom, xBtnL, sr.bottom));
+        groups.C.push(labelEl('C', gapCenterX, (rr.top + tr.top) / 2));
+        groups.C.push(labelEl('C', gapCenterX, (sr.bottom + rr.bottom) / 2));
+
+        // D (텍스트 라인 높이)
+        if (!measured.D.pass || activeToken === 'D') {
+          const col = !measured.D.pass ? 'rgba(239,68,68,0.18)' : 'rgba(37,99,235,0.12)';
+          groups.D.push(rectFill(tr.left, tr.top, tr.width, tr.height, col));
+          groups.D.push(rectFill(sr.left, sr.top, sr.width, sr.height, col));
+        }
+        groups.D.push(labelEl('D', gapCenterX, (tr.top + tr.bottom) / 2));
+        groups.D.push(labelEl('D', gapCenterX, (sr.top + sr.bottom) / 2));
+
+        // E (타이틀-서브텍스트 간격)
+        if (!measured.E.pass || activeToken === 'E') {
+          const col = !measured.E.pass ? 'rgba(239,68,68,0.22)' : 'rgba(37,99,235,0.15)';
+          groups.E.push(rectFill(tr.left, tr.bottom, tr.width, sr.top - tr.bottom, col));
+        }
+        groups.E.push(line(tr.left, tr.bottom, xBtnL, tr.bottom));
+        groups.E.push(line(sr.left, sr.top, xBtnL, sr.top));
+        groups.E.push(labelEl('E', gapCenterX + 8, (tr.bottom + sr.top) / 2));
+
+        // F (버튼 상하 여백)
+        if (!measured.F.pass || activeToken === 'F') {
+          const col = !measured.F.pass ? 'rgba(239,68,68,0.16)' : 'rgba(37,99,235,0.12)';
+          groups.F.push(rectFill(br.left, rr.top, br.width, br.top - rr.top, col));
+          groups.F.push(rectFill(br.left, br.bottom, br.width, rr.bottom - br.bottom, col));
+        }
+        groups.F.push(line(br.left, br.top, extR, br.top));
+        groups.F.push(line(br.left, br.bottom, extR, br.bottom));
+        groups.F.push(labelEl('F', extR + 10, (rr.top + br.top) / 2));
+        groups.F.push(labelEl('F', extR + 10, (br.bottom + rr.bottom) / 2));
+      });
+
+      // FAIL 상태인 토큰에 델타 배지 추가 (첫 번째 행 기준 대표 표시)
+      Object.keys(TOKENS).forEach(k => {
+        const m = measured[k];
+        if (!m || m.pass) return;
+        const sign = m.diff > 0 ? '+' : '';
+        const badgeText = `${k}: ${m.val}px (${sign}${m.diff})`;
+        // 대표 위치 계산
+        let bx = listLeft, by = listTop - 16;
+        if (k === 'G') { bx = (xListL + xIconL) / 2; by = listTop - 16; }
+        else if (k === 'H') { bx = (xIconR + xTextL) / 2; by = listTop - 16; }
+        else if (k === 'I') { bx = (xTextR + xBtnL) / 2; by = listTop - 16; }
+        else if (k === 'J') { bx = (xBtnR + xListR) / 2; by = listTop - 16; }
+        else if (k === 'E') { bx = titleRects[0].left + 64; by = (titleRects[0].bottom + subRects[0].top) / 2; }
+        else if (k === 'B') { bx = listLeft + 70; by = (rowRects[0].bottom + rowRects[1].top) / 2; }
+        else if (k === 'A') { bx = iconRects[0].left + 30; by = rowRects[0].top + 6; }
+        else if (k === 'C') { bx = titleRects[0].left + 60; by = rowRects[0].top + 8; }
+        else if (k === 'D') { bx = titleRects[0].left + 60; by = titleRects[0].top + titleRects[0].height / 2; }
+        else if (k === 'F') { bx = btnRects[0].left + 58; by = rowRects[0].top + 8; }
+
+        groups[k].push(`
+          <g class="pointer-events-none">
+            <rect x="${(bx - 48).toFixed(1)}" y="${(by - 9).toFixed(1)}" width="96" height="18" rx="4" fill="#dc2626" />
+            <text x="${bx.toFixed(1)}" y="${(by + 3).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">${badgeText}</text>
+          </g>
+        `);
+      });
+
+      // 그룹별 투명도 결정 (오차만 강조 또는 호버 강조)
+      let svgHtml = '';
+      Object.keys(groups).forEach(k => {
+        const isFail = measured[k] && !measured[k].pass;
+        let opacity = 1;
+        if (onlyFail && !isFail) opacity = 0.1;
+        if (activeToken) {
+          opacity = (activeToken === k) ? 1 : 0.15;
+        }
+        svgHtml += `<g class="redline-group" data-group="${k}" style="opacity: ${opacity}">${groups[k].join('')}</g>`;
+      });
+
+      svg.innerHTML = svgHtml;
+    }
+
+    // ---------------------------------------------------------
+    // 5. 우측 인스펙터 패널 & Auto-Fix 패치 렌더링
+    // ---------------------------------------------------------
+    function renderInspectorPanel() {
+      const hContainer = document.getElementById('horizontalTokenList');
+      const vContainer = document.getElementById('verticalTokenList');
+
+      const renderRow = (k) => {
+        const t = TOKENS[k];
+        const m = measured[k] || { val: t.spec, spec: t.spec, diff: 0, pass: true };
+        const isActive = activeToken === k;
+        const statusPill = m.pass
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">PASS</span>`
+          : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">FAIL (${m.diff > 0 ? '+' : ''}${m.diff})</span>`;
+
+        return `
+          <div class="px-4 py-2.5 flex items-center justify-between gap-2 transition-colors ${isActive ? 'bg-blue-50/70' : 'hover:bg-slate-50'}"
+               onmouseenter="highlightToken('${k}')"
+               onmouseleave="clearHighlight()">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-md font-mono text-xs font-bold flex items-center justify-center shrink-0 ${m.pass ? 'bg-slate-100 text-slate-700' : 'bg-red-600 text-white'}">${k}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-slate-900 truncate">${t.name}</span>
+                  ${statusPill}
+                </div>
+                <div class="text-[11px] font-mono text-slate-400 truncate">${t.cssVar} · <span class="text-slate-600">Spec ${t.spec}px</span></div>
+              </div>
+            </div>
+
+            <!-- 실제 CSS 값 조절 스테퍼 -->
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="stepToken('${k}', -2)" class="w-6 h-6 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center" title="-2px">−</button>
+              <span class="w-11 text-center font-mono text-xs font-bold tabular-nums ${m.pass ? 'text-slate-800' : 'text-red-600'}">${actualCss[k]}px</span>
+              <button onclick="stepToken('${k}', 2)" class="w-6 h-6 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center" title="+2px">+</button>
+            </div>
+          </div>
+        `;
+      };
+
+      hContainer.innerHTML = ['G', 'H', 'I', 'J'].map(renderRow).join('');
+      vContainer.innerHTML = ['A', 'B', 'C', 'D', 'E', 'F'].map(renderRow).join('');
+    }
+
+    function renderPatchBox() {
+      const output = document.getElementById('cssPatchOutput');
+      const btnAutoFix = document.getElementById('btnAutoFix');
+      const patchDot = document.getElementById('patchDot');
+
+      const fails = Object.keys(TOKENS).filter(k => measured[k] && !measured[k].pass);
+      if (fails.length === 0) {
+        patchDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        btnAutoFix.disabled = true;
+        output.className = 'p-4 text-xs font-mono leading-relaxed overflow-x-auto text-emerald-400 max-h-48';
+        output.textContent = '/* ✅ 모든 디자인 토큰(A~J)이 스펙과 100% 일치합니다. */\n/* 수정이 필요한 CSS 항목이 없습니다. */';
+        return;
+      }
+
+      patchDot.className = 'w-2 h-2 rounded-full bg-red-500 fail-pulse';
+      btnAutoFix.disabled = false;
+      output.className = 'p-4 text-xs font-mono leading-relaxed overflow-x-auto text-slate-200 max-h-48';
+
+      const lines = [`.list-component-qa-fix {`];
+      fails.forEach(k => {
+        const t = TOKENS[k];
+        const m = measured[k];
+        lines.push(`  /* [${k}] ${t.name}: 실제 ${m.val}px -> 스펙 ${t.spec}px */`);
+        lines.push(`- ${t.cssVar}: ${m.val}px;`);
+        lines.push(`+ ${t.cssVar}: ${t.spec}px;`);
+      });
+      lines.push(`}`);
+      output.textContent = lines.join('\n');
+    }
+
+    // ---------------------------------------------------------
+    // 6. 인터랙션 핸들러 (스테퍼, 프리셋, 뷰 모드, 툴팁, 복사)
+    // ---------------------------------------------------------
+    function stepToken(key, delta) {
+      const t = TOKENS[key];
+      const next = Math.max(t.min, Math.min(t.max, actualCss[key] + delta));
+      actualCss[key] = next;
+      applyActualCssToDom();
+    }
+
+    function applyPreset(type) {
+      Object.keys(TOKENS).forEach(k => actualCss[k] = TOKENS[k].spec);
+      if (type === 'fail') {
+        actualCss.H = 18; // Spec 12px (+6)
+        actualCss.E = 10; // Spec 4px (+6)
+        actualCss.J = 8;  // Spec 16px (-8)
+        showToast('구현 오차 3건(H, E, J)을 주입했습니다.');
+      } else {
+        showToast('모든 토큰을 기준 스펙(All PASS)으로 복원했습니다.');
+      }
+      applyActualCssToDom();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const stage = document.getElementById('inspectionStage');
+      const btnBox = document.getElementById('btnModeBox');
+      const btnLive = document.getElementById('btnModeLive');
+
+      if (mode === 'box') {
+        stage.classList.add('mode-box');
+        stage.classList.remove('mode-live');
+        btnBox.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-all';
+        btnLive.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      } else {
+        stage.classList.remove('mode-box');
+        stage.classList.add('mode-live');
+        btnLive.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-all';
+        btnBox.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      }
+      buildListDom();
+    }
+
+    function highlightToken(key, evt) {
+      activeToken = key;
+      renderOverlay();
+      if (evt) {
+        const tt = document.getElementById('canvasTooltip');
+        const t = TOKENS[key];
+        const m = measured[key];
+        document.getElementById('ttBadge').textContent = key;
+        document.getElementById('ttBadge').className = `px-1.5 py-0.5 rounded font-mono font-bold text-[11px] text-white ${m.pass ? 'bg-blue-600' : 'bg-red-600'}`;
+        document.getElementById('ttName').textContent = t.name;
+        document.getElementById('ttSpec').textContent = `${m.spec}px`;
+        document.getElementById('ttActual').textContent = `${m.val}px`;
+        const st = document.getElementById('ttStatus');
+        st.textContent = m.pass ? 'PASS' : `FAIL (${m.diff > 0 ? '+' : ''}${m.diff}px)`;
+        st.className = `ml-auto px-1.5 py-0.5 rounded text-[10px] font-bold ${m.pass ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/25 text-red-300'}`;
+        tt.classList.remove('hidden');
+        moveTooltip(evt);
+      }
+    }
+
+    function moveTooltip(evt) {
+      const tt = document.getElementById('canvasTooltip');
+      tt.style.left = `${evt.clientX + 14}px`;
+      tt.style.top = `${evt.clientY + 14}px`;
+    }
+
+    function clearHighlight() {
+      activeToken = null;
+      document.getElementById('canvasTooltip').classList.add('hidden');
+      renderOverlay();
+    }
+
+    function copyJsonReport() {
+      const report = {
+        component: '4-Row List',
+        timestamp: new Date().toISOString(),
+        summary: {
+          total: Object.keys(TOKENS).length,
+          pass: Object.values(measured).filter(m => m.pass).length,
+          fail: Object.values(measured).filter(m => !m.pass).length
+        },
+        tokens: Object.keys(TOKENS).map(k => ({
+          token: k,
+          name: TOKENS[k].name,
+          cssVar: TOKENS[k].cssVar,
+          specPx: measured[k].spec,
+          actualPx: measured[k].val,
+          deltaPx: measured[k].diff,
+          status: measured[k].pass ? 'PASS' : 'FAIL'
+        }))
+      };
+
+      const ta = document.createElement('textarea');
+      ta.value = JSON.stringify(report, null, 2);
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('QA 검수 JSON 리포트가 클립보드에 복사되었습니다.');
+      } catch (e) {
+        showToast('복사에 실패했습니다.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    // ---------------------------------------------------------
+    // 7. 초기화 및 ResizeObserver 연결
+    // ---------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      buildListDom();
+      const ro = new ResizeObserver(() => {
+        measureDomAndAudit();
+        renderOverlay();
+      });
+      ro.observe(document.getElementById('inspectionStage'));
+    });
+  </script>
+</body>
+</html>

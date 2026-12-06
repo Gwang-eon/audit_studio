@@ -1,0 +1,181 @@
+.canvas-workspace {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.canvas-area {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  position: relative;
+  padding: 0;
+  background-color: var(--surface-sunken);
+  background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 45%, transparent) 0.8px, transparent 0.8px);
+  background-size: 18px 18px;
+}
+
+.target-stage {
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+
+.target-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: none;
+}
+
+.target-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  max-width: 100%;
+  height: 16px;
+}
+
+.target-caption > span:first-child {
+  flex-shrink: 0;
+}
+
+.target-caption > span:last-child {
+  min-width: 0;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.target-viewport {
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #ffffff;
+  box-shadow: 0 12px 50px rgba(0, 0, 0, 0.45);
+  outline: var(--border-thin) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  position: relative;
+  flex: none;
+}
+
+.capture-frame {
+  position: relative;
+  width: 100%;
+  background: #ffffff;
+  line-height: 0;
+  overflow: hidden;
+  flex: none;
+}
+
+.capture-frame > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.capture-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.element-hitboxes rect {
+  cursor: crosshair;
+  stroke: transparent;
+  stroke-width: 1px;
+}
+
+.element-hitboxes rect:hover {
+  fill: rgba(71, 159, 198, 0.12);
+  stroke: #428ce4;
+}
+
+.redline {
+  color: #8eb7fd;
+  cursor: pointer;
+}
+
+.redline.p0 {
+  color: #ed626e;
+}
+
+.redline.p1 {
+  color: #df9b3c;
+}
+
+.redline.p2 {
+  color: #548eea;
+}
+
+.redline > rect:first-child {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+}
+
+.redline-label {
+  fill: currentColor;
+}
+
+.redline text {
+  fill: #101724;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.selection {
+  pointer-events: none;
+  color: #0db79b;
+}
+
+.selection.comparison {
+  color: #b073ef;
+}
+
+.selection rect {
+  fill: rgba(0, 182, 143, 0.1);
+  stroke: currentColor;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.selection text {
+  font: 12px var(--font-mono);
+  fill: currentColor;
+  stroke: #ffffff;
+  stroke-width: 2px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+.empty-canvas-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: var(--space-8);
+}
+
+.empty-features {
+  display: flex;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}

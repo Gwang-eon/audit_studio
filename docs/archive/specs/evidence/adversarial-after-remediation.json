@@ -1,0 +1,142 @@
+{
+  "generatedAt": "2026-12-05T11:21:47.091Z",
+  "scope": "Current modules + in-process HTTP handler; synthetic temporary workspace; no live app/browser/network/deployment",
+  "node": "v24.21.0",
+  "platform": "darwin",
+  "sourceHashes": {
+    "src/store.mjs": "7926c949f82464d6027de26277798a0ee783e3bde8e204959d1737b2c973d2b4",
+    "src/server.mjs": "e3ede47283580773292f077cb4fa7a1594d75a703ef26867f27bb14b3a7ad130",
+    "src/audit.mjs": "fb64a977d98cb83dc8927de93e7a429234facc89a58b045d9e2c0e489bbe77b9",
+    "src/library.mjs": "d3d5a97c1cf3f4dfcc973698def66aaef9a6785e3852522961f29a4a2299fa65",
+    "src/capture-validation.mjs": "21fc361ed13b1927f7eba181e2b72270b69aa4c58077472547a8f591bf3d1177",
+    "src/png-worker.mjs": "7f8ee6586010a793fe852949e087881643d7e0d31b171ed2dcc7647e04f84bf7"
+  },
+  "cases": [
+    {
+      "id": "ADV-01",
+      "title": "Unknown/incomplete statuses fail closed",
+      "expected": "No PASS",
+      "observed": {
+        "unverified": "REVIEW",
+        "execution-error": "REVIEW",
+        "invented-state": "REVIEW"
+      },
+      "result": "PASS",
+      "layer": "actual verdict helper; migration/injected input boundary"
+    },
+    {
+      "id": "ADV-02",
+      "title": "Stale success is not current success",
+      "expected": "No current PASS",
+      "observed": "REVIEW",
+      "result": "PASS",
+      "layer": "actual verdict helper; freshness field not implemented"
+    },
+    {
+      "id": "ADV-03",
+      "title": "Compare does not cross projects",
+      "expected": "comparable=false",
+      "observed": false,
+      "result": "PASS",
+      "layer": "actual helper; production caller cross-project reachability not demonstrated"
+    },
+    {
+      "id": "ADV-04",
+      "title": "Reused selector is not repaired business record",
+      "expected": "needs-review",
+      "observed": "needs-review",
+      "result": "PASS",
+      "layer": "actual comparison; synthetic reordered/replaced record"
+    },
+    {
+      "id": "CTRL-01",
+      "title": "Foreign Origin rejected",
+      "expected": 403,
+      "observed": 403,
+      "result": "PASS",
+      "layer": "actual HTTP handler, no listening socket"
+    },
+    {
+      "id": "CTRL-02",
+      "title": "Stale policy rejected",
+      "expected": 409,
+      "observed": 409,
+      "result": "PASS",
+      "layer": "actual HTTP handler"
+    },
+    {
+      "id": "CTRL-03",
+      "title": "Normal aligned capture accepted",
+      "expected": 200,
+      "observed": 200,
+      "result": "PASS",
+      "layer": "actual handler; valid 1280x900 synthetic PNG, approved expected value"
+    },
+    {
+      "id": "ADV-05",
+      "title": "Server does not trust collector verdict/expected value",
+      "expected": "reject or recompute gap=fail against approved 16px",
+      "observed": {
+        "http": 200,
+        "storedRuleStatus": "fail",
+        "overall": "FAIL"
+      },
+      "result": "PASS",
+      "layer": "authenticated synthetic collector; no token bypass"
+    },
+    {
+      "id": "ADV-06",
+      "title": "Image dimensions agree with capture bounds",
+      "expected": "reject 1x1 image claimed as 1280x900",
+      "observed": {
+        "http": 422,
+        "pixelSize": "1x1",
+        "claimedViewport": "1280x900"
+      },
+      "result": "PASS",
+      "layer": "actual ingestion, supported crop/scale metadata absent"
+    },
+    {
+      "id": "ADV-07",
+      "title": "Negative viewport rejected",
+      "expected": "4xx",
+      "observed": 422,
+      "result": "PASS",
+      "layer": "actual ingestion"
+    },
+    {
+      "id": "ADV-08",
+      "title": "PNG signature alone is not a decoded image",
+      "expected": "4xx",
+      "observed": 422,
+      "result": "PASS",
+      "layer": "actual ingestion, synthetic invalid bytes"
+    },
+    {
+      "id": "ADV-09",
+      "title": "Shared deployment cannot use local bootstrap",
+      "expected": "Explicitly reject unsupported shared profile",
+      "observed": {
+        "sharedRejected": true,
+        "localBootstrapStillLocal": true
+      },
+      "result": "PASS",
+      "layer": "deployment restriction; multi-user authentication remains unimplemented"
+    },
+    {
+      "id": "ADV-10",
+      "title": "Package-relative CSS symlink stays in approved roots",
+      "expected": "Reject or explicitly authorize real target path",
+      "observed": {
+        "outsideSyntheticTokenImported": false,
+        "rejected": true
+      },
+      "result": "PASS",
+      "layer": "local package fixture; no real secrets read"
+    }
+  ],
+  "summary": {
+    "pass": 13,
+    "fail": 0
+  }
+}

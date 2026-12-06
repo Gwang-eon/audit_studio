@@ -1,0 +1,2611 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SaaS UI/UX Audit Studio v2.0 — Enterprise Design & QA Inspector</title>
+  <style>
+    /* ==========================================================================
+       1. STUDIO DESIGN TOKENS (Dark-Chrome Precision Tool)
+       ========================================================================== */
+    :root {
+      --bg-app: #0c0e14;
+      --bg-panel: #131620;
+      --bg-elevated: #1a1e2b;
+      --bg-hover: #222738;
+      --bg-active: #2a3146;
+      --border-subtle: #232838;
+      --border-strong: #343b52;
+
+      --text-primary: #eef2f9;
+      --text-secondary: #9aa5bc;
+      --text-muted: #667085;
+
+      --p0: #ef4444;
+      --p0-bg: rgba(239, 68, 68, 0.14);
+      --p1: #f59e0b;
+      --p1-bg: rgba(245, 158, 11, 0.14);
+      --p2: #3b82f6;
+      --p2-bg: rgba(59, 130, 246, 0.14);
+      --pass: #10b981;
+      --pass-bg: rgba(16, 185, 129, 0.14);
+      --pin: #a855f7;
+      --pin-bg: rgba(168, 85, 247, 0.16);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius-sm: 5px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      line-height: 1.45;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2c3245; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f4761; }
+
+    button, select, input, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; }
+
+    /* ==========================================================================
+       2. STUDIO SHELL & TOP TOOLBAR
+       ========================================================================== */
+    .studio-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .topbar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 40;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-row.sub {
+      padding: 6px 14px;
+      background: #10131b;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .row-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: -0.02em;
+      padding-right: 10px;
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .verdict-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .verdict-pill.fail { background: var(--p0-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .verdict-pill.cond { background: var(--p1-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+    .verdict-pill.pass { background: var(--pass-bg); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.45); }
+
+    .ctrl-select {
+      height: 30px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      outline: none;
+      cursor: pointer;
+    }
+    .ctrl-select:focus { border-color: var(--p2); }
+
+    .seg-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .seg-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+    .seg-btn.active { background: var(--bg-active); color: var(--text-primary); }
+    .seg-btn.active[data-layer="pin"] {
+      background: var(--pin-bg);
+      color: #e9d5ff;
+      box-shadow: 0 0 0 1px rgba(168,85,247,0.5) inset;
+    }
+
+    .ctrl-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #4f46e5);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(59,130,246,0.3);
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+    .btn-secondary:hover { background: var(--bg-hover); }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ==========================================================================
+       3. MAIN WORKSPACE (CENTER CANVAS + 380px RIGHT INSPECTOR)
+       ========================================================================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .canvas-stage {
+      position: relative;
+      background-color: var(--bg-app);
+      background-image: radial-gradient(#1f2433 1px, transparent 1px);
+      background-size: 18px 18px;
+      overflow: auto;
+      padding: 18px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stage-meta-bar {
+      width: 100%;
+      max-width: 1360px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .degrade-badge {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(59,130,246,0.16);
+      border: 1px solid rgba(59,130,246,0.4);
+      color: #93c5fd;
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .degrade-badge.visible { display: inline-flex; }
+
+    .pin-banner {
+      display: none;
+      width: 100%;
+      max-width: 1360px;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      background: var(--pin-bg);
+      border: 1px solid rgba(168,85,247,0.45);
+      color: #f3e8ff;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+    .pin-banner.visible { display: flex; }
+
+    /* Viewport Frame */
+    .viewport-frame {
+      position: relative;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08);
+      overflow: hidden;
+      transition: width 0.25s ease;
+      width: 100%;
+      max-width: 1360px;
+    }
+    .viewport-frame.vp-1920 { width: 100%; max-width: 1360px; }
+    .viewport-frame.vp-1440 { width: 100%; max-width: 1060px; }
+    .viewport-frame.vp-1280 { width: 880px; max-width: 100%; }
+    .viewport-frame.pin-cursor { cursor: crosshair; }
+
+    /* ==========================================================================
+       4. TARGET SAAS APP (Pattern 15: Master List + Detail + Sub-List)
+       ========================================================================== */
+    .saas-root {
+      --s-bg: #f8fafc;
+      --s-surface: #ffffff;
+      --s-surface-alt: #f1f5f9;
+      --s-border: #e2e8f0;
+      --s-text: #0f172a;
+      --s-text-sub: #475569;
+      --s-text-muted: #64748b;
+      --s-primary: #2563eb;
+      --s-primary-soft: #eff6ff;
+      --s-danger: #dc2626;
+      --s-danger-soft: #fef2f2;
+      --s-warn: #d97706;
+      --s-warn-soft: #fffbeb;
+      --s-ok: #059669;
+      --s-ok-soft: #ecfdf5;
+
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      min-height: 640px;
+      background: var(--s-bg);
+      color: var(--s-text);
+      font-family: var(--font-sans);
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* Dark Theme for Target SaaS */
+    .saas-root.theme-dark {
+      --s-bg: #0f172a;
+      --s-surface: #1e293b;
+      --s-surface-alt: #162032;
+      --s-border: #334155;
+      --s-text: #f8fafc;
+      --s-text-sub: #cbd5e1;
+      --s-text-muted: #94a3b8;
+      --s-primary: #3b82f6;
+      --s-primary-soft: rgba(59,130,246,0.18);
+      --s-danger: #f87171;
+      --s-danger-soft: rgba(239,68,68,0.16);
+      --s-warn: #fbbf24;
+      --s-warn-soft: rgba(245,158,11,0.16);
+      --s-ok: #34d399;
+      --s-ok-soft: rgba(16,185,129,0.16);
+    }
+
+    /* High-Contrast Theme for Target SaaS */
+    .saas-root.theme-hc {
+      --s-bg: #000000;
+      --s-surface: #0a0a0a;
+      --s-surface-alt: #141414;
+      --s-border: #ffffff;
+      --s-text: #ffffff;
+      --s-text-sub: #ffff00;
+      --s-text-muted: #e5e5e5;
+      --s-primary: #00e5ff;
+      --s-primary-soft: #003344;
+      --s-danger: #ff4d4d;
+      --s-danger-soft: #330000;
+      --s-warn: #ffd600;
+      --s-warn-soft: #332b00;
+      --s-ok: #00ff88;
+      --s-ok-soft: #00331c;
+    }
+
+    /* 1280px Responsive Degradation: LNB collapses to 64px */
+    .viewport-frame.vp-1280 .saas-root {
+      grid-template-columns: 64px 1fr;
+    }
+    .viewport-frame.vp-1280 .lnb-text,
+    .viewport-frame.vp-1280 .lnb-kbd {
+      display: none;
+    }
+    .viewport-frame.vp-1280 .saas-lnb {
+      align-items: center;
+      padding: 14px 8px;
+    }
+
+    /* LNB */
+    .saas-lnb {
+      background: var(--s-surface);
+      border-right: 1px solid var(--s-border);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .lnb-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px 12px;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--s-text);
+    }
+
+    .lnb-cmd-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--s-border);
+      background: var(--s-bg);
+      color: var(--s-text-muted);
+      font-size: 11.5px;
+      width: 100%;
+    }
+    .lnb-cmd-trigger:hover { border-color: var(--s-primary); color: var(--s-text); }
+
+    .lnb-kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--s-surface);
+      border: 1px solid var(--s-border);
+    }
+
+    .lnb-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--s-text-sub);
+    }
+    .lnb-item.active {
+      background: var(--s-primary-soft);
+      color: var(--s-primary);
+      font-weight: 700;
+    }
+
+    /* Main Column */
+    .saas-main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Body Header (Fix #7 toggles height 136px vs 108px & CTA gap 4px vs 8px) */
+    .saas-body-header {
+      background: var(--s-surface);
+      border-bottom: 1px solid var(--s-border);
+      padding: 16px 20px 0;
+      min-height: 136px; /* Violation #7: >120px */
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .saas-body-header.fix-header {
+      padding: 10px 20px 0;
+      min-height: 104px; /* Fixed: <=120px */
+    }
+
+    .saas-breadcrumb {
+      font-size: 11px;
+      color: var(--s-text-muted);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .saas-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .saas-title-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .saas-h1 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .saas-badge-inline {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--s-ok-soft);
+      color: var(--s-ok);
+      white-space: nowrap;
+    }
+
+    /* CTA Group */
+    .saas-cta-group {
+      display: flex;
+      align-items: center;
+      gap: 4px; /* Violation #7: 4px < 8px */
+      flex-shrink: 0;
+      position: relative;
+    }
+    .saas-body-header.fix-header .saas-cta-group {
+      gap: 8px; /* Fixed: 8px */
+    }
+
+    .s-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .s-btn-primary { background: var(--s-primary); color: #fff; }
+    .s-btn-secondary { background: var(--s-surface); border-color: var(--s-border); color: var(--s-text); }
+    .s-btn-danger-raw { background: #dc2626; color: #fff; }
+    .s-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .overflow-wrap { position: relative; display: inline-flex; }
+    .overflow-menu {
+      position: absolute;
+      top: 36px;
+      right: 0;
+      width: 150px;
+      background: var(--s-surface);
+      border: 1px solid var(--s-border);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      padding: 4px;
+      z-index: 40;
+      display: none;
+    }
+    .overflow-menu.open { display: block; }
+    .overflow-item {
+      width: 100%;
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 5px;
+      font-size: 12px;
+      color: var(--s-text);
+    }
+    .overflow-item:hover { background: var(--s-surface-alt); }
+    .overflow-divider { height: 1px; background: var(--s-border); margin: 4px 0; }
+    .overflow-item.danger { color: var(--s-danger); font-weight: 600; }
+
+    /* In-Page Tabs */
+    .saas-tabs {
+      display: flex;
+      gap: 18px;
+      margin-top: 10px;
+    }
+    .saas-tab {
+      padding: 8px 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--s-text-muted);
+      border-bottom: 2px solid transparent;
+    }
+    .saas-tab.active {
+      color: var(--s-primary);
+      border-bottom-color: var(--s-primary);
+    }
+
+    /* Pattern 15: 3-Pane Split Workspace */
+    .p15-split {
+      display: flex;
+      flex: 1;
+      min-height: 500px;
+      overflow: hidden;
+    }
+
+    .p15-master {
+      width: 245px;
+      min-width: 190px;
+      max-width: 340px;
+      background: var(--s-surface);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .p15-master-search {
+      padding: 10px;
+      border-bottom: 1px solid var(--s-border);
+    }
+
+    .s-input {
+      width: 100%;
+      height: 32px;
+      border: 1px solid var(--s-border);
+      border-radius: 6px;
+      padding: 0 9px;
+      font-size: 12px;
+      background: var(--s-bg);
+      color: var(--s-text);
+      outline: none;
+    }
+    .s-input:focus { border-color: var(--s-primary); }
+
+    .p15-master-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .master-row {
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .master-row:hover { background: var(--s-surface-alt); }
+    .master-row.active {
+      background: var(--s-primary-soft);
+      border-color: var(--s-primary);
+    }
+    .master-row-name {
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--s-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .master-row-meta {
+      font-size: 11px;
+      color: var(--s-text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* 6px Drag Resize Handle (PASS #9) */
+    .p15-resize-handle {
+      width: 6px;
+      background: var(--s-border);
+      cursor: col-resize;
+      flex-shrink: 0;
+      position: relative;
+      transition: background 0.15s;
+    }
+    .p15-resize-handle:hover, .p15-resize-handle.dragging {
+      background: var(--s-primary);
+    }
+
+    /* Right Column: Detail (Top) + Sub-List (Bottom) */
+    .p15-right {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--s-bg);
+    }
+
+    .p15-detail {
+      background: var(--s-surface);
+      border-bottom: 1px solid var(--s-border);
+      padding: 14px 18px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dirty-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--s-warn-soft);
+      color: var(--s-warn);
+      display: none;
+    }
+    .dirty-pill.visible { display: inline-block; }
+
+    /* Detail Form (Fix #4 toggles Law of Proximity: 12px/14px vs 6px/18px) */
+    .detail-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 16px;
+      row-gap: 14px; /* Violation #4: 14px */
+    }
+    .detail-form-grid.fix-proximity {
+      row-gap: 18px; /* Fixed: 18px (3.0x of 6px) */
+    }
+
+    .f-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px; /* Violation #4: 12px (ratio 1.17x < 2.5x) */
+    }
+    .detail-form-grid.fix-proximity .f-group {
+      gap: 6px; /* Fixed: 6px */
+    }
+
+    .f-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--s-text-sub);
+    }
+
+    /* Sub-List Data Grid */
+    .p15-sublist {
+      flex: 1;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sublist-card {
+      background: var(--s-surface);
+      border: 1px solid var(--s-border);
+      border-radius: 8px;
+      overflow: hidden;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sublist-toolbar {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--s-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--s-surface-alt);
+    }
+
+    .s-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .s-table th {
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--s-text-muted);
+      border-bottom: 1px solid var(--s-border);
+      background: var(--s-surface);
+    }
+    .s-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--s-border);
+      color: var(--s-text);
+      vertical-align: middle;
+    }
+
+    /* Fix #5: Tabular Nums & Right Align */
+    .s-table.fix-nums th.num-col,
+    .s-table.fix-nums td.num-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    /* Fix #6: Status Dot Only vs Semantic Token + Icon + Label */
+    .raw-status-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f59e0b; /* Hardcoded Hex! */
+    }
+    .semantic-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--s-warn-soft);
+      color: var(--s-warn);
+    }
+    .semantic-status.ok { background: var(--s-ok-soft); color: var(--s-ok); }
+
+    /* Fix #3: WCAG 2.5.8 Target Size (20x20 vs 28x28) */
+    .row-icon-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid var(--s-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--s-text-sub);
+      background: var(--s-surface);
+    }
+    .row-icon-btn:hover { background: var(--s-surface-alt); color: var(--s-text); }
+    .row-icon-btn.fix-target {
+      width: 28px;
+      height: 28px;
+    }
+
+    .state-placeholder {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--s-text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       5. VISUAL OVERLAY LAYER (Guidelines, DTCG Tokens, Rulers, Manual Pins)
+       ========================================================================== */
+    .overlay-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .ov-box {
+      position: absolute;
+      border-radius: 5px;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: box-shadow 0.15s ease;
+    }
+    .ov-box.P0 { border: 2px solid var(--p0); background: rgba(239,68,68,0.08); }
+    .ov-box.P1 { border: 2px solid var(--p1); background: rgba(245,158,11,0.08); }
+    .ov-box.P2 { border: 2px solid var(--p2); background: rgba(59,130,246,0.08); }
+    .ov-box.PASS { border: 2px solid var(--pass); background: rgba(16,185,129,0.07); }
+    .ov-box.selected { box-shadow: 0 0 0 4px rgba(59,130,246,0.45); z-index: 35; }
+
+    .ov-badge {
+      position: absolute;
+      top: -11px;
+      left: -2px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .ov-box.P0 .ov-badge { background: #dc2626; }
+    .ov-box.P1 .ov-badge { background: #d97706; }
+    .ov-box.P2 .ov-badge { background: #2563eb; }
+    .ov-box.PASS .ov-badge { background: #059669; }
+
+    /* DTCG Token & Component Layer */
+    .ov-ds-box {
+      position: absolute;
+      border: 1.5px dashed #38bdf8;
+      background: rgba(56,189,248,0.05);
+      border-radius: 4px;
+      pointer-events: none;
+    }
+    .ov-ds-box.violation {
+      border-color: #f43f5e;
+      background: rgba(244,63,94,0.08);
+    }
+    .ov-ds-tag {
+      position: absolute;
+      bottom: -9px;
+      right: 2px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: #0284c7;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .ov-ds-box.violation .ov-ds-tag { background: #e11d48; }
+
+    /* Measurement Ruler Annotations */
+    .ov-ruler {
+      position: absolute;
+      pointer-events: none;
+      z-index: 32;
+    }
+    .ov-ruler-pill {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #fff;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .ov-ruler.bad .ov-ruler-pill { background: #dc2626; }
+    .ov-ruler.ok .ov-ruler-pill { background: #059669; }
+
+    /* Manual Pin */
+    .ov-pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 38;
+    }
+    .ov-pin-pill {
+      background: var(--pin);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 99px;
+      border: 2px solid #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+    }
+
+    /* ==========================================================================
+       6. RIGHT INSPECTOR PANEL (380px)
+       ========================================================================== */
+    .inspector {
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .insp-summary {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .kpi-box {
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+    .kpi-box .num { font-size: 16px; font-weight: 800; font-family: var(--font-mono); display: block; }
+    .kpi-box .lbl { font-size: 10px; font-weight: 700; color: var(--text-muted); }
+
+    .auto-fix-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #333b50;
+      border-radius: 99px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 12px;
+      width: 12px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--pass); }
+    .switch input:checked + .slider:before { transform: translateX(16px); }
+
+    .insp-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .insp-tab {
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+    }
+    .insp-tab.active {
+      color: #60a5fa;
+      border-bottom-color: #3b82f6;
+      background: rgba(59,130,246,0.06);
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 4px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+    .f-pill {
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+    }
+    .f-pill.active {
+      background: var(--bg-active);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .insp-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Finding Card */
+    .f-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .f-card.selected {
+      border-color: var(--p2);
+      box-shadow: 0 0 0 1px var(--p2);
+    }
+
+    .f-card-head {
+      padding: 9px 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .f-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .f-card-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sev-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .sev-tag.P0 { background: var(--p0-bg); color: #fca5a5; }
+    .sev-tag.P1 { background: var(--p1-bg); color: #fcd34d; }
+    .sev-tag.P2 { background: var(--p2-bg); color: #93c5fd; }
+    .sev-tag.PASS { background: var(--pass-bg); color: #6ee7b7; }
+    .sev-tag.PIN { background: var(--pin-bg); color: #e9d5ff; }
+
+    .f-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .f-card-rule {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .f-card-body {
+      padding: 8px 11px 11px;
+      border-top: 1px solid var(--border-subtle);
+      background: #0f121a;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11px;
+    }
+
+    .diff-box {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 4px 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+    .diff-k { color: var(--text-muted); font-weight: 700; }
+    .diff-a { color: #fca5a5; }
+    .diff-e { color: #6ee7b7; }
+
+    .f-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border-subtle);
+    }
+
+    /* Checklist Row */
+    .chk-row {
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .chk-row:hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+
+    /* ==========================================================================
+       7. MODALS (Export Handoff, Dirty Guard, Command Palette, Manual Pin)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-win {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.75);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+    }
+    .modal-win.wide { width: 100%; max-width: 1140px; }
+    .modal-win.sm { width: 100%; max-width: 440px; }
+
+    .modal-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .export-col {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .export-col:first-child { border-right: 1px solid var(--border-subtle); }
+
+    .canvas-wrap {
+      flex: 1;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+    }
+    #exportCanvas { max-width: 100%; height: auto; border-radius: 6px; }
+
+    .export-textarea {
+      flex: 1;
+      width: 100%;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.55;
+      resize: none;
+      outline: none;
+    }
+
+    /* Command Palette */
+    .cmd-list {
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+    .cmd-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+    .cmd-item:hover { background: var(--bg-hover); }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- ==================== 1. TOP STUDIO TOOLBAR ==================== -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="row-group">
+          <div class="brand">
+            <div class="brand-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <span>UI/UX Audit Studio v2.0</span>
+          </div>
+          <span id="verdictPill" class="verdict-pill fail">● FAIL</span>
+
+          <select id="patternSelect" class="ctrl-select" title="28종 엔터프라이즈 표준 화면 패턴"></select>
+
+          <div class="seg-group" id="vpSwitcher">
+            <button class="seg-btn" data-vp="1920">1920px</button>
+            <button class="seg-btn active" data-vp="1440">1440px</button>
+            <button class="seg-btn" data-vp="1280">1280px</button>
+          </div>
+        </div>
+
+        <div class="row-group">
+          <button id="openExportBtn" class="btn btn-primary">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            LLM 리포트 · 이미지 추출
+          </button>
+        </div>
+      </div>
+
+      <!-- Second Row: Stress-Test Controls & Visual Overlay Toggles -->
+      <div class="topbar-row sub">
+        <div class="row-group">
+          <span class="ctrl-label">RBAC:</span>
+          <select id="rbacSelect" class="ctrl-select" style="height:26px;">
+            <option value="Admin">Admin (전체 권한)</option>
+            <option value="Editor">Editor (편집 가능)</option>
+            <option value="Viewer">Viewer (읽기 전용)</option>
+          </select>
+
+          <span class="ctrl-label">테마:</span>
+          <select id="themeSelect" class="ctrl-select" style="height:26px;">
+            <option value="light">Light (OKLCH)</option>
+            <option value="dark">Dark Mode</option>
+            <option value="hc">High-Contrast</option>
+          </select>
+
+          <span class="ctrl-label">데이터 상태:</span>
+          <select id="dataStateSelect" class="ctrl-select" style="height:26px;">
+            <option value="normal">Normal (정상)</option>
+            <option value="edge">Edge-Case (100자+ / 100k+)</option>
+            <option value="empty">Empty (0건)</option>
+            <option value="error">Error (API 오류)</option>
+          </select>
+        </div>
+
+        <div class="row-group">
+          <div class="seg-group">
+            <button class="seg-btn active" data-layer="guidelines">
+              <span class="dot" style="background:var(--p0);"></span>가이드라인 (P0/P1/P2/PASS)
+            </button>
+            <button class="seg-btn" data-layer="tokens">
+              <span class="dot" style="background:#38bdf8;"></span>DTCG 토큰 & 컴포넌트
+            </button>
+            <button class="seg-btn" data-layer="rulers">
+              <span class="dot" style="background:var(--p1);"></span>간격 & 타겟 측정
+            </button>
+            <button class="seg-btn" data-layer="pin">
+              <span class="dot" style="background:var(--pin);"></span>직접 핀 찍기
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 2. WORKSPACE ==================== -->
+    <main class="workspace">
+      <!-- CENTER CANVAS -->
+      <section class="canvas-stage" id="canvasStage">
+        <div class="stage-meta-bar">
+          <div class="row-group">
+            <span>대상 화면: <strong style="color:var(--text-primary);">고객사 계약 및 과금 관리</strong></span>
+            <span>·</span>
+            <span id="patternMetaLabel">15. Master List + Detail + Sub-List (1:N:M)</span>
+            <span id="degradeBadge" class="degrade-badge">⚡ 1280px 강등 모드: LNB 64px 아이콘 레일 축소</span>
+          </div>
+          <span style="color:var(--text-muted);">단축키: <code style="color:var(--text-primary);">Cmd/Ctrl + K</code> Command Palette</span>
+        </div>
+
+        <div class="pin-banner" id="pinBanner">
+          <span><strong>직접 핀 찍기 모드:</strong> 아래 SaaS 화면의 원하는 요소를 클릭하면 CSS 셀렉터와 컴포넌트를 자동 수집해 수동 핀(#M1...)을 등록합니다.</span>
+          <button class="btn btn-secondary" style="height:24px; font-size:11px;" id="exitPinBtn">모드 종료</button>
+        </div>
+
+        <div class="viewport-frame vp-1440" id="viewportFrame">
+          <div id="saasMount"></div>
+          <div class="overlay-layer" id="overlayLayer"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT INSPECTOR PANEL (380px) -->
+      <aside class="inspector">
+        <div class="insp-summary">
+          <div class="kpi-strip">
+            <div class="kpi-box"><span class="num" id="cntP0" style="color:var(--p0);">2</span><span class="lbl">P0 Blocker</span></div>
+            <div class="kpi-box"><span class="num" id="cntP1" style="color:var(--p1);">4</span><span class="lbl">P1 Major</span></div>
+            <div class="kpi-box"><span class="num" id="cntP2" style="color:var(--p2);">1</span><span class="lbl">P2 Minor</span></div>
+            <div class="kpi-box"><span class="num" id="cntPass" style="color:var(--pass);">2</span><span class="lbl">PASS</span></div>
+          </div>
+          <div class="auto-fix-bar">
+            <span>전체 자동 수정 시뮬레이션 (Fix All)</span>
+            <label class="switch">
+              <input type="checkbox" id="fixAllToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="insp-tabs">
+          <button class="insp-tab active" data-tab="findings">검수 이슈 (Findings)</button>
+          <button class="insp-tab" data-tab="checklist">12대 체크리스트 (v2)</button>
+        </div>
+
+        <div class="filter-pills" id="filterPills">
+          <button class="f-pill active" data-sev="ALL">전체</button>
+          <button class="f-pill" data-sev="P0">P0</button>
+          <button class="f-pill" data-sev="P1">P1</button>
+          <button class="f-pill" data-sev="P2">P2</button>
+          <button class="f-pill" data-sev="PASS">PASS</button>
+        </div>
+
+        <div class="insp-scroll" id="inspectorBody"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: LLM HANDOFF & ANNOTATED PNG ==================== -->
+  <div class="modal-backdrop" id="exportModal">
+    <div class="modal-win wide">
+      <div class="modal-head">
+        <span>LLM 리포트 · 주석 이미지 추출 (Audit Protocol v2.0)</span>
+        <button id="closeExportModal" style="font-size:16px; color:var(--text-secondary);">✕</button>
+      </div>
+      <div class="export-grid">
+        <div class="export-col">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:12px;">1. 주석 합성 검수 이미지 (Annotated PNG)</strong>
+            <span id="exportImgMeta" style="font-size:11px; color:var(--text-muted);"></span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="exportCanvas" width="960" height="580"></canvas>
+          </div>
+          <div style="display:flex; justify-content:flex-end;">
+            <button id="downloadPngBtn" class="btn btn-secondary">주석 PNG 다운로드</button>
+          </div>
+        </div>
+        <div class="export-col">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <div class="seg-group" id="exportFmtTabs">
+              <button class="seg-btn active" data-fmt="v2">표준 검증 리포트 (v2.0)</button>
+              <button class="seg-btn" data-fmt="md">LLM 프롬프트 (MD)</button>
+              <button class="seg-btn" data-fmt="json">JSON (MCP)</button>
+            </div>
+          </div>
+          <textarea id="exportTextarea" class="export-textarea" readonly></textarea>
+          <div style="display:flex; justify-content:space-between; gap:8px;">
+            <button id="downloadDocBtn" class="btn btn-secondary">파일 다운로드 (.md)</button>
+            <button id="copyDocBtn" class="btn btn-primary">클립보드 복사</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DIRTY STATE GUARD (Finding #2 Fix) ==================== -->
+  <div class="modal-backdrop" id="dirtyModal">
+    <div class="modal-win sm">
+      <div class="modal-head">
+        <span style="color:var(--p1);">⚠ 저장되지 않은 변경사항이 있습니다</span>
+      </div>
+      <div style="padding:14px 16px; font-size:12.5px; color:var(--text-secondary);">
+        현재 고객사 계약 속성이 수정되었습니다. 다른 고객사로 이동하면 변경사항이 유실됩니다. (체크리스트 #3 Dirty State 방어)
+      </div>
+      <div style="padding:10px 16px 14px; display:flex; justify-content:flex-end; gap:8px;">
+        <button id="dirtyCancelBtn" class="btn btn-secondary">취소</button>
+        <button id="dirtyDiscardBtn" class="btn btn-secondary" style="color:#fca5a5;">버리기</button>
+        <button id="dirtySaveBtn" class="btn btn-primary">저장 후 이동</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: COMMAND PALETTE (Cmd/Ctrl + K) ==================== -->
+  <div class="modal-backdrop" id="cmdModal">
+    <div class="modal-win sm">
+      <div style="padding:10px 12px; border-bottom:1px solid var(--border-subtle);">
+        <input id="cmdSearchInput" class="s-input" style="background:var(--bg-app); color:var(--text-primary); border-color:var(--border-strong);" placeholder="명령어 또는 화면 검색 (예: 다크모드, 리포트, 초대, 1280px)..." />
+      </div>
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MANUAL PIN CREATOR ==================== -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal-win sm">
+      <div class="modal-head">
+        <span>수동 QA 핀 등록 (<span id="pinNewId">#M1</span>)</span>
+        <button id="closePinModal" style="color:var(--text-secondary);">✕</button>
+      </div>
+      <div style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">자동 감지된 셀렉터 & 컴포넌트</div>
+          <div id="pinAutoMeta" style="font-family:var(--font-mono); font-size:10.5px; background:var(--bg-app); padding:6px 8px; border-radius:5px; border:1px solid var(--border-subtle);"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">심각도</div>
+            <select id="pinSevInput" class="ctrl-select" style="width:100%;">
+              <option value="P0">P0 (Critical)</option>
+              <option value="P1" selected>P1 (Major)</option>
+              <option value="P2">P2 (Minor)</option>
+            </select>
+          </div>
+          <div>
+            <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">체크리스트 항목</div>
+            <select id="pinChkInput" class="ctrl-select" style="width:100%;"></select>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">검수 코멘트 (개선안)</div>
+          <textarea id="pinNoteInput" class="s-input" style="height:68px; padding:8px; background:var(--bg-app); color:var(--text-primary); border-color:var(--border-strong);" placeholder="구체적인 수정 지시사항을 입력하세요..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button id="cancelPinBtn" class="btn btn-secondary">취소</button>
+          <button id="savePinBtn" class="btn btn-primary">핀 등록</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ==========================================================================
+       1. DATA DEFINITIONS (28 Patterns, 12 Checklist Items, 9 Findings, Customers)
+       ========================================================================== */
+    const PATTERN_GROUPS = [
+      { group: 'A. 조회 및 목록형 (List & Collection)', items: [
+        '01. Basic List', '02. Card / Gallery List', '03. Inline Expandable List', '04. Worklist / Inbox', '05. Multi-View / Grouped List'
+      ]},
+      { group: 'B. 단독 상세 및 입력형 (Detail & Form)', items: [
+        '06. Object Detail Page', '07. Single / Multi-Column Form', '08. Multi-Step Wizard', '09. Tabbed / Categorized Settings', '10. Fact Sheet / Print Report'
+      ]},
+      { group: 'C. 마스터-디테일 및 복합 분할형 (Master-Detail)', items: [
+        '11. List + Drawer', '12. List + Detail (좌우 2분할)', '13. Master + Sub-Grid (상하 분할)', '14. Master + Sub-Grid (좌우 분할)',
+        '15. Master List + Detail + Sub-List (1:N:M)', '16. Master Grid + Tabbed Details', '17. Tree + Detail / Form', '18. Tree + List + Detail (3분할)'
+      ]},
+      { group: 'D. 편집·매핑·검토 특화형 (Manipulation)', items: [
+        '19. Shuttle / Dual-List Transfer', '20. Matrix / Bulk Edit Grid', '21. Compare / Diff View', '22. Data Import & Mapping', '23. Split Document Review'
+      ]},
+      { group: 'E. 분석·일정·운영 특화형 (Analytics & Ops)', items: [
+        '24. Overview / KPI Dashboard', '25. Analytical List Page', '26. Kanban / Pipeline Board', '27. Calendar / Gantt / Scheduler', '28. Workbench / Spatial Canvas'
+      ]}
+    ];
+
+    const CHECKLIST_12 = [
+      { no: 1, sev: 'P0', title: '권한별 UI 상태 (RBAC)', desc: 'Admin/Editor/Viewer 권한별 숨김/비활성화 및 툴팁', findingId: null },
+      { no: 2, sev: 'P0', title: 'CTA 충돌 및 액션 스코프 격리', desc: '파괴적 액션 분리 및 마스터/서브 액션 격리', findingId: '#1' },
+      { no: 3, sev: 'P0', title: '오류 복구 및 Dirty State 방어', desc: '미저장 상태에서 행 전환 시 확인 모달 노출', findingId: '#2' },
+      { no: 4, sev: 'P1', title: 'WCAG 2.2 AA 준수 (타겟 24px+)', desc: '최소 24×24px 타겟 크기 및 포커스 가림 금지', findingId: '#3' },
+      { no: 5, sev: 'P1', title: '근접성의 원칙 (Law of Proximity)', desc: '라벨↔인풋(6px) 대비 필드 간격(16~20px) 2.5배+', findingId: '#4' },
+      { no: 6, sev: 'P1', title: 'Sticky 가시성 및 이중 스크롤 금지', desc: '헤더 침식 40% 미만, 독립 스크롤 영역 분리', findingId: '#7' },
+      { no: 7, sev: 'P1', title: 'Z-Index 레이어 무결성', desc: 'z-10~z-60 전역 위계 역전/잘림 없음', findingId: null },
+      { no: 8, sev: 'P1', title: '컨테이너 반응형 & 1280px 강등', desc: '1280px LNB 64px 축소 및 말줄임 처리', findingId: '#9' },
+      { no: 9, sev: 'P1', title: '극단적 데이터 테스트 (Edge-Case)', desc: '100자+ 텍스트, 100k+ 수치, 0건 레이아웃 보존', findingId: '#5' },
+      { no: 10, sev: 'P1', title: '수치 가독성 및 4대 상태 분기', desc: 'tabular-nums 우측 정렬, 결측값(-), 4대 상태', findingId: '#5' },
+      { no: 11, sev: 'P1', title: 'DTCG 토큰 & OKLCH 멀티 모드', desc: '하드코딩 HEX 금지, 색각 이상 아이콘/라벨 병기', findingId: '#6' },
+      { no: 12, sev: 'P2', title: '키보드 퍼스트 & Command Palette', desc: 'Cmd/Ctrl + K 실행형 팔레트 정상 작동', findingId: '#8' }
+    ];
+
+    const CUSTOMERS = [
+      { id: 'c1', name: '(주)넥스트커머스', plan: 'Enterprise', manager: '김도현', mrr: 18500000, cycle: '월간 정산', items: [
+        { code: 'BL-2612-01', desc: 'Enterprise 코어 라이선스 (120석)', date: '2026-12-01 09:00', amount: 14400000, status: 'pending' },
+        { code: 'BL-2612-02', desc: '전용 API 게이트웨이 초과 과금', date: '2026-12-02 14:20', amount: 4100000, status: 'ok' },
+        { code: 'BL-2612-03', desc: '보안 감사 로그 장기 보관 (프로모션)', date: '2026-12-03 11:05', amount: null, status: 'pending' }
+      ]},
+      { id: 'c2', name: '하이퍼로지스틱스', plan: 'Business+', manager: '이서연', mrr: 9200000, cycle: '분기 정산', items: [
+        { code: 'BL-2612-11', desc: 'Business+ 워크스페이스 (60석)', date: '2026-12-01 10:15', amount: 7200000, status: 'ok' },
+        { code: 'BL-2612-12', desc: 'SSO / SAML 연동 애드온', date: '2026-12-02 16:40', amount: 2000000, status: 'pending' }
+      ]},
+      { id: 'c3', name: '클라우드메디컬', plan: 'Enterprise', manager: '박지훈', mrr: 24800000, cycle: '연간 선납', items: [
+        { code: 'BL-2612-21', desc: 'HIPAA 전용 테넌트 호스팅', date: '2026-12-01 08:30', amount: 24800000, status: 'ok' }
+      ]}
+    ];
+
+    const FINDINGS = [
+      {
+        id: '#1', sev: 'P0', targetId: 't-cta-group', checklistNo: 2,
+        title: '액션 스코프 격리 및 CTA 충돌',
+        rule: '섹션 2-B, 3-F / 체크리스트 #2',
+        actual: 'Body Header에 Primary CTA 2개(+ 새 고객사, + 청구 항목 추가) 중복 및 위험 버튼(계약 해지) 인접',
+        expected: '마스터 Primary 1개만 유지, 서브 액션은 Sub-List 툴바(Secondary)로 격리, 해지는 ... 메뉴 하단 분리',
+        fixText: '+ 청구 항목 추가를 서브 툴바로 이동하고 계약 해지를 ... 오버플로우 메뉴로 수납',
+        fixed: false, include: true, dsComp: '@acme/ui/ActionBar', selector: '#t-cta-group'
+      },
+      {
+        id: '#2', sev: 'P0', targetId: 't-detail-pane', checklistNo: 3,
+        title: 'Dirty State 전환 방어 누락',
+        rule: '섹션 3-F / 체크리스트 #3',
+        actual: 'Detail 폼 수정 후 좌측 다른 고객사 클릭 시 경고 없이 변경사항 즉시 유실',
+        expected: '미저장 상태 감지 시 [저장 후 이동 / 버리기 / 취소] 확인 모달 노출',
+        fixText: 'Detail 폼에 Dirty 감지 가드를 활성화하여 행 전환 시 확인 모달을 표시',
+        fixed: false, include: true, dsComp: '@acme/ui/DetailForm', selector: '#t-detail-pane'
+      },
+      {
+        id: '#3', sev: 'P1', targetId: 't-icon-btn', checklistNo: 4,
+        title: 'WCAG 2.5.8 최소 타겟 크기 미달',
+        rule: '섹션 1-C / 체크리스트 #4',
+        actual: '서브 그리드 행 액션 아이콘 버튼 크기 20×20px (기준 24×24px 미만)',
+        expected: '모든 인터랙티브 요소 최소 24×24px (권장 28×28px) 확보',
+        fixText: 'IconButton 히트 영역을 28×28px로 확장',
+        fixed: false, include: true, dsComp: '@acme/ui/IconButton', selector: '#t-icon-btn'
+      },
+      {
+        id: '#4', sev: 'P1', targetId: 't-form-grid', checklistNo: 5,
+        title: '근접성의 원칙 (Law of Proximity) 위반',
+        rule: '섹션 5-C / 체크리스트 #5',
+        actual: '라벨↔인풋 간격 12px, 필드 Row 간격 14px (비율 1.17x < 2.5x)',
+        expected: '라벨↔인풋 6px, 필드 Row 간격 16~20px (비율 2.5배 이상)',
+        fixText: 'gap-1.5(6px) 및 row-gap 18px(3.0x) 토큰 적용',
+        fixed: false, include: true, dsComp: '@acme/ui/FormGrid', selector: '#t-form-grid'
+      },
+      {
+        id: '#5', sev: 'P1', targetId: 't-amount-cell', checklistNo: 10,
+        title: '수치 tabular-nums & 우측 정렬 / 결측값 누락',
+        rule: '섹션 1-A / 체크리스트 #10',
+        actual: '청구 금액 좌측 정렬, 비고정폭 폰트, null 결측값 빈칸 노출',
+        expected: 'tabular-nums 적용, 우측 정렬, 결측값 대시(-) 표기',
+        fixText: '금액 컬럼에 text-align: right, tabular-nums 및 결측값 "-" 포맷터 적용',
+        fixed: false, include: true, dsComp: '@acme/ui/DataGrid', selector: '#t-amount-cell'
+      },
+      {
+        id: '#6', sev: 'P1', targetId: 't-status-dot', checklistNo: 11,
+        title: 'W3C DTCG 토큰 위반 & 색각 이상 대응 누락',
+        rule: '섹션 1-B / 체크리스트 #11',
+        actual: '하드코딩 HEX(#f59e0b) 컬러 점(dot)만으로 상태 표현',
+        expected: 'W3C DTCG 시맨틱 토큰(var(--s-warn)) + 아이콘 + 텍스트 라벨 병기',
+        fixText: 'StatusBadge 컴포넌트로 교체하여 시맨틱 토큰과 아이콘·텍스트를 함께 표기',
+        fixed: false, include: true, dsComp: 'RAW_HEX (#f59e0b)', selector: '#t-status-dot'
+      },
+      {
+        id: '#7', sev: 'P2', targetId: 't-body-header', checklistNo: 6,
+        title: '바디 헤더 높이 초과(136px) & CTA 간격(4px)',
+        rule: '섹션 2-A, 5-B / 체크리스트 #6',
+        actual: '탭 포함 바디 헤더 높이 136px (>120px), CTA 간격 4px (<8px)',
+        expected: '헤더 높이 120px 이하(권장 104~112px), CTA 간격 8px(gap-2)',
+        fixText: '헤더 상하 패딩을 축소(104px)하고 CTA 그룹에 gap: 8px 적용',
+        fixed: false, include: true, dsComp: '@acme/ui/BodyHeader', selector: '#t-body-header'
+      },
+      {
+        id: '#8', sev: 'PASS', targetId: 't-cmd-trigger', checklistNo: 12,
+        title: 'Command Palette (Cmd/Ctrl + K) 정상 작동',
+        rule: '섹션 2-C / 체크리스트 #12',
+        actual: '전역 단축키 및 Fuzzy Search 실행형 팔레트 탑재 완료',
+        expected: '3-Depth 이상 엔터프라이즈 환경에서 키보드 퍼스트 탐색 지원',
+        fixText: '준수 완료 (유지 권장)',
+        fixed: true, include: true, dsComp: '@acme/ui/CommandPalette', selector: '#t-cmd-trigger'
+      },
+      {
+        id: '#9', sev: 'PASS', targetId: 't-resize-handle', checklistNo: 8,
+        title: '다중 패널 리사이즈 핸들(6px) & npm 컴포넌트 매핑',
+        rule: '섹션 3-F / 체크리스트 #8',
+        actual: '6px 드래그 리사이즈 핸들 및 data-ds-component 메타 태깅 적용',
+        expected: '4~8px 리사이즈 핸들 및 표준 컴포넌트 매핑 유지',
+        fixText: '준수 완료 (유지 권장)',
+        fixed: true, include: true, dsComp: '@acme/ui/SplitResizeHandle', selector: '#t-resize-handle'
+      }
+    ];
+
+    const state = {
+      pattern: '15. Master List + Detail + Sub-List (1:N:M)',
+      viewport: '1440',
+      rbac: 'Admin',
+      theme: 'light',
+      dataState: 'normal',
+      layers: { guidelines: true, tokens: false, rulers: false, pin: false },
+      inspTab: 'findings',
+      sevFilter: 'ALL',
+      selectedId: '#1',
+      selectedCustomerId: 'c1',
+      isDirty: false,
+      pendingCustomerId: null,
+      masterWidth: 245,
+      manualPins: [],
+      pendingPin: null,
+      exportFmt: 'v2'
+    };
+
+    /* ==========================================================================
+       2. INIT CONTROLS (28 Patterns, Checklist dropdown)
+       ========================================================================== */
+    const patternSelect = document.getElementById('patternSelect');
+    PATTERN_GROUPS.forEach(g => {
+      const og = document.createElement('optgroup');
+      og.label = g.group;
+      g.items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.textContent = item;
+        if (item === state.pattern) opt.selected = true;
+        og.appendChild(opt);
+      });
+      patternSelect.appendChild(og);
+    });
+
+    const pinChkInput = document.getElementById('pinChkInput');
+    CHECKLIST_12.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.no;
+      opt.textContent = `#${c.no} ${c.title}`;
+      pinChkInput.appendChild(opt);
+    });
+
+    /* ==========================================================================
+       3. RENDER TARGET SAAS SCREEN (Pattern 15)
+       ========================================================================== */
+    const saasMount = document.getElementById('saasMount');
+    const viewportFrame = document.getElementById('viewportFrame');
+    const overlayLayer = document.getElementById('overlayLayer');
+
+    function isFixed(id) {
+      const f = FINDINGS.find(x => x.id === id);
+      return f ? f.fixed : false;
+    }
+
+    function formatCurrency(val, fixNums) {
+      if (val === null || val === undefined) return fixNums ? '-' : '';
+      const num = state.dataState === 'edge' ? val * 100 : val;
+      return '₩' + num.toLocaleString('ko-KR');
+    }
+
+    function renderTargetSaaS() {
+      const cust = CUSTOMERS.find(c => c.id === state.selectedCustomerId) || CUSTOMERS[0];
+      const f1 = isFixed('#1'), f3 = isFixed('#3'), f4 = isFixed('#4'), f5 = isFixed('#5'), f6 = isFixed('#6'), f7 = isFixed('#7');
+      const isViewer = state.rbac === 'Viewer';
+      const isEditor = state.rbac === 'Editor';
+      const themeCls = state.theme === 'dark' ? 'theme-dark' : (state.theme === 'hc' ? 'theme-hc' : '');
+      const titleSuffix = state.dataState === 'edge' ? ' — 글로벌 엔터프라이즈 멀티 리전 통합 정산 및 자동 과금 워크플로우 관리 시스템 (2026 Q4)' : '';
+
+      const masterRowsHtml = CUSTOMERS.map(c => {
+        const displayName = state.dataState === 'edge' ? `${c.name} [글로벌 엔터프라이즈 본사 법인 계약 #2026-KR-99482]` : c.name;
+        return `
+          <div class="master-row ${c.id === cust.id ? 'active' : ''}" data-cid="${c.id}">
+            <div class="master-row-name" title="${displayName}">${displayName}</div>
+            <div class="master-row-meta">
+              <span>${c.plan}</span>
+              <span>${c.manager}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let subGridContent = '';
+      if (state.dataState === 'empty') {
+        subGridContent = `
+          <div class="state-placeholder">
+            <div style="font-size:20px;">📭</div>
+            <strong style="color:var(--s-text);">등록된 청구 항목이 없습니다</strong>
+            <span style="font-size:11.5px;">새로운 과금 항목을 추가하여 정산을 시작하세요.</span>
+            <button class="s-btn s-btn-primary" ${isViewer ? 'disabled title="Viewer 권한은 생성 불가"' : ''}>+ 첫 청구 항목 추가</button>
+          </div>
+        `;
+      } else if (state.dataState === 'error') {
+        subGridContent = `
+          <div class="state-placeholder">
+            <div style="font-size:20px; color:var(--s-danger);">⚠</div>
+            <strong style="color:var(--s-danger);">청구 데이터를 불러오지 못했습니다 (503 Service Unavailable)</strong>
+            <span style="font-size:11.5px;">일시적인 네트워크 오류입니다. 잠시 후 다시 시도하세요.</span>
+            <button class="s-btn s-btn-secondary" onclick="showToast('API 재요청 시뮬레이션 완료')">재시도 (Retry)</button>
+          </div>
+        `;
+      } else {
+        const rows = cust.items.map((item, idx) => {
+          const desc = state.dataState === 'edge' ? `${item.desc} — 추가 과금 상세 내역 및 부가세 별도 정산 항목 (자동 발행)` : item.desc;
+          const statusHtml = f6
+            ? `<span class="semantic-status ${item.status === 'ok' ? 'ok' : ''}" ${idx === 0 ? 'id="t-status-dot"' : ''} data-ds-component="@acme/ui/StatusBadge">${item.status === 'ok' ? '✓ 정산완료' : '◷ 승인대기'}</span>`
+            : `<span class="raw-status-dot" ${idx === 0 ? 'id="t-status-dot"' : ''} data-ds-component="RAW_HEX (#f59e0b)" style="background:${item.status === 'ok' ? '#10b981' : '#f59e0b'};" title="색상만으로 상태 표기"></span>`;
+
+          return `
+            <tr>
+              <td style="font-family:var(--font-mono); font-size:11px;">${item.code}</td>
+              <td style="max-width:210px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${desc}">${desc}</td>
+              <td class="num-col" ${idx === 0 ? 'id="t-amount-cell"' : ''}>${formatCurrency(item.amount, f5)}</td>
+              <td>${statusHtml}</td>
+              <td>
+                <button class="row-icon-btn ${f3 ? 'fix-target' : ''}" ${idx === 0 ? 'id="t-icon-btn"' : ''} data-ds-component="@acme/ui/IconButton" ${isViewer ? 'disabled title="Viewer 권한은 수정 불가"' : 'title="상세 편집"'}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        subGridContent = `
+          <table class="s-table ${f5 ? 'fix-nums' : ''}" data-ds-component="@acme/ui/DataGrid">
+            <thead>
+              <tr>
+                <th>항목 코드</th>
+                <th>과금 내역</th>
+                <th class="num-col">청구 금액</th>
+                <th>상태</th>
+                <th style="width:54px;">액션</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      saasMount.innerHTML = `
+        <div class="saas-root ${themeCls}" data-ds-component="@acme/ui/AppShell">
+          <!-- Left LNB -->
+          <nav class="saas-lnb" data-ds-component="@acme/ui/SideNav">
+            <div class="lnb-brand">
+              <span style="width:20px;height:20px;border-radius:5px;background:var(--s-primary);display:inline-block;flex-shrink:0;"></span>
+              <span class="lnb-text">Acme Cloud</span>
+            </div>
+            <button class="lnb-cmd-trigger" id="t-cmd-trigger" data-ds-component="@acme/ui/CommandPalette">
+              <span style="display:flex;align-items:center;gap:5px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span class="lnb-text">빠른 실행...</span>
+              </span>
+              <span class="lnb-kbd">⌘K</span>
+            </button>
+            <div class="lnb-item">📊 <span class="lnb-text">대시보드</span></div>
+            <div class="lnb-item active">💳 <span class="lnb-text">계약 및 과금</span></div>
+            <div class="lnb-item">👥 <span class="lnb-text">권한 (RBAC)</span></div>
+            <div class="lnb-item">🧾 <span class="lnb-text">감사 로그</span></div>
+            ${!isViewer ? '<div class="lnb-item">⚙️ <span class="lnb-text">시스템 설정</span></div>' : ''}
+          </nav>
+
+          <!-- Main Area -->
+          <div class="saas-main">
+            <!-- Body Header -->
+            <div class="saas-body-header ${f7 ? 'fix-header' : ''}" id="t-body-header" data-ds-component="@acme/ui/BodyHeader">
+              <div>
+                <div class="saas-breadcrumb">홈 &gt; 영업관리 &gt; ... &gt; 계약 &gt; 고객사별 과금</div>
+                <div class="saas-title-row">
+                  <div class="saas-title-left">
+                    <h1 class="saas-h1" title="고객사 계약 및 과금 관리${titleSuffix}">고객사 계약 및 과금 관리${titleSuffix}</h1>
+                    <span class="saas-badge-inline">운영중 · ${CUSTOMERS.length}건</span>
+                  </div>
+                  <div class="saas-cta-group" id="t-cta-group" data-ds-component="@acme/ui/ActionBar">
+                    ${!f1 ? `
+                      <button class="s-btn s-btn-danger-raw" ${isViewer || isEditor ? 'disabled title="Admin 전용 권한"' : ''} onclick="showToast('파괴적 액션(계약 해지) 클릭됨')">계약 해지</button>
+                      <button class="s-btn s-btn-primary" ${isViewer ? 'disabled title="Viewer 권한은 생성 불가"' : ''} onclick="showToast('서브 액션 클릭됨')">+ 청구 항목 추가</button>
+                      <button class="s-btn s-btn-primary" ${isViewer ? 'disabled title="Viewer 권한은 생성 불가"' : ''} onclick="showToast('신규 고객사 등록')">+ 새 고객사</button>
+                    ` : `
+                      <div class="overflow-wrap">
+                        <button class="s-btn s-btn-secondary" id="moreMenuBtn" title="더보기">•••</button>
+                        <div class="overflow-menu" id="moreMenuDrop">
+                          <button class="overflow-item" onclick="showToast('CSV 내보내기 시작')">CSV 내보내기</button>
+                          <div class="overflow-divider"></div>
+                          <button class="overflow-item danger" ${isViewer || isEditor ? 'disabled' : ''} onclick="showToast('계약 해지 확인 모달')">계약 해지 (Admin)</button>
+                        </div>
+                      </div>
+                      <button class="s-btn s-btn-primary" ${isViewer ? 'disabled title="Viewer 권한은 생성 불가"' : ''} onclick="showToast('신규 고객사 등록')">+ 새 고객사</button>
+                    `}
+                  </div>
+                </div>
+              </div>
+              <div class="saas-tabs">
+                <div class="saas-tab active">개요 및 과금</div>
+                <div class="saas-tab">청구 내역</div>
+                <div class="saas-tab">권한</div>
+                <div class="saas-tab">감사 로그</div>
+              </div>
+            </div>
+
+            <!-- Pattern 15: 3-Pane Split Workspace -->
+            <div class="p15-split">
+              <!-- Left: Master List -->
+              <div class="p15-master" id="p15MasterPane" style="width:${state.masterWidth}px;" data-ds-component="@acme/ui/MasterList">
+                <div class="p15-master-search">
+                  <input class="s-input" type="text" placeholder="고객사 검색..." />
+                </div>
+                <div class="p15-master-list">${masterRowsHtml}</div>
+              </div>
+
+              <!-- 6px Resize Handle -->
+              <div class="p15-resize-handle" id="t-resize-handle" data-ds-component="@acme/ui/SplitResizeHandle" title="드래그하여 패널 너비 조절"></div>
+
+              <!-- Right: Detail (Top) + Sub-List (Bottom) -->
+              <div class="p15-right">
+                <div class="p15-detail" id="t-detail-pane" data-ds-component="@acme/ui/DetailForm">
+                  <div class="section-head">
+                    <div class="section-title">
+                      <span>계약 속성 편집 — ${cust.name}</span>
+                      <span class="dirty-pill ${state.isDirty ? 'visible' : ''}" id="dirtyBadge">● 미저장 (Dirty)</span>
+                    </div>
+                    <button class="s-btn s-btn-secondary" style="height:26px; font-size:11px;" id="saveDetailBtn" ${isViewer ? 'disabled title="Viewer 권한은 저장 불가"' : ''}>저장</button>
+                  </div>
+                  <div class="detail-form-grid ${f4 ? 'fix-proximity' : ''}" id="t-form-grid" data-ds-component="@acme/ui/FormGrid">
+                    <div class="f-group">
+                      <label class="f-label">구독 플랜</label>
+                      <input class="s-input detail-input" value="${cust.plan}" ${isViewer ? 'disabled' : ''} />
+                    </div>
+                    <div class="f-group">
+                      <label class="f-label">담당 매니저</label>
+                      <input class="s-input detail-input" value="${cust.manager}" ${isViewer ? 'disabled' : ''} />
+                    </div>
+                    <div class="f-group">
+                      <label class="f-label">정산 주기</label>
+                      <input class="s-input detail-input" value="${cust.cycle}" ${isViewer ? 'disabled' : ''} />
+                    </div>
+                    <div class="f-group">
+                      <label class="f-label">월 약정 금액 (MRR)</label>
+                      <input class="s-input detail-input" value="${formatCurrency(cust.mrr, true)}" ${isViewer ? 'disabled' : ''} />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="p15-sublist" data-ds-component="@acme/ui/SubListSection">
+                  <div class="sublist-card">
+                    <div class="sublist-toolbar">
+                      <strong style="font-size:12px;">청구 항목 목록 (${cust.items.length}건)</strong>
+                      ${f1 ? `<button class="s-btn s-btn-secondary" style="height:26px; font-size:11px;" ${isViewer ? 'disabled' : ''} onclick="showToast('서브 리스트 항목 추가')">+ 청구 항목 추가</button>` : '<span style="font-size:11px; color:var(--s-text-muted);">최근 청구 기준</span>'}
+                    </div>
+                    <div style="overflow:auto; flex:1;">${subGridContent}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      bindTargetEvents();
+      requestAnimationFrame(renderOverlays);
+    }
+
+    function bindTargetEvents() {
+      // Command Palette trigger
+      const cmdBtn = document.getElementById('t-cmd-trigger');
+      if (cmdBtn) cmdBtn.addEventListener('click', openCmdPalette);
+
+      // More menu dropdown (when #1 is fixed)
+      const moreBtn = document.getElementById('moreMenuBtn');
+      const moreDrop = document.getElementById('moreMenuDrop');
+      if (moreBtn && moreDrop) {
+        moreBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          moreDrop.classList.toggle('open');
+        });
+      }
+
+      // Detail form dirty detection
+      saasMount.querySelectorAll('.detail-input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          state.isDirty = true;
+          const b = document.getElementById('dirtyBadge');
+          if (b) b.classList.add('visible');
+        });
+      });
+
+      const saveBtn = document.getElementById('saveDetailBtn');
+      if (saveBtn) {
+        saveBtn.addEventListener('click', () => {
+          state.isDirty = false;
+          const b = document.getElementById('dirtyBadge');
+          if (b) b.classList.remove('visible');
+          showToast('계약 속성이 저장되었습니다.');
+        });
+      }
+
+      // Master row click (tests Finding #2 Dirty State Guard!)
+      saasMount.querySelectorAll('.master-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const cid = row.dataset.cid;
+          if (cid === state.selectedCustomerId) return;
+          if (state.isDirty) {
+            if (isFixed('#2')) {
+              state.pendingCustomerId = cid;
+              document.getElementById('dirtyModal').classList.add('open');
+              return;
+            } else {
+              state.isDirty = false;
+              showToast('⚠ [P0 결함 재현] 미저장 수정사항이 경고 없이 유실되었습니다!');
+            }
+          }
+          state.selectedCustomerId = cid;
+          renderTargetSaaS();
+        });
+      });
+
+      // Draggable 6px resize handle
+      const handle = document.getElementById('t-resize-handle');
+      const masterPane = document.getElementById('p15MasterPane');
+      if (handle && masterPane) {
+        handle.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          handle.classList.add('dragging');
+          const startX = e.clientX;
+          const startW = masterPane.offsetWidth;
+          const onMove = (ev) => {
+            const nextW = Math.min(340, Math.max(190, startW + (ev.clientX - startX)));
+            state.masterWidth = nextW;
+            masterPane.style.width = nextW + 'px';
+            renderOverlays();
+          };
+          const onUp = () => {
+            handle.classList.remove('dragging');
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+          };
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+      }
+    }
+
+    /* ==========================================================================
+       4. VISUAL OVERLAYS (Guidelines, DTCG Tokens, Rulers, Manual Pins)
+       ========================================================================== */
+    function relRect(el) {
+      const vp = viewportFrame.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return { top: r.top - vp.top, left: r.left - vp.left, width: r.width, height: r.height };
+    }
+
+    function renderOverlays() {
+      overlayLayer.innerHTML = '';
+
+      // 1. DTCG Tokens & Components Layer
+      if (state.layers.tokens) {
+        saasMount.querySelectorAll('[data-ds-component]').forEach(el => {
+          const r = relRect(el);
+          if (r.width === 0 || r.height === 0) return;
+          const name = el.getAttribute('data-ds-component');
+          const isViolation = name.startsWith('RAW_');
+          const box = document.createElement('div');
+          box.className = `ov-ds-box ${isViolation ? 'violation' : ''}`;
+          box.style.cssText = `top:${r.top}px; left:${r.left}px; width:${r.width}px; height:${r.height}px;`;
+          box.innerHTML = `<span class="ov-ds-tag">${name}</span>`;
+          overlayLayer.appendChild(box);
+        });
+      }
+
+      // 2. Guidelines Layer (P0/P1/P2/PASS)
+      if (state.layers.guidelines) {
+        FINDINGS.forEach(f => {
+          const el = document.getElementById(f.targetId);
+          if (!el) return;
+          const r = relRect(el);
+          if (r.width === 0 || r.height === 0) return;
+          const effectiveSev = f.fixed ? 'PASS' : f.sev;
+          const box = document.createElement('div');
+          box.className = `ov-box ${effectiveSev} ${state.selectedId === f.id ? 'selected' : ''}`;
+          box.style.cssText = `top:${r.top - 2}px; left:${r.left - 2}px; width:${r.width + 4}px; height:${r.height + 4}px;`;
+          box.innerHTML = `<span class="ov-badge">${f.id} ${effectiveSev}</span>`;
+          box.addEventListener('click', (e) => {
+            if (state.layers.pin) return;
+            e.stopPropagation();
+            selectFinding(f.id, true);
+          });
+          overlayLayer.appendChild(box);
+        });
+      }
+
+      // 3. Spacing & Target Measurement Rulers
+      if (state.layers.rulers) {
+        const rulers = [
+          { elId: 't-body-header', ok: isFixed('#7'), text: isFixed('#7') ? 'Header 104px ≤ 120px' : 'Header 136px > 120px', pos: 'tr' },
+          { elId: 't-cta-group', ok: isFixed('#7'), text: isFixed('#7') ? 'CTA gap 8px ✓' : 'CTA gap 4px < 8px', pos: 'bc' },
+          { elId: 't-icon-btn', ok: isFixed('#3'), text: isFixed('#3') ? 'Target 28×28px ✓' : 'Target 20×20px < 24px', pos: 'tl' },
+          { elId: 't-form-grid', ok: isFixed('#4'), text: isFixed('#4') ? 'Label 6px / Row 18px (3.0x ✓)' : 'Label 12px / Row 14px (1.17x < 2.5x)', pos: 'tr' }
+        ];
+        rulers.forEach(m => {
+          const el = document.getElementById(m.elId);
+          if (!el) return;
+          const r = relRect(el);
+          const div = document.createElement('div');
+          div.className = `ov-ruler ${m.ok ? 'ok' : 'bad'}`;
+          let top = r.top + 4, left = r.left + 4;
+          if (m.pos === 'tr') { left = r.left + r.width - 150; top = r.top + 4; }
+          if (m.pos === 'bc') { left = r.left + 10; top = r.top + r.height + 2; }
+          if (m.pos === 'tl') { left = r.left - 90; top = r.top - 18; }
+          div.style.cssText = `top:${Math.max(2, top)}px; left:${Math.max(2, left)}px;`;
+          div.innerHTML = `<span class="ov-ruler-pill">📏 ${m.text}</span>`;
+          overlayLayer.appendChild(div);
+        });
+      }
+
+      // 4. Manual Pins
+      state.manualPins.forEach(p => {
+        const pin = document.createElement('div');
+        pin.className = 'ov-pin';
+        pin.style.cssText = `left:${p.xPct}%; top:${p.yPct}%;`;
+        pin.innerHTML = `<div class="ov-pin-pill">${p.id} ${p.sev}</div>`;
+        pin.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectFinding(p.id, true);
+        });
+        overlayLayer.appendChild(pin);
+      });
+    }
+
+    /* ==========================================================================
+       5. RIGHT INSPECTOR & VERDICT CALCULATION
+       ========================================================================== */
+    function updateVerdictAndCounts() {
+      const all = [...FINDINGS, ...state.manualPins];
+      let p0 = 0, p1 = 0, p2 = 0, pass = 0;
+      all.forEach(item => {
+        const sev = item.fixed ? 'PASS' : item.sev;
+        if (sev === 'P0') p0++;
+        else if (sev === 'P1') p1++;
+        else if (sev === 'P2') p2++;
+        else pass++;
+      });
+
+      document.getElementById('cntP0').textContent = p0;
+      document.getElementById('cntP1').textContent = p1;
+      document.getElementById('cntP2').textContent = p2;
+      document.getElementById('cntPass').textContent = pass;
+
+      const pill = document.getElementById('verdictPill');
+      if (p0 > 0) {
+        pill.className = 'verdict-pill fail';
+        pill.textContent = `● FAIL (P0: ${p0})`;
+      } else if (p1 > 0 || p2 > 0) {
+        pill.className = 'verdict-pill cond';
+        pill.textContent = `▲ CONDITIONAL PASS`;
+      } else {
+        pill.className = 'verdict-pill pass';
+        pill.textContent = `✓ PASS`;
+      }
+    }
+
+    function renderInspector() {
+      updateVerdictAndCounts();
+      const body = document.getElementById('inspectorBody');
+      const pillsEl = document.getElementById('filterPills');
+
+      if (state.inspTab === 'checklist') {
+        pillsEl.style.display = 'none';
+        body.innerHTML = CHECKLIST_12.map(c => {
+          const rel = c.findingId ? FINDINGS.find(f => f.id === c.findingId) : null;
+          const status = rel ? (rel.fixed ? 'PASS' : 'FAIL') : 'CHECK';
+          const statusCls = status === 'PASS' ? 'PASS' : (status === 'FAIL' ? c.sev : 'P2');
+          return `
+            <div class="chk-row" data-fid="${c.findingId || ''}">
+              <div style="flex:1;">
+                <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;">
+                  <span class="sev-tag ${c.sev}">${c.sev}</span>
+                  <strong style="font-size:12px;">#${c.no}. ${c.title}</strong>
+                </div>
+                <div style="font-size:11px; color:var(--text-secondary);">${c.desc}</div>
+              </div>
+              <span class="sev-tag ${statusCls}">${status}</span>
+            </div>
+          `;
+        }).join('');
+
+        body.querySelectorAll('.chk-row').forEach(row => {
+          row.addEventListener('click', () => {
+            const fid = row.dataset.fid;
+            if (fid) {
+              state.inspTab = 'findings';
+              document.querySelectorAll('.insp-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'findings'));
+              selectFinding(fid, true);
+            } else {
+              showToast('상단 RBAC / 테마 / 데이터 상태 컨트롤로 직접 검증할 수 있습니다.');
+            }
+          });
+        });
+        return;
+      }
+
+      pillsEl.style.display = 'flex';
+      const all = [...FINDINGS, ...state.manualPins].filter(item => {
+        if (state.sevFilter === 'ALL') return true;
+        const sev = item.fixed ? 'PASS' : item.sev;
+        return sev === state.sevFilter;
+      });
+
+      body.innerHTML = all.map(item => {
+        const effSev = item.fixed ? 'PASS' : item.sev;
+        const isSel = state.selectedId === item.id;
+        return `
+          <div class="f-card ${isSel ? 'selected' : ''}" data-id="${item.id}">
+            <div class="f-card-head">
+              <div class="f-card-top">
+                <div class="f-card-left">
+                  <input type="checkbox" class="inc-cb" data-id="${item.id}" ${item.include ? 'checked' : ''} title="LLM 리포트에 포함" />
+                  <span class="sev-tag ${item.isManual ? 'PIN' : effSev}">${item.id} ${effSev}</span>
+                  <span style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted);">${item.dsComp}</span>
+                </div>
+              </div>
+              <div class="f-card-title">${item.title}</div>
+              <div class="f-card-rule">위배 기준: ${item.rule}</div>
+            </div>
+            ${isSel ? `
+              <div class="f-card-body">
+                <div class="diff-box">
+                  <span class="diff-k">현황</span><span class="diff-a">${item.actual}</span>
+                  <span class="diff-k">기준</span><span class="diff-e">${item.expected}</span>
+                </div>
+                <div style="color:var(--text-secondary);"><strong style="color:var(--text-primary);">개선안:</strong> ${item.fixText}</div>
+                ${!item.isManual && item.sev !== 'PASS' ? `
+                  <div class="f-card-foot">
+                    <span style="font-weight:600; color:var(--text-primary);">수정 미리보기 (Fix)</span>
+                    <label class="switch">
+                      <input type="checkbox" class="fix-cb" data-id="${item.id}" ${item.fixed ? 'checked' : ''} />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      body.querySelectorAll('.f-card-head').forEach(head => {
+        head.addEventListener('click', (e) => {
+          if (e.target.classList.contains('inc-cb')) return;
+          const id = head.closest('.f-card').dataset.id;
+          selectFinding(id, false);
+        });
+      });
+
+      body.querySelectorAll('.inc-cb').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const allItems = [...FINDINGS, ...state.manualPins];
+          const found = allItems.find(x => x.id === e.target.dataset.id);
+          if (found) found.include = e.target.checked;
+        });
+      });
+
+      body.querySelectorAll('.fix-cb').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const found = FINDINGS.find(x => x.id === e.target.dataset.id);
+          if (found) {
+            found.fixed = e.target.checked;
+            renderTargetSaaS();
+            renderInspector();
+            showToast(`${found.id} ${found.fixed ? '수정 미리보기 적용' : '원본 상태 복원'}`);
+          }
+        });
+      });
+    }
+
+    function selectFinding(id, scrollCard) {
+      state.selectedId = id;
+      renderInspector();
+      renderOverlays();
+      if (scrollCard) {
+        const card = document.querySelector(`.f-card[data-id="${id}"]`);
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    /* ==========================================================================
+       6. EVENT LISTENERS (Toolbar, Stress Tests, Command Palette, Manual Pin)
+       ========================================================================== */
+    patternSelect.addEventListener('change', (e) => {
+      state.pattern = e.target.value;
+      document.getElementById('patternMetaLabel').textContent = state.pattern;
+      showToast(`적용 패턴 변경: ${state.pattern}`);
+    });
+
+    document.querySelectorAll('#vpSwitcher .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#vpSwitcher .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.viewport = btn.dataset.vp;
+        viewportFrame.className = `viewport-frame vp-${state.viewport} ${state.layers.pin ? 'pin-cursor' : ''}`;
+        document.getElementById('degradeBadge').classList.toggle('visible', state.viewport === '1280');
+        setTimeout(renderOverlays, 280);
+      });
+    });
+
+    document.getElementById('rbacSelect').addEventListener('change', (e) => {
+      state.rbac = e.target.value;
+      renderTargetSaaS();
+      showToast(`RBAC 권한 전환: ${state.rbac}`);
+    });
+
+    document.getElementById('themeSelect').addEventListener('change', (e) => {
+      state.theme = e.target.value;
+      renderTargetSaaS();
+      showToast(`테마 모드 전환: ${state.theme}`);
+    });
+
+    document.getElementById('dataStateSelect').addEventListener('change', (e) => {
+      state.dataState = e.target.value;
+      renderTargetSaaS();
+      showToast(`데이터 상태 전환: ${state.dataState}`);
+    });
+
+    document.querySelectorAll('[data-layer]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const l = btn.dataset.layer;
+        state.layers[l] = !state.layers[l];
+        btn.classList.toggle('active', state.layers[l]);
+        if (l === 'pin') {
+          viewportFrame.classList.toggle('pin-cursor', state.layers.pin);
+          document.getElementById('pinBanner').classList.toggle('visible', state.layers.pin);
+        }
+        renderOverlays();
+      });
+    });
+
+    document.getElementById('exitPinBtn').addEventListener('click', () => {
+      state.layers.pin = false;
+      document.querySelector('[data-layer="pin"]').classList.remove('active');
+      viewportFrame.classList.remove('pin-cursor');
+      document.getElementById('pinBanner').classList.remove('visible');
+    });
+
+    document.getElementById('fixAllToggle').addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      FINDINGS.forEach(f => { if (f.sev !== 'PASS') f.fixed = checked; });
+      renderTargetSaaS();
+      renderInspector();
+      showToast(checked ? '전체 자동 수정 시뮬레이션 적용됨' : '원본 결함 상태로 복원됨');
+    });
+
+    document.querySelectorAll('.insp-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.insp-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.inspTab = tab.dataset.tab;
+        renderInspector();
+      });
+    });
+
+    document.querySelectorAll('#filterPills .f-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('#filterPills .f-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.sevFilter = pill.dataset.sev;
+        renderInspector();
+      });
+    });
+
+    // Dirty Modal Buttons
+    document.getElementById('dirtyCancelBtn').addEventListener('click', () => {
+      document.getElementById('dirtyModal').classList.remove('open');
+    });
+    document.getElementById('dirtyDiscardBtn').addEventListener('click', () => {
+      state.isDirty = false;
+      state.selectedCustomerId = state.pendingCustomerId;
+      document.getElementById('dirtyModal').classList.remove('open');
+      renderTargetSaaS();
+      showToast('변경사항을 버리고 이동했습니다.');
+    });
+    document.getElementById('dirtySaveBtn').addEventListener('click', () => {
+      state.isDirty = false;
+      state.selectedCustomerId = state.pendingCustomerId;
+      document.getElementById('dirtyModal').classList.remove('open');
+      renderTargetSaaS();
+      showToast('저장 후 안전하게 이동했습니다.');
+    });
+
+    // Manual Pin Drop
+    viewportFrame.addEventListener('click', (e) => {
+      if (!state.layers.pin) return;
+      const vp = viewportFrame.getBoundingClientRect();
+      const xPct = (((e.clientX - vp.left) / vp.width) * 100).toFixed(1);
+      const yPct = (((e.clientY - vp.top) / vp.height) * 100).toFixed(1);
+      const dsEl = e.target.closest('[data-ds-component]');
+      const dsComp = dsEl ? dsEl.getAttribute('data-ds-component') : 'Custom Element';
+      const selector = e.target.tagName.toLowerCase() + (e.target.id ? '#' + e.target.id : '');
+      const id = `#M${state.manualPins.length + 1}`;
+      state.pendingPin = { id, xPct, yPct, dsComp, selector };
+      document.getElementById('pinNewId').textContent = id;
+      document.getElementById('pinAutoMeta').textContent = `${selector} · ${dsComp}`;
+      document.getElementById('pinNoteInput').value = '';
+      document.getElementById('pinModal').classList.add('open');
+    });
+
+    document.getElementById('closePinModal').addEventListener('click', () => document.getElementById('pinModal').classList.remove('open'));
+    document.getElementById('cancelPinBtn').addEventListener('click', () => document.getElementById('pinModal').classList.remove('open'));
+    document.getElementById('savePinBtn').addEventListener('click', () => {
+      if (!state.pendingPin) return;
+      const sev = document.getElementById('pinSevInput').value;
+      const chkNo = document.getElementById('pinChkInput').value;
+      const note = document.getElementById('pinNoteInput').value.trim() || 'UI/UX 가이드라인 v2.0 기준에 맞게 수정 필요';
+      state.manualPins.push({
+        id: state.pendingPin.id, sev, isManual: true, fixed: false, include: true,
+        xPct: state.pendingPin.xPct, yPct: state.pendingPin.yPct,
+        dsComp: state.pendingPin.dsComp, selector: state.pendingPin.selector,
+        title: `수동 검수 지적 (체크리스트 #${chkNo})`,
+        rule: `수동 QA / 체크리스트 #${chkNo}`,
+        actual: `요소(${state.pendingPin.selector}) 검수 지적`,
+        expected: 'v2.0 가이드라인 준수',
+        fixText: note
+      });
+      document.getElementById('pinModal').classList.remove('open');
+      selectFinding(state.pendingPin.id, true);
+      showToast(`수동 핀 ${state.pendingPin.id} 등록 완료`);
+    });
+
+    // Command Palette (Cmd/Ctrl + K)
+    const COMMANDS = [
+      { name: 'LLM 리포트 · 주석 이미지 추출 열기', kbd: 'Export', run: () => document.getElementById('openExportBtn').click() },
+      { name: '전체 자동 수정 시뮬레이션 토글 (Fix All)', kbd: 'Fix', run: () => { const el = document.getElementById('fixAllToggle'); el.checked = !el.checked; el.dispatchEvent(new Event('change')); } },
+      { name: '해상도 1280px (강등 모드) 전환', kbd: '1280px', run: () => document.querySelector('[data-vp="1280"]').click() },
+      { name: '대상 화면 다크 모드 전환 (OKLCH)', kbd: 'Dark', run: () => { document.getElementById('themeSelect').value = 'dark'; document.getElementById('themeSelect').dispatchEvent(new Event('change')); } },
+      { name: '대상 화면 고대비 모드 전환 (High-Contrast)', kbd: 'HC', run: () => { document.getElementById('themeSelect').value = 'hc'; document.getElementById('themeSelect').dispatchEvent(new Event('change')); } },
+      { name: 'RBAC 권한: Viewer 전환 테스트', kbd: 'RBAC', run: () => { document.getElementById('rbacSelect').value = 'Viewer'; document.getElementById('rbacSelect').dispatchEvent(new Event('change')); } }
+    ];
+
+    function openCmdPalette() {
+      document.getElementById('cmdModal').classList.add('open');
+      const inp = document.getElementById('cmdSearchInput');
+      inp.value = '';
+      renderCmdList('');
+      setTimeout(() => inp.focus(), 30);
+    }
+
+    function renderCmdList(q) {
+      const list = document.getElementById('cmdList');
+      const filtered = COMMANDS.filter(c => c.name.toLowerCase().includes(q.toLowerCase()));
+      list.innerHTML = filtered.map((c, i) => `
+        <button class="cmd-item" data-idx="${i}">
+          <span>${c.name}</span>
+          <span class="lnb-kbd" style="color:var(--text-muted);">${c.kbd}</span>
+        </button>
+      `).join('');
+      list.querySelectorAll('.cmd-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('cmdModal').classList.remove('open');
+          filtered[btn.dataset.idx].run();
+        });
+      });
+    }
+
+    document.getElementById('cmdSearchInput').addEventListener('input', (e) => renderCmdList(e.target.value));
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCmdPalette();
+      } else if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+    });
+
+    /* ==========================================================================
+       7. LLM HANDOFF MODAL (Annotated Canvas PNG + v2.0 / MD / JSON)
+       ========================================================================== */
+    document.getElementById('openExportBtn').addEventListener('click', () => {
+      document.getElementById('exportModal').classList.add('open');
+      renderExportCanvas();
+      renderExportText();
+    });
+    document.getElementById('closeExportModal').addEventListener('click', () => document.getElementById('exportModal').classList.remove('open'));
+
+    document.querySelectorAll('#exportFmtTabs .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#exportFmtTabs .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.exportFmt = btn.dataset.fmt;
+        document.getElementById('downloadDocBtn').textContent = state.exportFmt === 'json' ? '파일 다운로드 (.json)' : '파일 다운로드 (.md)';
+        renderExportText();
+      });
+    });
+
+    function renderExportCanvas() {
+      const canvas = document.getElementById('exportCanvas');
+      const ctx = canvas.getContext('2d');
+      const vp = viewportFrame.getBoundingClientRect();
+      const scale = canvas.width / vp.width;
+      canvas.height = Math.round(vp.height * scale);
+
+      ctx.fillStyle = state.theme === 'light' ? '#f8fafc' : '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw structural blocks
+      saasMount.querySelectorAll('.saas-lnb, .saas-body-header, .p15-master, .p15-detail, .sublist-card').forEach(el => {
+        const r = relRect(el);
+        ctx.fillStyle = state.theme === 'light' ? '#ffffff' : '#1e293b';
+        ctx.fillRect(r.left * scale, r.top * scale, r.width * scale, r.height * scale);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(r.left * scale, r.top * scale, r.width * scale, r.height * scale);
+      });
+
+      const included = [...FINDINGS, ...state.manualPins].filter(i => i.include);
+      document.getElementById('exportImgMeta').textContent = `${included.length}건 합성됨 (${state.viewport}px)`;
+
+      const colorMap = { P0: '#ef4444', P1: '#f59e0b', P2: '#3b82f6', PASS: '#10b981' };
+      included.forEach(item => {
+        if (item.isManual) {
+          const px = (parseFloat(item.xPct) / 100) * canvas.width;
+          const py = (parseFloat(item.yPct) / 100) * canvas.height;
+          ctx.fillStyle = '#a855f7';
+          ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(item.id, px, py + 4); ctx.textAlign = 'left';
+          return;
+        }
+        const el = document.getElementById(item.targetId);
+        if (!el) return;
+        const r = relRect(el);
+        const effSev = item.fixed ? 'PASS' : item.sev;
+        const col = colorMap[effSev] || '#3b82f6';
+        const x = r.left * scale, y = r.top * scale, w = r.width * scale, h = r.height * scale;
+
+        ctx.fillStyle = col + '22';
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(x, y, w, h);
+
+        const label = `${item.id} ${effSev}`;
+        ctx.font = 'bold 11px sans-serif';
+        const tw = ctx.measureText(label).width + 12;
+        ctx.fillStyle = col;
+        ctx.fillRect(x, Math.max(2, y - 19), tw, 17);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(label, x + 6, Math.max(14, y - 6));
+      });
+    }
+
+    function renderExportText() {
+      const included = [...FINDINGS, ...state.manualPins].filter(i => i.include);
+      const p0 = included.filter(i => !i.fixed && i.sev === 'P0').length;
+      const p1 = included.filter(i => !i.fixed && i.sev === 'P1').length;
+      const p2 = included.filter(i => !i.fixed && i.sev === 'P2').length;
+      const verdict = p0 > 0 ? 'FAIL' : (p1 + p2 > 0 ? 'CONDITIONAL PASS' : 'PASS');
+
+      let text = '';
+      if (state.exportFmt === 'v2') {
+        text = `[검증 대상] 고객사 계약 및 과금 관리 (해상도 기준: ${state.viewport}px / RBAC: ${state.rbac} / 테마: ${state.theme})\n`;
+        text += `[적용 패턴] ${state.pattern}\n`;
+        text += `[종합 판정] ${verdict} (P0: ${p0}건, P1: ${p1}건, P2: ${p2}건)\n\n`;
+        included.forEach((item, idx) => {
+          const eff = item.fixed ? 'PASS' : item.sev;
+          text += `${idx + 1}. [${eff}] ${item.title} (${item.id})\n`;
+          text += `   - 위배 기준: ${item.rule}\n`;
+          text += `   - 현황: ${item.actual}\n`;
+          text += `   - 개선안: ${item.fixText}\n\n`;
+        });
+      } else if (state.exportFmt === 'md') {
+        text = `# LLM UI/UX 수정 요청 프롬프트 (Audit Guide v2.0)\n\n`;
+        text += `첨부된 주석 이미지(Annotated PNG)의 번호와 아래 W3C DTCG 토큰·컴포넌트 기준에 따라 코드를 수정해 주세요.\n\n`;
+        text += `- **화면:** 고객사 계약 및 과금 관리 (\`${state.pattern}\`)\n- **환경:** ${state.viewport}px / ${state.rbac} / ${state.theme}\n\n`;
+        included.filter(i => !i.fixed && i.sev !== 'PASS').forEach(i => {
+          text += `### ${i.id} [${i.sev}] ${i.title}\n`;
+          text += `- **셀렉터 / 컴포넌트:** \`${i.selector}\` (\`${i.dsComp}\`)\n`;
+          text += `- **기준:** ${i.rule}\n- **Actual:** \`${i.actual}\`\n- **Expected:** \`${i.expected}\`\n- **수정 지시:** ${i.fixText}\n\n`;
+        });
+      } else {
+        text = JSON.stringify({
+          standard: 'Enterprise SaaS UI/UX Audit Guide v2.0',
+          target: '고객사 계약 및 과금 관리',
+          pattern: state.pattern,
+          viewport: state.viewport + 'px',
+          verdict,
+          findings: included.map(i => ({
+            id: i.id, severity: i.fixed ? 'PASS' : i.sev, rule: i.rule,
+            component: i.dsComp, selector: i.selector, actual: i.actual, expected: i.expected, fix: i.fixText
+          }))
+        }, null, 2);
+      }
+      document.getElementById('exportTextarea').value = text;
+    }
+
+    document.getElementById('downloadPngBtn').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `saas-audit-v2-${state.viewport}px.png`;
+      link.href = document.getElementById('exportCanvas').toDataURL('image/png');
+      link.click();
+      showToast('주석 PNG 이미지가 다운로드되었습니다.');
+    });
+
+    document.getElementById('copyDocBtn').addEventListener('click', () => {
+      const ta = document.getElementById('exportTextarea');
+      ta.select();
+      document.execCommand('copy');
+      showToast('리포트가 클립보드에 복사되었습니다.');
+    });
+
+    document.getElementById('downloadDocBtn').addEventListener('click', () => {
+      const ext = state.exportFmt === 'json' ? 'json' : 'md';
+      const blob = new Blob([document.getElementById('exportTextarea').value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `saas-audit-report-v2.${ext}`; a.click();
+      URL.revokeObjectURL(url);
+      showToast(`리포트 파일(.${ext}) 다운로드 완료`);
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => t.classList.remove('show'), 2300);
+    }
+
+    // Keep overlays perfectly aligned on resize/scroll
+    window.addEventListener('resize', renderOverlays);
+    new ResizeObserver(renderOverlays).observe(viewportFrame);
+
+    // Boot
+    renderTargetSaaS();
+    renderInspector();
+  </script>
+</body>
+</html>

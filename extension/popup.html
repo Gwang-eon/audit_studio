@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><link rel="stylesheet" href="popup.css"><title>Audit Studio 화면 수집</title></head>
+<body>
+  <header><span class="mark">A</span><div><strong>Audit Studio</strong><small>현재 화면 · 실제 측정</small></div></header>
+  <p>로그인·메뉴·탭을 원하는 상태로 연 뒤 수집하세요. 화면을 자동 조작하지 않습니다.</p>
+  <form id="form">
+    <label>Studio 주소<input id="server" value="http://127.0.0.1:4318" required></label>
+    <label>연결 키<input id="token" type="password" placeholder="Studio의 연결 설정에서 복사" required autocomplete="off"></label>
+    <button id="connect" type="button">프로젝트 불러오기</button>
+    <label>프로젝트<select id="project" required><option value="">먼저 연결하세요</option></select></label>
+    <label>화면 상태 이름<input id="state" placeholder="예: 고객 상세 / 청구 탭 / 편집 중"></label>
+    <button id="capture" type="submit">현재 화면 수집</button>
+  </form>
+  <output id="status" role="status"></output>
+  <p class="foot">스크린샷과 측정값은 위 로컬 Studio에만 전송됩니다. 비밀번호 입력값은 수집하지 않습니다. 로컬 저장은 브라우저 확장 전용입니다.</p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

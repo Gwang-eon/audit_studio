@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "0.1",
+  "id": "result1",
+  "runId": "run1",
+  "obligationId": "o1",
+  "scopeVersionId": "scope1",
+  "context": {
+    "projectId": "p1",
+    "appId": "app1",
+    "environmentId": "dev",
+    "sessionId": "s1",
+    "captureId": "c1",
+    "baselineDigest": "baseline-digest",
+    "epoch": 1,
+    "captureRevision": 4
+  },
+  "rule": {
+    "id": "gap",
+    "version": "1",
+    "digest": "rule-digest"
+  },
+  "status": "fail",
+  "freshness": "current",
+  "evidenceRefs": [
+    "image1"
+  ],
+  "reasonCodes": [],
+  "measurement": {
+    "actual": 8,
+    "expected": 16,
+    "tolerance": 0.5,
+    "unit": "css-px",
+    "sourceRef": "measurement1"
+  }
+}

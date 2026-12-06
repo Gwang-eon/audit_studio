@@ -1,0 +1,568 @@
+import React, { useState } from 'react';
+import { Checkbox, Code, Input, Select, Text, Textarea } from '@lucian-seo/lucian-ui/common';
+import { SegmentedControl } from '@lucian-seo/lucian-ui/derived';
+import { Callout, Card, Field } from '@lucian-seo/lucian-ui/composed';
+import { ArrowRight, Box, Download } from 'lucide-react';
+import { apiCall } from '../../api/client.js';
+import { Button, Dialog } from '../../components/Primitives.jsx';
+import { TokensModal } from './TokensModal.jsx';
+
+const MODAL_TITLES = {
+  project: '프로젝트 연결',
+  libraries: '디자인 라이브러리 등록',
+  skills: 'LLM 검수 스킬',
+  tokens: '프로젝트 레드라인 기준',
+  connection: '브라우저 연결',
+  screen: '화면 등록',
+  export: '개선 요청 내보내기',
+  review: '수동 검수 근거',
+  pin: '검수 의견 등록',
+};
+
+export function SettingsModal({
+  modal,
+  close,
+  project,
+  data,
+  run,
+  element,
+  perform,
+  notify,
+  setProjectId,
+  setScreenId,
+  setRun,
+  onOpenLogin,
+}) {
+  const type = typeof modal === 'string' ? modal : modal.type;
+  const [skillTab, setSkillTab] = useState('registered');
+  const [skillText, setSkillText] = useState('');
+  const [selectedSkillIds, setSelectedSkillIds] = useState(project?.skillIds || []);
+
+  const base = project ? `/api/projects/${project.id}` : '';
+
+  const submitForm = (label, handler) => async event => {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    await perform(label, async () => handler(fields));
+  };
+
+  return (
+    <Dialog
+      title={MODAL_TITLES[type]}
+      close={close}
+      wide={['libraries', 'connection', 'tokens', 'skills'].includes(type)}
+    >
+      {type === 'project' && (
+        <>
+          <Text as="p" size="sm" tone="muted">
+            실행 중인 앱의 URL을 등록하세요. 프로젝트 폴더를 지정하면 설치된 npm 라이브러리와 import 내역도 확인할 수 있습니다.
+          </Text>
+          <form
+            onSubmit={submitForm('프로젝트 등록', async fields => {
+              const created = await apiCall('/api/projects', fields);
+              setProjectId(created.id);
+              setScreenId(created.screens[0].id);
+              close();
+            })}
+          >
+            <Field label="프로젝트 이름" optional>
+              {field => <Input {...field} name="name" placeholder="예: 고객 관리 서비스" />}
+            </Field>
+            <Field label="로컬 서버 URL" required>
+              {field => (
+                <Input {...field} name="baseUrl" type="url" placeholder="http://localhost:3000" />
+              )}
+            </Field>
+            <Field
+              label="프로젝트 폴더"
+              optional
+              hint="서버가 실행되는 컴퓨터의 절대 경로"
+            >
+              {field => (
+                <Input {...field} name="directory" placeholder="/Users/me/projects/my-app" />
+              )}
+            </Field>
+            <div className="form-actions">
+              <Button type="button" onClick={close}>
+                취소
+              </Button>
+              <Button primary type="submit" iconEnd={ArrowRight}>
+                프로젝트 등록
+              </Button>
+            </div>
+          </form>
+          <Callout tone="neutral">
+            대상 앱과 라이브러리는 프로젝트마다 다르게 등록합니다. 등록만으로 연결·검수 완료 상태가 되지 않습니다.
+          </Callout>
+        </>
+      )}
+
+      {type === 'connection' && (
+        <>
+          <Text as="p" size="sm" tone="muted">
+            로그인된 화면과 클릭으로 나타나는 상태는 확장으로 수집합니다. 반복 순회는 Playwright를 선택해 사용할 수 있습니다.
+          </Text>
+          <div className="connection-grid">
+            <section>
+              <Text size="xs" weight="semibold" tone="accent">
+                01 / 기본 연결
+              </Text>
+              <Text as="h3" size="lg" weight="semibold">
+                브라우저 확장
+              </Text>
+              <ol>
+                <li>
+                  <Code>npm run build</Code>로 확장을 준비합니다.
+                </li>
+                <li>
+                  <Code>chrome://extensions</Code>에서 개발자 모드를 켜고 이 저장소의{' '}
+                  <Code>extension/</Code> 폴더를 ‘압축해제된 확장 프로그램’으로 로드합니다.
+                </li>
+                <li>대상 앱을 원하는 화면으로 연 뒤 확장 아이콘을 클릭합니다.</li>
+                <li>
+                  Studio 주소와 아래 연결 키를 넣고 프로젝트를 선택한 뒤 현재 화면을 수집합니다.
+                </li>
+              </ol>
+              <Field label="연결 키" size="sm">
+                {field => (
+                  <Input {...field} size="sm" readOnly type="password" value={data.token || ''} />
+                )}
+              </Field>
+              <Button
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(data.token);
+                    notify('연결 키를 복사했습니다.');
+                  } catch {
+                    notify('복사할 수 없습니다. 입력란을 선택해 직접 복사하세요.');
+                  }
+                }}
+              >
+                연결 키 복사
+              </Button>
+              <Text as="p" size="xs" tone="muted">
+                확장은 현재 보이는 영역의 스크린샷과 DOM을 수집합니다. 다른 탭·스크롤·권한 상태는 각각 수집하세요.
+              </Text>
+            </section>
+
+            <section>
+              <Text size="xs" weight="semibold" tone="accent">
+                02 / 선택 자동화
+              </Text>
+              <Text as="h3" size="lg" weight="semibold">
+                Playwright
+              </Text>
+              <Text as="p" size="sm" tone="muted">
+                메뉴 링크를 같은 출처에서 순회하고 실제 뷰포트별 화면을 측정합니다.
+              </Text>
+              <Code block>{'npm install playwright\nnpm run browser:install'}</Code>
+              <Text as="p" size="sm" tone="muted">
+                자동 탐색은 링크만 따라가며, 폼 제출이나 저장·삭제 액션을 실행하지 않습니다.
+              </Text>
+              <Text as="p" size="xs" tone="muted">
+                자동화 브라우저의 로그인은 확장 브라우저와 별개입니다.
+              </Text>
+              {project && <Button onClick={onOpenLogin}>로그인 브라우저 열기</Button>}
+            </section>
+          </div>
+          <Callout tone="accent">
+            등록된 대상: {project?.baseUrl || '프로젝트를 먼저 등록하세요.'} · 로컬 서버 기본 포트 4318
+          </Callout>
+        </>
+      )}
+
+      {type === 'libraries' && project && (
+        <>
+          <Text as="p" size="sm" tone="muted">
+            이 대상 프로젝트에 실제 설치된 패키지를 등록합니다. 선언 버전과 설치 버전, 컴포넌트 타입·CSS 토큰·소스 import를 근거로 검토합니다.
+          </Text>
+          <Code block>
+            {project.directory || '프로젝트 폴더 미등록 — 새 프로젝트 등록 시 폴더를 지정하세요.'}
+          </Code>
+
+          <form
+            className="inline-form"
+            onSubmit={submitForm('라이브러리 확인', async fields => {
+              await apiCall(`${base}/libraries`, fields);
+              notify('설치된 디자인 라이브러리를 등록했습니다.');
+            })}
+          >
+            <Field label="npm 패키지명" required>
+              {field => (
+                <Input
+                  {...field}
+                  name="name"
+                  placeholder="예: @scope/design-system"
+                  list="packages"
+                />
+              )}
+            </Field>
+            <datalist id="packages">
+              {project.inventory?.packages.map(pkg => (
+                <option key={pkg.name} value={pkg.name}>
+                  {pkg.installed ? pkg.version : '설치 안 됨'}
+                </option>
+              ))}
+            </datalist>
+            <Button primary type="submit" size="md">
+              확인·등록
+            </Button>
+          </form>
+
+          <div>
+            <Button
+              onClick={() =>
+                perform('소스 재검사', async () => {
+                  await apiCall(`${base}/scan`, {});
+                  notify('패키지와 import 내역을 갱신했습니다.');
+                })
+              }
+            >
+              패키지·소스 다시 읽기
+            </Button>
+          </div>
+
+          <div className="library-list">
+            {project.libraries.map(lib => {
+              const pkgInfo = project.inventory?.packages.find(pkg => pkg.name === lib.name);
+              return (
+                <Card variant="outlined" padding="md" key={lib.name}>
+                  <div className="library-title">
+                    <Box size={16} aria-hidden="true" />
+                    <Text as="h3" size="sm" weight="semibold">
+                      {lib.name}
+                    </Text>
+                    <Code>{lib.version}</Code>
+                    <span className="library-title-action">
+                      <Button
+                        variant="ghost"
+                        tone="danger"
+                        onClick={() =>
+                          perform('등록 해제', async () => {
+                            await apiCall(
+                              `${base}/libraries/${encodeURIComponent(lib.name)}`,
+                              {},
+                              'DELETE'
+                            );
+                          })
+                        }
+                      >
+                        등록 해제
+                      </Button>
+                    </span>
+                  </div>
+                  {lib.description && (
+                    <Text as="p" size="xs" tone="muted">
+                      {lib.description}
+                    </Text>
+                  )}
+                  <div className="library-stats">
+                    <span>{lib.components.length} 타입 선언</span>
+                    <span>{lib.tokens.length} CSS 변수</span>
+                    <span>{pkgInfo?.imports.length || 0} import</span>
+                  </div>
+                  <details>
+                    <summary>컴포넌트·토큰·사용 근거</summary>
+                    <Text as="p" size="xs" tone="muted">
+                      {lib.components.join(', ') || '컴포넌트 타입 선언을 찾지 못했습니다.'}
+                    </Text>
+                    <Code block>
+                      {lib.tokens.map(t => `${t.name}: ${t.value}`).join('\n') ||
+                        'export된 CSS에서 토큰을 찾지 못했습니다.'}
+                    </Code>
+                    {pkgInfo?.imports.length > 0 && (
+                      <Code block>
+                        {pkgInfo.imports
+                          .map(item => `${item.file}:${item.line} · ${item.symbols}`)
+                          .join('\n')}
+                      </Code>
+                    )}
+                  </details>
+                </Card>
+              );
+            })}
+          </div>
+
+          {!project.libraries.length && (
+            <Callout tone="neutral">
+              아직 등록된 라이브러리가 없습니다. 특정 라이브러리를 강제하지 않습니다.
+            </Callout>
+          )}
+          <Text as="p" size="xs" tone="muted">
+            소스 검사: {project.inventory?.filesScanned || 0}개 파일
+            {project.inventory?.truncated ? ' · 일부 파일만 검사됨' : ''}. 패키지 코드는 실행하지 않습니다.
+          </Text>
+        </>
+      )}
+
+      {type === 'skills' && project && (
+        <>
+          <Text as="p" size="sm" tone="muted">
+            등록한 스킬을 프로젝트별로 선택합니다. 개선 요청 내보내기에 원문이 포함되며, 이 도구가 LLM 호출을 자동 실행하지는 않습니다.
+          </Text>
+          <SegmentedControl
+            name="skills-tab"
+            label="스킬 관리 탭"
+            size="sm"
+            value={skillTab}
+            onChange={setSkillTab}
+            options={[
+              { value: 'registered', label: '등록된 스킬' },
+              { value: 'add', label: '스킬 추가' },
+            ]}
+          />
+
+          {skillTab === 'registered' ? (
+            <>
+              <div className="skill-list">
+                {data.skills.map(skill => (
+                  <Card variant="outlined" padding="sm" key={skill.id}>
+                    <Checkbox
+                      checked={selectedSkillIds.includes(skill.id)}
+                      onChange={event =>
+                        setSelectedSkillIds(ids =>
+                          event.target.checked
+                            ? [...ids, skill.id]
+                            : ids.filter(id => id !== skill.id)
+                        )
+                      }
+                    >
+                      <span>
+                        <Text as="strong" size="sm" weight="semibold">
+                          {skill.name}
+                        </Text>
+                        <Text as="div" size="xs" tone="muted">
+                          {skill.description}
+                        </Text>
+                      </span>
+                    </Checkbox>
+                    <details>
+                      <summary>스킬 원문</summary>
+                      <Code block>{skill.content}</Code>
+                    </details>
+                  </Card>
+                ))}
+              </div>
+              <div className="form-actions">
+                <Button
+                  primary
+                  onClick={() =>
+                    perform('프로젝트 스킬 저장', async () => {
+                      await apiCall(base, { skillIds: selectedSkillIds }, 'PATCH');
+                      notify('프로젝트에 적용할 스킬을 저장했습니다.');
+                      close();
+                    })
+                  }
+                >
+                  선택 저장
+                </Button>
+              </div>
+            </>
+          ) : (
+            <form
+              onSubmit={submitForm('스킬 등록', async fields => {
+                await apiCall('/api/skills', { ...fields, content: skillText });
+                notify('스킬을 등록했습니다. 등록된 스킬 목록에서 선택해 저장하세요.');
+                close();
+              })}
+            >
+              <Field label="표시 이름" optional>
+                {field => (
+                  <Input {...field} name="name" placeholder="예: 우리 서비스 UI 검수 기준" />
+                )}
+              </Field>
+              <Field label="SKILL.md 또는 Markdown 파일" optional>
+                {field => (
+                  <input
+                    {...field}
+                    type="file"
+                    accept=".md,text/markdown"
+                    onChange={async event => {
+                      const file = event.target.files[0];
+                      if (file) {
+                        if (file.size > 150000) {
+                          notify('150KB 이하 파일을 선택하세요.');
+                          return;
+                        }
+                        setSkillText(await file.text());
+                      }
+                    }}
+                  />
+                )}
+              </Field>
+              <Field label="스킬 본문" required>
+                {field => (
+                  <Textarea
+                    {...field}
+                    rows={12}
+                    value={skillText}
+                    onChange={event => setSkillText(event.target.value)}
+                    placeholder="검수 기준과 적용 조건을 입력하세요."
+                  />
+                )}
+              </Field>
+              <div className="form-actions">
+                <Button primary type="submit">
+                  스킬 등록
+                </Button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+
+      {type === 'tokens' && project && (
+        <TokensModal project={project} perform={perform} notify={notify} close={close} />
+      )}
+
+      {type === 'screen' && project && (
+        <>
+          <Text as="p" size="sm" tone="muted">
+            자동 탐색에서 보이지 않는 화면도 직접 등록할 수 있습니다. 같은 출처의 URL만 추가됩니다.
+          </Text>
+          <form
+            onSubmit={submitForm('화면 등록', async fields => {
+              const screen = await apiCall(`${base}/screens`, fields);
+              setScreenId(screen.id);
+              close();
+            })}
+          >
+            <Field label="화면 이름" required>
+              {field => <Input {...field} name="name" placeholder="예: 고객 상세" />}
+            </Field>
+            <Field label="URL 또는 경로" required>
+              {field => <Input {...field} name="url" placeholder="/customers/123" />}
+            </Field>
+            <div className="form-actions">
+              <Button primary type="submit">
+                화면 추가
+              </Button>
+            </div>
+          </form>
+        </>
+      )}
+
+      {type === 'export' && project && (
+        <>
+          <Text as="p" size="sm" tone="muted">
+            설치된 디자인 라이브러리·소스 import·선택한 스킬·전체 검수 의견·측정 근거를 함께 내보냅니다. LLM이 대상 프로젝트를 개선할 때 사용할 수 있습니다.
+          </Text>
+          <div className="export-options">
+            {[
+              ['md', 'LLM 개선 요청', '등록된 스킬과 검수 데이터를 Markdown으로 전달합니다.'],
+              ['json', '구조화된 검수 데이터', '화면 구조·위치·측정값·수동 검증 근거를 포함합니다.'],
+            ].map(([format, title, note]) => (
+              <a
+                className="export-card"
+                key={format}
+                href={`${base}/handoff?format=${format}${run ? `&runId=${run.id}` : ''}`}
+              >
+                <Download size={22} aria-hidden="true" />
+                <Text as="strong" size="sm" weight="semibold">
+                  {title}
+                </Text>
+                <Text as="p" size="xs" tone="muted">
+                  {note}
+                </Text>
+                <Code>.{format} 다운로드 ↗</Code>
+              </a>
+            ))}
+          </div>
+          <Callout tone="neutral">
+            {run ? '현재 선택한 실행' : '프로젝트 화면별 최신 실행'}을 내보냅니다. 스크린샷은 실제 캡처를 별도로 첨부하세요. 검수 데이터는 로컬에 저장됩니다.
+          </Callout>
+          {run && (
+            <Button href={run.screenshot} iconStart={Download}>
+              현재 화면 PNG 다운로드
+            </Button>
+          )}
+        </>
+      )}
+
+      {type === 'review' && run && (
+        <form
+          onSubmit={submitForm('수동 검수 기록', async fields => {
+            const updated = await apiCall(
+              `/api/runs/${run.id}/review`,
+              { ...fields, checkId: modal.check.id },
+              'PATCH'
+            );
+            setRun(updated);
+            close();
+          })}
+        >
+          <Text as="h3" size="md" weight="semibold">
+            {modal.check.name}
+          </Text>
+          <Field label="판정">
+            {field => (
+              <Select
+                {...field}
+                name="status"
+                defaultValue={modal.check.status}
+              >
+                <option value="not-tested">미검증</option>
+                <option value="pass">통과</option>
+                <option value="fail">실패</option>
+                <option value="not-applicable">해당 없음</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="확인한 동작·역할·조건·증거" required>
+            {field => (
+              <Textarea
+                {...field}
+                name="note"
+                rows={6}
+                defaultValue={modal.check.reviewedAt ? modal.check.note : ''}
+                placeholder="예: Viewer 계정으로 직접 접속. 수정 버튼 비활성화와 API 403 확인."
+              />
+            )}
+          </Field>
+          <div className="form-actions">
+            <Button primary type="submit">
+              근거와 판정 저장
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {type === 'pin' && run && element && (
+        <form
+          onSubmit={submitForm('검수 의견 등록', async fields => {
+            const updated = await apiCall(`/api/runs/${run.id}/pins`, {
+              ...fields,
+              elementId: element.id,
+            });
+            setRun(updated);
+            close();
+          })}
+        >
+          <Code block>{element.selector}</Code>
+          <Field label="제목" required>
+            {field => (
+              <Input {...field} name="title" placeholder="검토할 문제를 간단히 설명하세요" />
+            )}
+          </Field>
+          <Field label="심각도">
+            {field => (
+              <Select {...field} name="severity" defaultValue="P2">
+                <option value="P0">P0 · 핵심 업무 차단 / 데이터 손실</option>
+                <option value="P1">P1 · 주요 사용성 문제</option>
+                <option value="P2">P2 · 경미한 개선</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="현상과 개선 방향" required>
+            {field => <Textarea {...field} name="note" rows={6} />}
+          </Field>
+          <div className="form-actions">
+            <Button primary type="submit">
+              검토 의견 등록
+            </Button>
+          </div>
+        </form>
+      )}
+    </Dialog>
+  );
+}

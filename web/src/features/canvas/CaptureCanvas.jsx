@@ -1,0 +1,190 @@
+import React from 'react';
+import { EmptyState } from '@lucian-seo/lucian-ui/composed';
+import { Text } from '@lucian-seo/lucian-ui/common';
+import { ArrowRight, Link2, Plus, Scan } from 'lucide-react';
+import { formatDate, formatNumber } from '../../api/client.js';
+import { Button } from '../../components/Primitives.jsx';
+
+export function CaptureCanvas({
+  run,
+  scale,
+  requested,
+  overlay,
+  selected,
+  compare,
+  onSelectElement,
+  onFindingClick,
+}) {
+  const bounds = run.screenshotBounds || {
+    x: 0,
+    y: 0,
+    width: run.viewport.width,
+    height: run.document.height,
+  };
+
+  const toLocalRect = rect => ({
+    x: rect.x - bounds.x,
+    y: rect.y - bounds.y,
+    width: rect.width,
+    height: rect.height,
+  });
+
+  const deviceLabel =
+    run.viewport.width <= 600
+      ? '모바일'
+      : run.viewport.width <= 900
+        ? '태블릿'
+        : '데스크톱';
+
+  const statusText =
+    requested.width !== run.viewport.width || requested.height !== run.viewport.height
+      ? '선택한 뷰포트로 재수집 필요'
+      : run.captureTruncated
+        ? '부분 캡처 · 미수집 영역 있음'
+        : run.previewOf
+          ? 'CSS 미리보기'
+          : '캡처';
+
+  return (
+    <div className="target-stage">
+      <div className="target-sheet" style={{ width: run.viewport.width * scale }}>
+        <div
+          className="target-caption"
+          title={`대상 문서 ${run.document.width} × ${run.document.height}; 캡처 범위 ${bounds.width} × ${bounds.height}${
+            run.captureTruncated ? '; 문서 일부 미수집' : ''
+          }`}
+        >
+          <span>
+            {deviceLabel} · 실제 {run.viewport.width} × {run.viewport.height} ·{' '}
+            {Math.round(scale * 100)}%
+          </span>
+          <span>
+            {statusText} · {formatDate(run.capturedAt)}
+          </span>
+        </div>
+
+        <div
+          className="target-viewport"
+          style={{
+            width: run.viewport.width * scale,
+            height: run.viewport.height * scale,
+          }}
+          aria-label="대상 앱 뷰포트"
+          role="region"
+          tabIndex={0}
+        >
+          <div className="capture-frame" style={{ width: bounds.width * scale }}>
+            <img src={run.screenshot} alt={`${run.title} 실제 화면 캡처`} />
+            <svg
+              className="capture-overlay"
+              viewBox={`0 0 ${bounds.width} ${bounds.height}`}
+              preserveAspectRatio="none"
+              aria-label="요소 위치와 레드라인"
+            >
+              <g className="element-hitboxes">
+                {run.elements.map(element => (
+                  <rect
+                    key={element.id}
+                    {...toLocalRect(element.rect)}
+                    fill="transparent"
+                    onClick={event => {
+                      event.stopPropagation();
+                      onSelectElement(element.id, event.shiftKey);
+                    }}
+                  >
+                    <title>
+                      {element.tag}: {element.name || element.selector}
+                    </title>
+                  </rect>
+                ))}
+              </g>
+
+              {overlay &&
+                run.findings
+                  .filter(finding => finding.rect)
+                  .map((finding, index) => (
+                    <g
+                      key={finding.id}
+                      className={`redline ${finding.severity.toLowerCase()}`}
+                      onClick={event => {
+                        event.stopPropagation();
+                        onFindingClick(finding);
+                      }}
+                    >
+                      <rect {...toLocalRect(finding.rect)} />
+                      <rect
+                        className="redline-label"
+                        x={finding.rect.x - bounds.x}
+                        y={Math.max(0, finding.rect.y - bounds.y - 18)}
+                        width={52}
+                        height={18}
+                      />
+                      <text
+                        x={finding.rect.x - bounds.x + 4}
+                        y={Math.max(13, finding.rect.y - bounds.y - 4)}
+                      >
+                        {index + 1} {finding.severity}
+                      </text>
+                    </g>
+                  ))}
+
+              {[selected, compare].filter(Boolean).map((element, index) => (
+                <g
+                  className={`selection ${index ? 'comparison' : ''}`.trim()}
+                  key={element.id}
+                >
+                  <rect {...toLocalRect(element.rect)} />
+                  <text
+                    x={Math.max(4, element.rect.x - bounds.x + 4)}
+                    y={Math.max(13, element.rect.y - bounds.y - 4)}
+                  >
+                    {formatNumber(element.rect.width)} × {formatNumber(element.rect.height)}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function EmptyCanvas({ project, onOpenModal }) {
+  return (
+    <div className="empty-canvas-wrap">
+      <EmptyState
+        icon={Scan}
+        size="lg"
+        title={project ? '검수할 화면을 수집하세요' : '기준과 화면을 한곳에'}
+        description={
+          project
+            ? '앱을 직접 조작한 뒤 브라우저 확장으로 수집하거나, 선택 기능인 자동 검수를 실행하세요.'
+            : '로컬 서버·디자인 라이브러리·LLM 스킬을 연결해 메뉴부터 컴포넌트까지 검수합니다.'
+        }
+        actions={
+          <Button
+            primary
+            size="md"
+            iconStart={project ? Link2 : Plus}
+            iconEnd={ArrowRight}
+            onClick={() => onOpenModal(project ? 'connection' : 'project')}
+          >
+            {project ? '화면 수집 방법' : '프로젝트 연결'}
+          </Button>
+        }
+      />
+      <div className="empty-features">
+        <Text size="xs" tone="muted">
+          01 <strong>프로젝트 연결</strong>
+        </Text>
+        <Text size="xs" tone="muted">
+          02 <strong>화면 분해·측정</strong>
+        </Text>
+        <Text size="xs" tone="muted">
+          03 <strong>개선·재검수</strong>
+        </Text>
+      </div>
+    </div>
+  );
+}

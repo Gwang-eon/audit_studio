@@ -1,0 +1,78 @@
+// Runs inside the inspected browser page. Keep this function self-contained.
+export function inspectDom({ tokenRules = [], maxElements = 1200 } = {}) {
+  const visible = element => {
+    const r = element.getBoundingClientRect();
+    const s = getComputedStyle(element);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+  };
+  const selector = element => {
+    if (element.id && document.querySelectorAll(`#${CSS.escape(element.id)}`).length === 1) return `#${CSS.escape(element.id)}`;
+    const parts = [];
+    for (let el = element; el && el !== document.documentElement; el = el.parentElement) {
+      if (el.id && document.querySelectorAll(`#${CSS.escape(el.id)}`).length === 1) {
+        parts.unshift(`#${CSS.escape(el.id)}`);
+        break;
+      }
+      const tag = el.localName;
+      if (!tag) break;
+      const siblings = [...(el.parentElement?.children || [])].filter(sibling => sibling.localName === tag);
+      parts.unshift(`${tag}${siblings.length > 1 ? `:nth-of-type(${siblings.indexOf(el) + 1})` : ''}`);
+    }
+    return parts.join(' > ');
+  };
+  const rect = element => {
+    const r = element.getBoundingClientRect();
+    return { x: Math.round((r.left + scrollX) * 100) / 100, y: Math.round((r.top + scrollY) * 100) / 100, width: Math.round(r.width * 100) / 100, height: Math.round(r.height * 100) / 100 };
+  };
+  const text = element => (element.getAttribute('aria-label') || element.labels?.[0]?.innerText || element.getAttribute('alt') || element.innerText || element.textContent || element.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  const query = 'header,nav,main,aside,footer,section,article,form,table,fieldset,h1,h2,h3,h4,button,a,input,select,textarea,label,img,[role],[data-component],[data-ds-component],[data-slot]';
+  const nodes = [...document.querySelectorAll(query)].filter(visible);
+  const selected = nodes.slice(0, maxElements);
+  const nodeIds = new Map(selected.map((element, index) => [element, `el-${index + 1}`]));
+  const elements = selected.map(element => {
+    const style = getComputedStyle(element);
+    let parent = element.parentElement;
+    while (parent && !nodeIds.has(parent)) parent = parent.parentElement;
+    const component = element.getAttribute('data-ds-component') || element.getAttribute('data-component') || element.getAttribute('data-slot') || '';
+    return {
+      id: nodeIds.get(element), parentId: nodeIds.get(parent) || null,
+      instanceKey: element.getAttribute('data-audit-key') || null,
+      tag: element.localName, role: element.getAttribute('role') || '', name: text(element), selector: selector(element), rect: rect(element),
+      component, componentEvidence: component ? 'dom-annotation' : 'unmapped',
+      styles: Object.fromEntries(['display','position','gap','row-gap','column-gap','padding-top','padding-right','padding-bottom','padding-left','font-size','line-height','font-family','color','background-color','border-radius','width','height'].map(key => [key, style.getPropertyValue(key)]))
+    };
+  });
+  const links = [...document.querySelectorAll('a[href]')].filter(visible).flatMap(element => {
+    try {
+      const url = new URL(element.getAttribute('href'), location.href);
+      if (url.origin !== location.origin || !['http:','https:'].includes(url.protocol) || element.hasAttribute('download')) return [];
+      return [{ url: url.href, name: text(element) || url.pathname, selector: selector(element), group: element.closest('nav,[role="navigation"],aside') ? 'navigation' : 'content' }];
+    } catch { return []; }
+  });
+  const actions = [...document.querySelectorAll('[role="tab"],nav button,[role="navigation"] button,aside button,button[aria-expanded]')].filter(visible).map(element => ({
+    name: text(element), selector: selector(element), role: element.getAttribute('role') || 'button', expanded: element.getAttribute('aria-expanded'), selected: element.getAttribute('aria-selected')
+  }));
+  const tokens = tokenRules.map(rule => {
+    try {
+      const found = [...document.querySelectorAll(rule.selector)].filter(visible);
+      if (!found.length) return { ...rule, status: 'not-tested', reason: '선택자에 해당하는 가시 요소가 없습니다.', matches: [] };
+      const matches = found.slice(0, 100).map(element => {
+        const actual = getComputedStyle(element).getPropertyValue(rule.property).trim();
+        const px = /^-?\d*\.?\d+px$/;
+        const pass = px.test(actual) && px.test(rule.expected) ? Math.abs(parseFloat(actual) - parseFloat(rule.expected)) <= rule.tolerance : actual === rule.expected.trim();
+        return { selector: selector(element), actual, pass, rect: rect(element) };
+      });
+      return { ...rule, status: matches.some(item => !item.pass) ? 'fail' : found.length > 100 ? 'review' : 'pass', matches, truncated: found.length > 100 };
+    } catch (error) { return { ...rule, status: 'not-tested', reason: error.message, matches: [] }; }
+  });
+  const smallTargets = selected.filter(element => element.matches('button,a,input:not([type="hidden"]),select,textarea,[role="button"]') && !element.matches(':disabled')).filter(element => {
+    const r = element.getBoundingClientRect();
+    return r.width < 24 || r.height < 24;
+  }).map(element => ({ selector: selector(element), name: text(element), rect: rect(element) })).slice(0, 100);
+  return {
+    url: location.href, title: document.title,
+    document: { width: Math.max(document.documentElement.scrollWidth, innerWidth), height: Math.max(document.documentElement.scrollHeight, innerHeight), viewportWidth: innerWidth, viewportHeight: innerHeight, scrollX, scrollY, devicePixelRatio },
+    elements, links, actions, tokens, smallTargets, truncated: nodes.length > maxElements,
+    coverage: { iframes: document.querySelectorAll('iframe').length, shadowHosts: [...document.querySelectorAll('*')].filter(el => el.shadowRoot).length }
+  };
+}

@@ -1,0 +1,217 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "0.1"
+    },
+    "artifactId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "appId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "environmentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "captureId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baselineDigest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "captureRevision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "projectId",
+        "appId",
+        "environmentId",
+        "sessionId",
+        "captureId",
+        "baselineDigest",
+        "epoch",
+        "captureRevision"
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "mimeType": {
+      "const": "image/png"
+    },
+    "byteLength": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pixelWidth": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pixelHeight": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cssBounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ]
+    },
+    "rasterScale": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "redaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policyDigest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "verified",
+            "rejected"
+          ]
+        },
+        "maskedRegions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "width",
+              "height"
+            ]
+          }
+        },
+        "verificationRef": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "policyDigest",
+        "status",
+        "maskedRegions",
+        "verificationRef"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "collectorId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "collectorVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "enum": [
+            "extension",
+            "automation",
+            "dev-hook",
+            "import"
+          ]
+        },
+        "receiptRef": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "collectorId",
+        "collectorVersion",
+        "method",
+        "receiptRef"
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "artifactId",
+    "context",
+    "sha256",
+    "mimeType",
+    "byteLength",
+    "pixelWidth",
+    "pixelHeight",
+    "cssBounds",
+    "rasterScale",
+    "redaction",
+    "provenance"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:audit-studio:verified-image:0.1",
+  "description": "Server-stored image manifest. Client declarations do not establish verification; service validates context, decoded bytes, policy and ACL."
+}

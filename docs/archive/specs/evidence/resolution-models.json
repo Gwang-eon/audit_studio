@@ -1,0 +1,251 @@
+{
+  "generatedAt": "2026-12-05T10:41:41.843520+00:00",
+  "scope": "Synthetic solution models only; no production modules changed or runtime acceptance implied",
+  "limitations": [
+    "Image linkage does not establish that collector observed reality truthfully.",
+    "Scope discovery, authentication, persistence, TOCTOU-safe file reads and semantic UX evaluation are not modeled.",
+    "Comparison model covers selected invariants; full environment fingerprint remains required."
+  ],
+  "cases": [
+    {
+      "id": "SOL-01",
+      "name": "known valid scope",
+      "expected": "PASS_DECLARED_SCOPE",
+      "actual": "PASS_DECLARED_SCOPE",
+      "pass": true
+    },
+    {
+      "id": "SOL-02",
+      "name": "unknown status",
+      "expected": "CONTRACT_ERROR",
+      "actual": "CONTRACT_ERROR",
+      "pass": true
+    },
+    {
+      "id": "SOL-03",
+      "name": "stale pass",
+      "expected": "INCOMPLETE",
+      "actual": "INCOMPLETE",
+      "pass": true
+    },
+    {
+      "id": "SOL-04",
+      "name": "missing obligation",
+      "expected": "INCOMPLETE",
+      "actual": "INCOMPLETE",
+      "pass": true
+    },
+    {
+      "id": "SOL-05",
+      "name": "duplicate result",
+      "expected": "CONTRACT_ERROR",
+      "actual": "CONTRACT_ERROR",
+      "pass": true
+    },
+    {
+      "id": "SOL-06",
+      "name": "all NA",
+      "expected": "NO_APPLICABLE_TARGETS",
+      "actual": "NO_APPLICABLE_TARGETS",
+      "pass": true
+    },
+    {
+      "id": "SOL-07",
+      "name": "empty scope",
+      "expected": "NO_APPLICABLE_TARGETS",
+      "actual": "NO_APPLICABLE_TARGETS",
+      "pass": true
+    },
+    {
+      "id": "SOL-08",
+      "name": "current fail plus missing",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "pass": true
+    },
+    {
+      "id": "SOL-09",
+      "name": "execution error",
+      "expected": "INCOMPLETE",
+      "actual": "INCOMPLETE",
+      "pass": true
+    },
+    {
+      "id": "SOL-10",
+      "name": "real same-record correction",
+      "expected": "resolved",
+      "actual": "resolved",
+      "pass": true
+    },
+    {
+      "id": "SOL-11",
+      "name": "other project",
+      "expected": "needs-review",
+      "actual": "needs-review",
+      "pass": true
+    },
+    {
+      "id": "SOL-12",
+      "name": "selector reused by different record",
+      "expected": "needs-review",
+      "actual": "needs-review",
+      "pass": true
+    },
+    {
+      "id": "SOL-13",
+      "name": "baseline weakened",
+      "expected": "needs-review",
+      "actual": "needs-review",
+      "pass": true
+    },
+    {
+      "id": "SOL-14",
+      "name": "no source change evidence",
+      "expected": "needs-review",
+      "actual": "needs-review",
+      "pass": true
+    },
+    {
+      "id": "SOL-15",
+      "name": "missing business key",
+      "expected": "needs-review",
+      "actual": "needs-review",
+      "pass": true
+    },
+    {
+      "id": "SOL-16",
+      "name": "forged expected/status ignored",
+      "expected": "fail",
+      "actual": "fail",
+      "pass": true
+    },
+    {
+      "id": "SOL-17",
+      "name": "normal measurement",
+      "expected": "pass",
+      "actual": "pass",
+      "pass": true
+    },
+    {
+      "id": "SOL-18",
+      "name": "no silent unit conversion",
+      "expected": "unverified",
+      "actual": "unverified",
+      "pass": true
+    },
+    {
+      "id": "SOL-19",
+      "name": "nonfinite measurement",
+      "expected": "unverified",
+      "actual": "unverified",
+      "pass": true
+    },
+    {
+      "id": "SOL-20",
+      "name": "unapproved rule",
+      "expected": "unverified",
+      "actual": "unverified",
+      "pass": true
+    },
+    {
+      "id": "SOL-21",
+      "name": "valid DPR/raster-linked PNG",
+      "expected": "valid-linked-image",
+      "actual": "valid-linked-image",
+      "pass": true
+    },
+    {
+      "id": "SOL-22",
+      "name": "wrong bounds",
+      "expected": "raster-bounds-mismatch",
+      "actual": "raster-bounds-mismatch",
+      "pass": true
+    },
+    {
+      "id": "SOL-23",
+      "name": "negative viewport",
+      "expected": "invalid-dimensions",
+      "actual": "invalid-dimensions",
+      "pass": true
+    },
+    {
+      "id": "SOL-24",
+      "name": "signature-only PNG",
+      "expected": "invalid-png",
+      "actual": "invalid-png",
+      "pass": true
+    },
+    {
+      "id": "SOL-25",
+      "name": "image digest changed",
+      "expected": "bytes-or-digest-mismatch",
+      "actual": "bytes-or-digest-mismatch",
+      "pass": true
+    },
+    {
+      "id": "SOL-26",
+      "name": "cross-project evidence",
+      "expected": "context-mismatch",
+      "actual": "context-mismatch",
+      "pass": true
+    },
+    {
+      "id": "SOL-27",
+      "name": "decoded pixel cap",
+      "expected": "unsupported-or-too-large",
+      "actual": "unsupported-or-too-large",
+      "pass": true
+    },
+    {
+      "id": "SOL-28",
+      "name": "authorized package source",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "SOL-29",
+      "name": "symlink outside approved root",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "SOL-30",
+      "name": "explicitly allowed workspace root",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "SOL-31",
+      "name": "nonfinite approved expectation",
+      "expected": "invalid-baseline",
+      "actual": "invalid-baseline",
+      "pass": true
+    },
+    {
+      "id": "SOL-32",
+      "name": "negative approved tolerance",
+      "expected": "invalid-baseline",
+      "actual": "invalid-baseline",
+      "pass": true
+    },
+    {
+      "id": "SOL-33",
+      "name": "same record different viewport",
+      "expected": "needs-review",
+      "actual": "needs-review",
+      "pass": true
+    },
+    {
+      "id": "SOL-34",
+      "name": "unknown role in both runs",
+      "expected": "needs-review",
+      "actual": "needs-review",
+      "pass": true
+    }
+  ],
+  "passed": 34,
+  "failed": 0
+}

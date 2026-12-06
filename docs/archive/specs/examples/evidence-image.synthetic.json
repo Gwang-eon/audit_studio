@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "0.1",
+  "artifactId": "image1",
+  "context": {
+    "projectId": "p1",
+    "appId": "app1",
+    "environmentId": "dev",
+    "sessionId": "s1",
+    "captureId": "c1",
+    "baselineDigest": "baseline-digest",
+    "epoch": 1,
+    "captureRevision": 4
+  },
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "mimeType": "image/png",
+  "byteLength": 100,
+  "pixelWidth": 20,
+  "pixelHeight": 10,
+  "cssBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 10,
+    "height": 5
+  },
+  "rasterScale": 2,
+  "redaction": {
+    "policyDigest": "policy1",
+    "status": "pending",
+    "maskedRegions": [],
+    "verificationRef": null
+  },
+  "provenance": {
+    "collectorId": "collector1",
+    "collectorVersion": "0.1",
+    "method": "extension",
+    "receiptRef": "synthetic-receipt"
+  }
+}
