@@ -409,7 +409,13 @@ export function SettingsModal({
       )}
 
       {type === 'tokens' && project && (
-        <TokensModal project={project} perform={perform} notify={notify} close={close} />
+        <TokensModal
+          project={project}
+          templates={data.templates || []}
+          perform={perform}
+          notify={notify}
+          close={close}
+        />
       )}
 
       {type === 'screen' && project && (
@@ -429,6 +435,18 @@ export function SettingsModal({
             </Field>
             <Field label="URL 또는 경로" required>
               {field => <Input {...field} name="url" placeholder="/customers/123" />}
+            </Field>
+            <Field label="화면 패턴 (28종)" optional>
+              {field => (
+                <Select {...field} name="patternId" defaultValue="">
+                  <option value="">미지정 / Custom</option>
+                  {(data.patterns || []).map(pat => (
+                    <option key={pat.id} value={pat.id}>
+                      {pat.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
             </Field>
             <div className="form-actions">
               <Button primary type="submit">

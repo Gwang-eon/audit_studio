@@ -4,7 +4,7 @@ import { SegmentedControl } from '@lucian-seo/lucian-ui/derived';
 import { Card, Field } from '@lucian-seo/lucian-ui/composed';
 import { Plus, Trash2 } from 'lucide-react';
 import { apiCall } from '../../api/client.js';
-import { Button } from '../../components/Primitives.jsx';
+import { Badge, Button } from '../../components/Primitives.jsx';
 
 const ALLOWED_PROPERTIES = [
   'gap',
@@ -28,29 +28,8 @@ const ALLOWED_PROPERTIES = [
   'background-color',
 ];
 
-const RULE_PRESETS = [
-  {
-    id: 'enterprise-layout',
-    label: '일반 SaaS 레이아웃 프리셋',
-    rules: [
-      { id: 'toolbar-gap', name: '툴바 간격', selector: '.toolbar', property: 'gap', expected: '16px', tolerance: 0.5 },
-      { id: 'button-min-height', name: '기본 버튼 최소 높이', selector: 'button', property: 'min-height', expected: '32px', tolerance: 1 },
-      { id: 'body-font-size', name: '본문 기본 글자 크기', selector: 'body', property: 'font-size', expected: '14px', tolerance: 0.5 },
-    ],
-  },
-  {
-    id: 'lucian-ui',
-    label: 'Lucian UI 핵심 프리셋',
-    rules: [
-      { id: 'lucian-btn-height', name: 'Lucian Button 높이', selector: '[data-ds-component*="Button"]', property: 'min-height', expected: '36px', tolerance: 1 },
-      { id: 'lucian-btn-radius', name: 'Lucian Button 모서리', selector: '[data-ds-component*="Button"]', property: 'border-radius', expected: '4px', tolerance: 0.5 },
-      { id: 'lucian-input-height', name: 'Lucian Input 높이', selector: 'input:not([type="checkbox"]):not([type="radio"])', property: 'min-height', expected: '36px', tolerance: 1 },
-    ],
-  },
-];
-
-export function TokensModal({ project, perform, notify, close }) {
-  const [mode, setMode] = useState('form');
+export function TokensModal({ project, templates = [], perform, notify, close }) {
+  const [mode, setMode] = useState('templates');
   const [rules, setRules] = useState(() =>
     (project.tokens || []).map(rule => ({ ...rule }))
   );
@@ -71,16 +50,16 @@ export function TokensModal({ project, perform, notify, close }) {
   };
 
   const switchMode = nextMode => {
-    if (nextMode === 'form' && mode === 'json') {
+    if (nextMode !== 'json' && mode === 'json') {
       try {
         const parsed = JSON.parse(jsonText);
         if (!Array.isArray(parsed)) throw new Error();
         setRules(parsed);
       } catch {
-        notify('JSON 형식이 올바르지 않아 폼 보기로 전환할 수 없습니다.');
+        notify('JSON 형식이 올바르지 않아 보기를 전환할 수 없습니다.');
         return;
       }
-    } else if (nextMode === 'json' && mode === 'form') {
+    } else if (nextMode === 'json' && mode !== 'json') {
       setJsonText(JSON.stringify(rules, null, 2));
     }
     setMode(nextMode);
@@ -114,15 +93,15 @@ export function TokensModal({ project, perform, notify, close }) {
     });
   };
 
-  const applyPreset = preset => {
+  const applyTemplate = template => {
     const existingIds = new Set(rules.map(rule => rule.id));
-    const additions = preset.rules.filter(rule => !existingIds.has(rule.id));
+    const additions = template.rules.filter(rule => !existingIds.has(rule.id));
     if (!additions.length) {
-      notify('이미 해당 프리셋 규칙이 모두 포함되어 있습니다.');
+      notify('이미 해당 템플릿의 모든 규칙이 포함되어 있습니다.');
       return;
     }
     syncToJson([...rules, ...additions]);
-    notify(`${preset.label}에서 ${additions.length}개 규칙을 추가했습니다.`);
+    notify(`"${template.name}"에서 ${additions.length}개 규칙을 추가했습니다.`);
   };
 
   const removeRule = index => {
@@ -149,7 +128,7 @@ export function TokensModal({ project, perform, notify, close }) {
   return (
     <>
       <Text as="p" size="sm" tone="muted">
-        라이브러리 토큰만으로 어떤 요소에 어떤 값을 적용할지 추정하지 않습니다. 실제 선택자와 검수할 CSS 속성·기준값을 등록하세요.
+        디자인 시스템·화면 패턴 검증 템플릿을 선택하거나, 실제 CSS 선택자와 기준값을 직접 등록하세요.
       </Text>
 
       <SegmentedControl
@@ -159,30 +138,72 @@ export function TokensModal({ project, perform, notify, close }) {
         value={mode}
         onChange={switchMode}
         options={[
+          { value: 'templates', label: `검증 템플릿 (${templates.length})` },
           { value: 'form', label: `규칙 편집 (${rules.length})` },
           { value: 'json', label: 'JSON 편집' },
         ]}
       />
 
-      {mode === 'form' ? (
+      {mode === 'templates' ? (
         <>
-          <div className="preset-row">
-            <Text size="xs" tone="muted">
-              프리셋 추가:
-            </Text>
-            {RULE_PRESETS.map(preset => (
-              <Button
-                key={preset.id}
-                variant="soft"
-                tone="accent"
-                iconStart={Plus}
-                onClick={() => applyPreset(preset)}
-              >
-                {preset.label}
-              </Button>
-            ))}
+          <div className="template-grid">
+            {templates.map(template => {
+              const appliedCount = template.rules.filter(r =>
+                rules.some(existing => existing.id === r.id)
+              ).length;
+              return (
+                <Card variant="outlined" padding="sm" key={template.id}>
+                  <div className="template-card">
+                    <div className="finding-tags">
+                      <Badge value={template.category} shape="rounded" />
+                      <Text size="xs" tone="muted" className="finding-source">
+                        {template.rules.length}개 규칙
+                        {appliedCount > 0 ? ` · ${appliedCount}개 적용됨` : ''}
+                      </Text>
+                    </div>
+                    <Text as="h3" size="sm" weight="semibold">
+                      {template.name}
+                    </Text>
+                    <Text as="p" size="xs" tone="muted">
+                      {template.description}
+                    </Text>
+                    <div className="template-rule-preview">
+                      {template.rules.slice(0, 3).map(rule => (
+                        <Text size="xs" tone="muted" key={rule.id}>
+                          • {rule.name}: <Code>{rule.property}: {rule.expected}</Code>
+                        </Text>
+                      ))}
+                      {template.rules.length > 3 && (
+                        <Text size="xs" tone="muted">
+                          외 {template.rules.length - 3}개 규칙…
+                        </Text>
+                      )}
+                    </div>
+                    <Button
+                      variant="soft"
+                      tone="accent"
+                      iconStart={Plus}
+                      onClick={() => applyTemplate(template)}
+                    >
+                      템플릿 규칙 추가
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
 
+          <div className="form-actions">
+            <Button type="button" onClick={close}>
+              취소
+            </Button>
+            <Button primary type="button" onClick={saveAll}>
+              기준 저장 ({rules.length}개)
+            </Button>
+          </div>
+        </>
+      ) : mode === 'form' ? (
+        <>
           <form className="token-add-form" onSubmit={addDraftRule}>
             <Field label="규칙 이름" size="sm">
               {field => (
@@ -275,7 +296,7 @@ export function TokensModal({ project, perform, notify, close }) {
             ))}
             {!rules.length && (
               <Text as="p" size="xs" tone="muted">
-                등록된 레드라인 규칙이 없습니다. 위 폼이나 프리셋으로 규칙을 추가하세요.
+                등록된 레드라인 규칙이 없습니다. 검증 템플릿 탭이나 위 폼으로 규칙을 추가하세요.
               </Text>
             )}
           </div>

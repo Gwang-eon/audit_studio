@@ -2,7 +2,7 @@ import React from 'react';
 import { Code, Text } from '@lucian-seo/lucian-ui/common';
 import { Card, Disclosure, EmptyState, Tabs } from '@lucian-seo/lucian-ui/composed';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
-import { Box, Plus } from 'lucide-react';
+import { Box, Plus, Ruler } from 'lucide-react';
 import { Badge, Button } from '../../components/Primitives.jsx';
 import { ElementDetails } from './ElementDetails.jsx';
 
@@ -33,10 +33,13 @@ export function InspectorPanel({
   selected,
   selectedElement,
   compareElement,
+  activeRuleId,
   busy,
   onChangeTab,
   onChangeFilter,
   onSelectElement,
+  onHoverRule,
+  onOpenTemplates,
   onPreviewCss,
   onRegisterActionState,
   onOpenPinModal,
@@ -88,6 +91,7 @@ export function InspectorPanel({
         className="inspector-tabs-root"
         tabs={[
           { value: 'findings', label: '검수 의견' },
+          { value: 'redlines', label: '레드라인' },
           { value: 'elements', label: '화면 구조' },
           { value: 'checks', label: '체크리스트' },
         ]}
@@ -186,6 +190,70 @@ export function InspectorPanel({
               <Text as="p" size="xs" tone="muted">
                 이 필터에 해당하는 의견이 없습니다. 미검증 항목은 체크리스트에서 확인하세요.
               </Text>
+            )}
+          </>
+        ) : tab === 'redlines' ? (
+          <>
+            <Text as="p" size="xs" tone="muted">
+              항목에 마우스를 올리거나 클릭하면 캔버스 위 해당 요소의 실측·기준 레드라인이 강조됩니다.
+            </Text>
+            {(run.tokenResults || []).length > 0 ? (
+              <div className="token-qa-list">
+                {run.tokenResults.map(token => {
+                  const failCount = (token.matches || []).filter(m => !m.pass).length;
+                  const sample =
+                    (token.matches || []).find(m => !m.pass) || (token.matches || [])[0];
+                  const isActive = activeRuleId === token.id;
+                  return (
+                    <Card
+                      key={token.id}
+                      variant="outlined"
+                      padding="sm"
+                      selected={isActive}
+                      className="token-qa-card"
+                      onMouseEnter={() => onHoverRule?.(token.id)}
+                      onMouseLeave={() => onHoverRule?.('')}
+                      onClick={() => onHoverRule?.(isActive ? '' : token.id)}
+                    >
+                      <div className="finding-tags">
+                        <Text as="strong" size="xs" weight="semibold">
+                          {token.name}
+                        </Text>
+                        <span className="finding-source">
+                          <Badge value={token.status} />
+                        </span>
+                      </div>
+                      <Code>{token.selector}</Code>
+                      <dl className="kv-list">
+                        <dt>기준</dt>
+                        <dd>
+                          {token.property}: <strong>{token.expected}</strong> (±{token.tolerance}px)
+                        </dd>
+                        <dt>실측</dt>
+                        <dd>
+                          {sample
+                            ? `${sample.actual} (${token.matches.length}개 매칭${
+                                failCount ? `, ${failCount}건 위반` : ''
+                              })`
+                            : token.reason || '매칭 요소 없음'}
+                        </dd>
+                      </dl>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState
+                icon={Ruler}
+                size="sm"
+                title="적용된 레드라인 템플릿이 없습니다"
+                description="Lucian UI 표준이나 A~J 리스트 레드라인 템플릿을 추가한 뒤 화면을 다시 수집하세요."
+                actions={
+                  <Button primary iconStart={Plus} onClick={onOpenTemplates}>
+                    검증 템플릿 선택
+                  </Button>
+                }
+              />
             )}
           </>
         ) : tab === 'elements' ? (

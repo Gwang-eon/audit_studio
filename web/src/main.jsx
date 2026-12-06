@@ -22,7 +22,7 @@ import { InspectorPanel } from './features/inspector/InspectorPanel.jsx';
 import { SettingsModal } from './features/modals/SettingsModal.jsx';
 
 function App() {
-  const [data, setData] = useState({ projects: [], skills: [], runs: [] });
+  const [data, setData] = useState({ projects: [], skills: [], runs: [], patterns: [], templates: [] });
   const [projectId, setProjectId] = useState(localStorage.getItem('audit-project') || '');
   const [screenId, setScreenId] = useState('');
   const [run, setRun] = useState(null);
@@ -33,6 +33,7 @@ function App() {
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState('');
   const [compare, setCompare] = useState('');
+  const [activeRuleId, setActiveRuleId] = useState('');
   const [width, setWidth] = useState(1440);
   const [height, setHeight] = useState(1000);
   const [viewZoom, setViewZoom] = useState('fit');
@@ -220,10 +221,17 @@ function App() {
           <ScreenSidebar
             project={project}
             screenId={screenId}
+            screen={screen}
+            patterns={data.patterns || []}
             search={search}
             busy={busy}
             onSearchChange={setSearch}
             onSelectScreen={setScreenId}
+            onUpdateScreenPattern={(targetScreenId, patternId) =>
+              perform('화면 패턴 저장', async () => {
+                await apiCall(`${projectPath}/screens/${targetScreenId}`, { patternId }, 'PATCH');
+              })
+            }
             onOpenModal={setModal}
             onDiscover={() =>
               perform('메뉴 링크 탐색', async () =>
@@ -285,6 +293,7 @@ function App() {
                   overlay={overlay}
                   selected={selectedElement}
                   compare={compareElement}
+                  activeRuleId={activeRuleId}
                   onSelectElement={selectElement}
                   onSelectViewport={(w, h) => {
                     setWidth(w);
@@ -325,10 +334,13 @@ function App() {
             selected={selected}
             selectedElement={selectedElement}
             compareElement={compareElement}
+            activeRuleId={activeRuleId}
             busy={busy}
             onChangeTab={setTab}
             onChangeFilter={setFilter}
             onSelectElement={selectElement}
+            onHoverRule={setActiveRuleId}
+            onOpenTemplates={() => setModal('tokens')}
             onPreviewCss={findingId =>
               perform('CSS 미리보기', async () =>
                 waitJob(await apiCall(`/api/runs/${run.id}/preview`, { findingId }))

@@ -31,6 +31,8 @@ test('project registration, authenticated capture, review and handoff work throu
   try{
     const state=await request(app,'/api/state');const token=state.body.token;
     assert.equal(state.status,200);
+    assert.equal(state.body.patterns.length,28);
+    assert.ok(state.body.templates.length>=4);
     assert.equal((await request(app,'/api/projects',{method:'POST',data:{baseUrl:'http://localhost:3000'}})).status,401);
     assert.equal((await request(app,'/api/state',{origin:'http://evil.test'})).status,403);
     assert.equal((await request(app,'/api/state',{host:'rebinding.test:4318'})).status,403);

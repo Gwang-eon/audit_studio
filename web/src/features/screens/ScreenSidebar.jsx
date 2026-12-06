@@ -1,5 +1,5 @@
 import React from 'react';
-import { Avatar, IconButton, Input, Kbd, Text } from '@lucian-seo/lucian-ui/common';
+import { Avatar, IconButton, Input, Kbd, Select, Text } from '@lucian-seo/lucian-ui/common';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
 import { Box, Code2, LayoutGrid, Plus, Ruler, Scan, Search } from 'lucide-react';
 import { LABELS } from '../../api/client.js';
@@ -8,10 +8,13 @@ import { Button, statusToTone } from '../../components/Primitives.jsx';
 export function ScreenSidebar({
   project,
   screenId,
+  screen,
+  patterns = [],
   search,
   busy,
   onSearchChange,
   onSelectScreen,
+  onUpdateScreenPattern,
   onOpenModal,
   onDiscover,
 }) {
@@ -125,6 +128,27 @@ export function ScreenSidebar({
           </Text>
         )}
       </div>
+
+      {screen && patterns.length > 0 && (
+        <div className="pattern-assign">
+          <Text size="xs" weight="medium" tone="muted">
+            화면 패턴
+          </Text>
+          <Select
+            size="sm"
+            aria-label="현재 화면 패턴"
+            value={screen.patternId || ''}
+            onChange={event => onUpdateScreenPattern(screen.id, event.target.value)}
+          >
+            <option value="">미지정 / Custom</option>
+            {patterns.map(pat => (
+              <option key={pat.id} value={pat.id}>
+                {pat.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
 
       <div className="sidebar-bottom">
         <Button

@@ -243,6 +243,36 @@
   stroke-linejoin: round;
 }
 
+.token-overlay {
+  pointer-events: none;
+}
+
+.token-overlay.pass {
+  color: #10b981;
+}
+
+.token-overlay.fail {
+  color: #ef4444;
+}
+
+.token-overlay > rect:first-child {
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: color-mix(in srgb, currentColor 14%, transparent);
+  vector-effect: non-scaling-stroke;
+}
+
+.token-overlay-pill {
+  fill: currentColor;
+}
+
+.token-overlay text {
+  fill: #ffffff;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
 .empty-canvas-wrap {
   display: flex;
   flex-direction: column;

@@ -9,6 +9,11 @@ import { validateSnapshot, evaluateTokens, validatePng } from './capture-validat
 import { BrowserAdapter } from './browser.mjs';
 import { buildAudit, withComparison } from './audit.mjs';
 import {
+  SCREEN_PATTERNS,
+  SCREEN_PATTERN_GROUPS,
+  VERIFICATION_TEMPLATES,
+} from './templates.mjs';
+import {
   MIME,
   errorWithStatus,
   isAuthorized,
@@ -44,6 +49,7 @@ function addScreen(project, input) {
       name: String(input.name || new URL(url).pathname).slice(0, 150),
       url,
       stateLabel: String(input.stateLabel || '').slice(0, 100),
+      patternId: String(input.patternId || '').slice(0, 40),
       steps,
       status: 'not-tested',
       lastRunId: null,
@@ -189,6 +195,7 @@ export async function createApp({
       id,
       projectId: project.id,
       screenId: screen.id,
+      screenPatternId: screen.patternId || '',
       viewport: {
         width: capture.snapshot.document.viewportWidth,
         height: capture.snapshot.document.viewportHeight,
@@ -297,6 +304,9 @@ export async function createApp({
             { id: 'extension', label: '브라우저 확장 · 현재 화면 수집' },
             { id: 'playwright', label: 'Playwright · 선택 자동화' },
           ],
+          patterns: SCREEN_PATTERNS,
+          patternGroups: SCREEN_PATTERN_GROUPS,
+          templates: VERIFICATION_TEMPLATES,
         });
       }
 

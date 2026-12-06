@@ -93,6 +93,21 @@ export async function handleProjectsRoute(req, res, url, ctx) {
     return sendJson(res, screen);
   }
 
+  if (req.method === 'PATCH' && action?.startsWith('screens/')) {
+    const screenId = action.slice('screens/'.length);
+    const screen = project.screens.find(item => item.id === screenId);
+    if (!screen) throw errorWithStatus('화면을 찾을 수 없습니다.', 404);
+    const input = await readJsonBody(req);
+    if (typeof input.patternId === 'string') {
+      screen.patternId = input.patternId.slice(0, 40);
+    }
+    if (typeof input.name === 'string' && input.name.trim()) {
+      screen.name = input.name.trim().slice(0, 150);
+    }
+    await store.save();
+    return sendJson(res, screen);
+  }
+
   if (req.method === 'POST' && action === 'discover') {
     const input = await readJsonBody(req);
     return sendJson(

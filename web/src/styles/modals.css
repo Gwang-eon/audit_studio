@@ -83,6 +83,27 @@
   gap: var(--space-2);
 }
 
+.template-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.template-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.template-rule-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-control);
+}
+
 .dialog-body form.token-add-form {
   display: grid;
   grid-template-columns: 1.1fr 1.2fr 1fr 0.9fr 0.6fr auto;

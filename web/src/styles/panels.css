@@ -220,6 +220,28 @@
   padding-right: 26px;
 }
 
+.pattern-assign {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: var(--border-thin) solid var(--border);
+  flex-shrink: 0;
+}
+
+.token-qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.token-qa-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
 /* Inspector panel inside FloatingPanel */
 .inspector {
   display: flex;

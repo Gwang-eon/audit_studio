@@ -37,7 +37,7 @@ export function buildAudit(snapshot, axe, context) {
   for (const [id, name, note] of MANUAL_CHECKS) checks.push({ id, name, status: 'not-tested', source: 'manual', note });
   if (snapshot.truncated || snapshot.coverage.iframes || snapshot.coverage.shadowHosts) checks.push({ id: 'dom-coverage', name: 'DOM 분해 범위', status: 'review', note: `최대 1200요소. iframe ${snapshot.coverage.iframes}개, Shadow DOM ${snapshot.coverage.shadowHosts}개는 현재 분해에서 제외됩니다.` });
   const measurements = snapshot.tokens.flatMap(token => token.matches.map(match => ({ ruleId: token.id, instanceKey: match.instanceKey || null, selector: match.selector, actual: match.actual, pass: match.pass })));
-  const run = { measurements, id: context.id || randomUUID(), ...context, capturedAt: new Date().toISOString(), url: snapshot.url, title: snapshot.title, document: snapshot.document, elements: snapshot.elements, actions: snapshot.actions, findings, checks, screenshot: context.screenshot, coverage: snapshot.coverage };
+  const run = { measurements, tokenResults: snapshot.tokens, id: context.id || randomUUID(), ...context, capturedAt: new Date().toISOString(), url: snapshot.url, title: snapshot.title, document: snapshot.document, elements: snapshot.elements, actions: snapshot.actions, findings, checks, screenshot: context.screenshot, coverage: snapshot.coverage };
   run.verdict = runVerdict(run);
   return run;
 }
