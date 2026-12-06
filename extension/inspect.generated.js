@@ -65,7 +65,12 @@ globalThis.__auditInspectDom = function inspectDom({ tokenRules = [], maxElement
       return { ...rule, status: matches.some(item => !item.pass) ? 'fail' : found.length > 100 ? 'review' : 'pass', matches, truncated: found.length > 100 };
     } catch (error) { return { ...rule, status: 'not-tested', reason: error.message, matches: [] }; }
   });
-  const smallTargets = selected.filter(element => element.matches('button,a,input:not([type="hidden"]),select,textarea,[role="button"]') && !element.matches(':disabled')).filter(element => {
+  const smallTargets = selected.filter(element => {
+    if (!element.matches('button,a,input:not([type="hidden"]),select,textarea,[role="button"]') || element.matches(':disabled')) return false;
+    const s = getComputedStyle(element);
+    if (s.pointerEvents === 'none' || Number(s.opacity) === 0 || element.getAttribute('aria-hidden') === 'true') return false;
+    return true;
+  }).filter(element => {
     const r = element.getBoundingClientRect();
     return r.width < 24 || r.height < 24;
   }).map(element => ({ selector: selector(element), name: text(element), rect: rect(element) })).slice(0, 100);
