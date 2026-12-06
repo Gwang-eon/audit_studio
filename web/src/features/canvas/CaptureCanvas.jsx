@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { EmptyState } from '@lucian-seo/lucian-ui/composed';
 import { Text } from '@lucian-seo/lucian-ui/common';
 import { ArrowRight, Link2, Plus, Scan } from 'lucide-react';
 import { formatDate, formatNumber } from '../../api/client.js';
 import { Button } from '../../components/Primitives.jsx';
-import { SelectionSpacingGuides, TokenRuleGuides } from './RedlineGuides.jsx';
+import {
+  AutoLayoutRedlines,
+  InteractiveRedlineGuides,
+  TokenRuleGuides,
+} from './RedlineGuides.jsx';
 
 const DEVTOOLS_BREAKPOINTS = [
   { label: 'Mobile S', width: 375, height: 812 },
@@ -52,6 +56,8 @@ export function CaptureCanvas({
   onFindingClick,
   onSelectViewport,
 }) {
+  const [hoveredId, setHoveredId] = useState('');
+  const hovered = hoveredId ? run.elements.find(el => el.id === hoveredId) : null;
   const bounds = run.screenshotBounds || {
     x: 0,
     y: 0,
@@ -142,12 +148,16 @@ export function CaptureCanvas({
                 preserveAspectRatio="none"
                 aria-label="요소 위치와 레드라인"
               >
-                <g className="element-hitboxes">
+                <g
+                  className="element-hitboxes"
+                  onMouseLeave={() => setHoveredId('')}
+                >
                   {run.elements.map(element => (
                     <rect
                       key={element.id}
                       {...toLocalRect(element.rect)}
                       fill="transparent"
+                      onMouseEnter={() => setHoveredId(element.id)}
                       onClick={event => {
                         event.stopPropagation();
                         onSelectElement(element.id, event.shiftKey);
@@ -159,6 +169,10 @@ export function CaptureCanvas({
                     </rect>
                   ))}
                 </g>
+
+                {overlay && !activeRuleId && !selected && !hovered && (
+                  <AutoLayoutRedlines elements={run.elements} bounds={bounds} />
+                )}
 
                 {overlay &&
                   run.findings
@@ -198,8 +212,9 @@ export function CaptureCanvas({
                 )}
 
                 {overlay && (
-                  <SelectionSpacingGuides
+                  <InteractiveRedlineGuides
                     selected={selected}
+                    hovered={hovered}
                     compare={compare}
                     elements={run.elements}
                     bounds={bounds}

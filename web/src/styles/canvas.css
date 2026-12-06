@@ -271,8 +271,38 @@
   fill-opacity: 0.22;
 }
 
-.spacing-guides {
+.spacing-guides,
+.auto-redlines {
   pointer-events: none;
+}
+
+.auto-gap-band {
+  fill: rgba(244, 63, 94, 0.14);
+  stroke: none;
+}
+
+.box-padding {
+  fill: rgba(16, 185, 129, 0.24);
+  stroke: none;
+}
+
+.hover-outline {
+  fill: rgba(244, 63, 94, 0.06);
+  stroke: #f43f5e;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.redline-ext {
+  stroke: #a855f7;
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+
+.redline-measure.auto-guide {
+  color: #f43f5e;
 }
 
 .redline-measure.parent-guide {
@@ -283,11 +313,20 @@
   color: #a855f7;
 }
 
+.redline-pill.size-guide {
+  color: #0ea5e9;
+}
+
 .redline-measure line {
   stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-dasharray: 3 2;
+  stroke-width: 1.25;
   vector-effect: non-scaling-stroke;
+}
+
+.redline-measure line.redline-proj {
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  opacity: 0.85;
 }
 
 .redline-pill rect {
@@ -296,7 +335,7 @@
 
 .redline-pill text {
   fill: #ffffff;
-  font-size: 11px;
+  font-size: 10px;
   font-family: var(--font-mono);
   font-weight: 700;
 }
