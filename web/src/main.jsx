@@ -13,6 +13,10 @@ import { X } from 'lucide-react';
 import { apiCall, setAuthToken, subscribeCaptureEvents } from './api/client.js';
 import { TopBar } from './components/TopBar.jsx';
 import { WorkBar } from './components/WorkBar.jsx';
+import {
+  applyDisplaySettings,
+  loadDisplaySettings,
+} from './components/DisplaySettingsPopover.jsx';
 import { FloatingPanel } from './components/FloatingPanel.jsx';
 import { ScreenSidebar } from './features/screens/ScreenSidebar.jsx';
 import { CaptureCanvas, EmptyCanvas } from './features/canvas/CaptureCanvas.jsx';
@@ -51,6 +55,11 @@ function App() {
   const [panelReset, setPanelReset] = useState(0);
   const [openScreens, setOpenScreens] = useState(0);
   const [openInspector, setOpenInspector] = useState(0);
+  const [display, setDisplay] = useState(() => loadDisplaySettings());
+
+  useEffect(() => {
+    applyDisplaySettings(display);
+  }, [display]);
 
   const noticeTimer = useRef();
   const workspaceRef = useRef();
@@ -237,6 +246,8 @@ function App() {
         project={project}
         screen={screen}
         run={run}
+        display={display}
+        onChangeDisplay={setDisplay}
         onSelectProject={setProjectId}
         onOpenModal={setModal}
       />
@@ -279,6 +290,7 @@ function App() {
 
         <main className="main-panel">
           <WorkBar
+            lang={display.lang}
             mode={mode}
             onChangeMode={handleChangeMode}
             width={width}

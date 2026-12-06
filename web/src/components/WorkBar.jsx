@@ -3,6 +3,7 @@ import { Checkbox, IconButton, Select } from '@lucian-seo/lucian-ui/common';
 import { SegmentedControl } from '@lucian-seo/lucian-ui/derived';
 import { LayoutGrid, Scan } from 'lucide-react';
 import { Button } from './Primitives.jsx';
+import { createTranslator } from '../i18n.js';
 
 const VIEWPORT_OPTIONS = [
   ['1440x1000', '데스크톱 1440 × 1000'],
@@ -23,6 +24,7 @@ const ZOOM_OPTIONS = [
 ];
 
 export function WorkBar({
+  lang = 'ko',
   mode,
   onChangeMode,
   width,
@@ -45,6 +47,7 @@ export function WorkBar({
   onResetPanels,
   onFocusSelected,
 }) {
+  const t = createTranslator(lang);
   return (
     <div className="workbar" role="toolbar" aria-label="대상 화면과 작업 패널">
       <SegmentedControl
@@ -54,13 +57,13 @@ export function WorkBar({
         value={mode}
         onChange={onChangeMode}
         options={[
-          { value: 'audit', label: 'UX 검수' },
-          { value: 'redline', label: '레드라인' },
+          { value: 'audit', label: t('modeAudit') },
+          { value: 'redline', label: t('modeRedline') },
         ]}
       />
 
       <div className="workbar-field">
-        <span id="viewport-label">대상 뷰포트</span>
+        <span id="viewport-label">{t('targetViewport')}</span>
         <Select
           size="sm"
           aria-label="대상 뷰포트"
@@ -84,7 +87,7 @@ export function WorkBar({
         disabled={!screen || !!busy}
         onClick={onCaptureCurrent}
       >
-        뷰포트 적용·수집
+        {t('applyCapture')}
       </Button>
 
       <Button
@@ -92,7 +95,7 @@ export function WorkBar({
         onClick={onCaptureAll}
         title="선택한 뷰포트로 등록된 화면 전체 수집"
       >
-        전체 수집
+        {t('captureAll')}
       </Button>
 
       <div className="workbar-field">

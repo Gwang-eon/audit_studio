@@ -3,6 +3,8 @@ import { IconButton, Select, Text } from '@lucian-seo/lucian-ui/common';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
 import { Download, Layers, Link2, Plus, Scan, Trash2 } from 'lucide-react';
 import { Badge, Button } from './Primitives.jsx';
+import { DisplaySettingsPopover } from './DisplaySettingsPopover.jsx';
+import { createTranslator } from '../i18n.js';
 
 export function TopBar({
   projects,
@@ -10,9 +12,12 @@ export function TopBar({
   project,
   screen,
   run,
+  display,
+  onChangeDisplay,
   onSelectProject,
   onOpenModal,
 }) {
+  const t = createTranslator(display?.lang);
   return (
     <header className="topbar">
       <div className="brand">
@@ -37,7 +42,7 @@ export function TopBar({
           value={projectId}
           onChange={event => onSelectProject(event.target.value)}
         >
-          <option value="">프로젝트 선택</option>
+          <option value="">{t('selectProject')}</option>
           {projects.map(item => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -46,7 +51,7 @@ export function TopBar({
         </Select>
         <IconButton
           icon={Plus}
-          label="프로젝트 추가"
+          label={t('addProject')}
           variant="ghost"
           tone="neutral"
           size="sm"
@@ -55,7 +60,7 @@ export function TopBar({
         {project && (
           <IconButton
             icon={Trash2}
-            label="프로젝트 삭제"
+            label={t('deleteProject')}
             variant="ghost"
             tone="danger"
             size="sm"
@@ -73,16 +78,16 @@ export function TopBar({
         className="workspace-title"
         title={screen?.url}
       >
-        {screen?.name || '검수 작업실'}
+        {screen?.name || t('workspaceTitle')}
       </Text>
 
       <div className="top-actions">
         {run && <Badge value={run.previewOf ? '미리보기' : run.verdict} />}
         <Button iconStart={Layers} onClick={() => onOpenModal('profiles')}>
-          규칙·프로필
+          {t('profiles')}
         </Button>
         <Button iconStart={Link2} onClick={() => onOpenModal('connection')}>
-          연결 설정
+          {t('connection')}
         </Button>
         <Button
           primary
@@ -90,8 +95,11 @@ export function TopBar({
           disabled={!project}
           onClick={() => onOpenModal('export')}
         >
-          내보내기
+          {t('export')}
         </Button>
+        {display && onChangeDisplay && (
+          <DisplaySettingsPopover settings={display} onChange={onChangeDisplay} />
+        )}
       </div>
     </header>
   );
