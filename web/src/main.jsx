@@ -357,6 +357,7 @@ function App() {
             onSelectElement={selectElement}
             onHoverRule={setActiveRuleId}
             onOpenTemplates={() => setModal('tokens')}
+            onOpenRemediateModal={finding => setModal({ type: 'remediate', finding })}
             onPreviewCss={findingId =>
               perform('CSS 미리보기', async () =>
                 waitJob(await apiCall(`/api/runs/${run.id}/preview`, { findingId }))

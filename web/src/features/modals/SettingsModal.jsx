@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Checkbox, Code, FileInput, Input, Select, Text, Textarea } from '@lucian-seo/lucian-ui/common';
 import { SegmentedControl } from '@lucian-seo/lucian-ui/derived';
 import { Callout, Card, Disclosure, Field } from '@lucian-seo/lucian-ui/composed';
-import { ArrowRight, Box, Download } from 'lucide-react';
+import { ArrowRight, Box, Copy, Download } from 'lucide-react';
 import { apiCall } from '../../api/client.js';
 import { Button, Dialog } from '../../components/Primitives.jsx';
 import { TokensModal } from './TokensModal.jsx';
@@ -15,7 +15,8 @@ const MODAL_TITLES = {
   tokens: '프로젝트 레드라인 기준',
   connection: '브라우저 연결',
   screen: '화면 등록',
-  export: '개선 요청 내보내기',
+  export: '보정 내역 내보내기',
+  remediate: '마크업·컴포넌트 보정 지시',
   review: '수동 검수 근거',
   pin: '검수 의견 등록',
 };
@@ -493,12 +494,34 @@ export function SettingsModal({
       {type === 'export' && project && (
         <>
           <Text as="p" size="sm" tone="muted">
-            설치된 디자인 라이브러리·소스 import·선택한 스킬·전체 검수 의견·측정 근거를 함께 내보냅니다. LLM이 대상 프로젝트를 개선할 때 사용할 수 있습니다.
+            작성한 보정 지시·마크업 진단·레드라인 토큰 검수표·소스 import·검수 스킬을 작업자 또는 LLM 세션에 바로 전달할 수 있는 형식으로 내보냅니다.
           </Text>
+          <div>
+            <Button
+              primary
+              size="md"
+              iconStart={Copy}
+              onClick={async () => {
+                try {
+                  const res = await fetch(
+                    `${base}/handoff?format=md${run ? `&runId=${run.id}` : ''}`
+                  );
+                  if (!res.ok) throw new Error('내보내기 문서를 불러오지 못했습니다.');
+                  const markdown = await res.text();
+                  await navigator.clipboard.writeText(markdown);
+                  notify('작업자·LLM 전달용 보정 지시(Markdown)를 클립보드에 복사했습니다.');
+                } catch (error) {
+                  notify(error.message || '클립보드 복사에 실패했습니다. .md 다운로드를 이용하세요.');
+                }
+              }}
+            >
+              작업자 · LLM 세션용 보정 요청 복사 (Markdown)
+            </Button>
+          </div>
           <div className="export-options">
             {[
-              ['md', 'LLM 개선 요청', '등록된 스킬과 검수 데이터를 Markdown으로 전달합니다.'],
-              ['json', '구조화된 검수 데이터', '화면 구조·위치·측정값·수동 검증 근거를 포함합니다.'],
+              ['md', 'LLM · 작업자 보정 문서', '마크업 보정 지시, 토큰 검수표, 스킬 원문을 Markdown으로 전달합니다.'],
+              ['json', '구조화된 검수 데이터', '화면 구조·좌표·측정값·보정 메모·수동 검증 근거를 포함합니다.'],
             ].map(([format, title, note]) => (
               <a
                 className="export-card"
@@ -525,6 +548,62 @@ export function SettingsModal({
             </Button>
           )}
         </>
+      )}
+
+      {type === 'remediate' && run && modal.finding && (
+        <form
+          onSubmit={submitForm('보정 지시 저장', async fields => {
+            const updated = await apiCall(
+              `/api/runs/${run.id}/findings/${modal.finding.id}`,
+              fields,
+              'PATCH'
+            );
+            setRun(updated);
+            notify('보정 지시를 저장했습니다. 내보내기 문서에 즉시 반영됩니다.');
+            close();
+          })}
+        >
+          <Text as="h3" size="md" weight="semibold">
+            {modal.finding.title}
+          </Text>
+          <Code block>{modal.finding.selector}</Code>
+          <Field label="상태">
+            {field => (
+              <Select
+                {...field}
+                name="status"
+                defaultValue={modal.finding.status || 'open'}
+              >
+                <option value="open">수정 필요 (open)</option>
+                <option value="review">검토 중 (review)</option>
+                <option value="resolved">보정 완료 (resolved)</option>
+              </Select>
+            )}
+          </Field>
+          <Field
+            label="마크업 · 컴포넌트 보정 지시"
+            hint="작업자나 코딩 에이전트가 실제 소스를 수정할 수 있도록 교체할 컴포넌트·props·마크업 구조를 구체적으로 기록하세요."
+            required
+          >
+            {field => (
+              <Textarea
+                {...field}
+                name="remediationNote"
+                rows={7}
+                defaultValue={modal.finding.remediationNote || modal.finding.suggestion || ''}
+                placeholder="예: 원시 <button>을 @lucian-seo/lucian-ui의 <Button size='sm'>으로 교체하고 aria-label을 추가하세요."
+              />
+            )}
+          </Field>
+          <div className="form-actions">
+            <Button type="button" onClick={close}>
+              취소
+            </Button>
+            <Button primary type="submit">
+              보정 지시 저장
+            </Button>
+          </div>
+        </form>
       )}
 
       {type === 'review' && run && (

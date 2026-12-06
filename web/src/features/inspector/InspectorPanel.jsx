@@ -41,6 +41,7 @@ export function InspectorPanel({
   onSelectElement,
   onHoverRule,
   onOpenTemplates,
+  onOpenRemediateModal,
   onPreviewCss,
   onRegisterActionState,
   onOpenPinModal,
@@ -225,9 +226,23 @@ export function InspectorPanel({
                     <dd>{finding.expected}</dd>
                   </dl>
 
-                  <Disclosure summary="개선 방향" plain>
+                  {finding.remediationNote && (
+                    <div className="gap-result">
+                      <Text as="strong" size="xs" weight="semibold">
+                        보정 지시
+                      </Text>
+                      <Text as="p" size="xs">
+                        {finding.remediationNote}
+                      </Text>
+                    </div>
+                  )}
+
+                  <Disclosure summary="개선 방향 · 보정" plain>
                     <div className="finding-details">
-                      <Code block>{finding.suggestion}</Code>
+                      <Code block>{finding.remediationNote || finding.suggestion}</Code>
+                      <Button onClick={() => onOpenRemediateModal?.(finding)}>
+                        보정 지시 작성·수정
+                      </Button>
                       {finding.helpUrl && (
                         <a href={finding.helpUrl} target="_blank" rel="noreferrer">
                           검수 기준 보기 ↗

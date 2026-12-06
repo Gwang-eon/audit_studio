@@ -59,6 +59,10 @@ test('project registration, authenticated capture, review and handoff work throu
     assert.equal((await request(app,`/api/runs/${run.id}/review`,{method:'PATCH',token,data:{checkId:auto.id,status:'pass',note:'override'}})).status,400);
     const pin=await request(app,`/api/runs/${run.id}/pins`,{method:'POST',token,data:{elementId:'el-1',title:'Review spacing',note:'Compare spacing with the registered design system.',severity:'P2'}});
     assert.equal(pin.status,200);assert.equal(pin.body.findings.length,1);
+    const remediated=await request(app,`/api/runs/${run.id}/findings/${pin.body.findings[0].id}`,{method:'PATCH',token,data:{remediationNote:'Replace raw markup with Lucian Button',status:'review'}});
+    assert.equal(remediated.status,200);assert.equal(remediated.body.findings[0].remediationNote,'Replace raw markup with Lucian Button');
+    const exportedMd=await request(app,`/api/projects/${project.id}/handoff?format=md`);
+    assert.match(exportedMd.body,/Replace raw markup with Lucian Button/);
     const exported=await request(app,`/api/projects/${project.id}/handoff?format=json`);
     assert.equal(exported.body.runs[0].findings.length,1);assert.equal(exported.body.skills[0].name,'ui-ux-redline-audit');
     const invalid={...snapshot(),url:'http://another.test/'};

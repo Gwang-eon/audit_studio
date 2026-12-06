@@ -69,6 +69,27 @@ export async function handleRunsRoute(req, res, url, ctx) {
     return sendJson(res, run);
   }
 
+  if (req.method === 'PATCH' && action?.startsWith('findings/')) {
+    const findingId = action.slice('findings/'.length);
+    const finding = run.findings.find(item => item.id === findingId);
+    if (!finding) throw errorWithStatus('검수 의견을 찾을 수 없습니다.', 404);
+    const input = await readJsonBody(req);
+    if (typeof input.remediationNote === 'string') {
+      finding.remediationNote = input.remediationNote.slice(0, 2000);
+      finding.updatedAt = new Date().toISOString();
+    }
+    if (input.status && ['open', 'review', 'resolved'].includes(input.status)) {
+      finding.status = input.status;
+    }
+    run.verdict = runVerdict(run);
+    const screen = store
+      .project(run.projectId)
+      .screens.find(item => item.lastRunId === run.id);
+    if (screen) screen.status = run.verdict;
+    await store.save(run.id);
+    return sendJson(res, run);
+  }
+
   if (req.method === 'POST' && action === 'preview') {
     const input = await readJsonBody(req);
     const finding = run.findings.find(item => item.id === input.findingId);
