@@ -4,6 +4,7 @@ import { Text } from '@lucian-seo/lucian-ui/common';
 import { ArrowRight, Link2, Plus, Scan } from 'lucide-react';
 import { formatDate, formatNumber } from '../../api/client.js';
 import { Button } from '../../components/Primitives.jsx';
+import { SelectionSpacingGuides, TokenRuleGuides } from './RedlineGuides.jsx';
 
 const DEVTOOLS_BREAKPOINTS = [
   { label: 'Mobile S', width: 375, height: 812 },
@@ -188,36 +189,22 @@ export function CaptureCanvas({
                       </g>
                     ))}
 
-                {overlay &&
-                  activeRuleId &&
-                  (run.tokenResults || [])
-                    .filter(token => token.id === activeRuleId)
-                    .flatMap(token =>
-                      (token.matches || [])
-                        .filter(match => match.rect)
-                        .map((match, idx) => (
-                          <g
-                            key={`${token.id}-${idx}`}
-                            className={`token-overlay ${match.pass ? 'pass' : 'fail'}`}
-                          >
-                            <rect {...toLocalRect(match.rect)} />
-                            <rect
-                              className="token-overlay-pill"
-                              x={match.rect.x - bounds.x}
-                              y={Math.max(0, match.rect.y - bounds.y - 20)}
-                              width={120}
-                              height={20}
-                              rx={3}
-                            />
-                            <text
-                              x={match.rect.x - bounds.x + 6}
-                              y={Math.max(14, match.rect.y - bounds.y - 6)}
-                            >
-                              {match.actual} / {token.expected}
-                            </text>
-                          </g>
-                        ))
-                    )}
+                {overlay && activeRuleId && (
+                  <TokenRuleGuides
+                    token={(run.tokenResults || []).find(token => token.id === activeRuleId)}
+                    elements={run.elements}
+                    bounds={bounds}
+                  />
+                )}
+
+                {overlay && (
+                  <SelectionSpacingGuides
+                    selected={selected}
+                    compare={compare}
+                    elements={run.elements}
+                    bounds={bounds}
+                  />
+                )}
 
                 {[selected, compare].filter(Boolean).map((element, index) => (
                   <g
