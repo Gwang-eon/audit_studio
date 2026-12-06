@@ -5,6 +5,40 @@ import { ArrowRight, Link2, Plus, Scan } from 'lucide-react';
 import { formatDate, formatNumber } from '../../api/client.js';
 import { Button } from '../../components/Primitives.jsx';
 
+const DEVTOOLS_BREAKPOINTS = [
+  { label: 'Mobile S', width: 375, height: 812 },
+  { label: 'Mobile', width: 390, height: 844 },
+  { label: 'Tablet', width: 768, height: 1024 },
+  { label: 'Laptop', width: 1280, height: 900 },
+  { label: 'Desktop', width: 1440, height: 1000 },
+  { label: 'Wide', width: 1920, height: 1080 },
+];
+
+function PixelRuler({ viewportWidth, scale }) {
+  const step = scale < 0.5 ? 200 : 100;
+  const ticks = [];
+  for (let px = 0; px <= viewportWidth; px += step) {
+    ticks.push(px);
+  }
+  return (
+    <div
+      className="devtools-ruler"
+      style={{ width: viewportWidth * scale }}
+      aria-hidden="true"
+    >
+      {ticks.map(px => (
+        <span
+          key={px}
+          className="devtools-ruler-tick"
+          style={{ left: px * scale }}
+        >
+          {px}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function CaptureCanvas({
   run,
   scale,
@@ -14,6 +48,7 @@ export function CaptureCanvas({
   compare,
   onSelectElement,
   onFindingClick,
+  onSelectViewport,
 }) {
   const bounds = run.screenshotBounds || {
     x: 0,
@@ -36,113 +71,138 @@ export function CaptureCanvas({
         ? '태블릿'
         : '데스크톱';
 
-  const statusText =
-    requested.width !== run.viewport.width || requested.height !== run.viewport.height
-      ? '선택한 뷰포트로 재수집 필요'
-      : run.captureTruncated
-        ? '부분 캡처 · 미수집 영역 있음'
-        : run.previewOf
-          ? 'CSS 미리보기'
-          : '캡처';
+  const needsRecapture =
+    requested.width !== run.viewport.width || requested.height !== run.viewport.height;
+
+  const statusText = needsRecapture
+    ? '선택한 뷰포트로 재수집 필요'
+    : run.captureTruncated
+      ? '부분 캡처 · 미수집 영역 있음'
+      : run.previewOf
+        ? 'CSS 미리보기'
+        : '캡처';
 
   return (
-    <div className="target-stage">
-      <div className="target-sheet" style={{ width: run.viewport.width * scale }}>
-        <div
-          className="target-caption"
-          title={`대상 문서 ${run.document.width} × ${run.document.height}; 캡처 범위 ${bounds.width} × ${bounds.height}${
-            run.captureTruncated ? '; 문서 일부 미수집' : ''
-          }`}
-        >
-          <span>
-            {deviceLabel} · 실제 {run.viewport.width} × {run.viewport.height} ·{' '}
-            {Math.round(scale * 100)}%
-          </span>
-          <span>
-            {statusText} · {formatDate(run.capturedAt)}
-          </span>
-        </div>
-
-        <div
-          className="target-viewport"
-          style={{
-            width: run.viewport.width * scale,
-            height: run.viewport.height * scale,
-          }}
-          aria-label="대상 앱 뷰포트"
-          role="region"
-          tabIndex={0}
-        >
-          <div className="capture-frame" style={{ width: bounds.width * scale }}>
-            <img src={run.screenshot} alt={`${run.title} 실제 화면 캡처`} />
-            <svg
-              className="capture-overlay"
-              viewBox={`0 0 ${bounds.width} ${bounds.height}`}
-              preserveAspectRatio="none"
-              aria-label="요소 위치와 레드라인"
+    <div className="devtools-stage-wrap">
+      <div className="devtools-width-bar" role="group" aria-label="브라우저 너비 프리셋">
+        {DEVTOOLS_BREAKPOINTS.map(bp => {
+          const active = requested.width === bp.width && requested.height === bp.height;
+          return (
+            <button
+              key={bp.width}
+              type="button"
+              className={`devtools-bp ${active ? 'active' : ''}`}
+              aria-pressed={active}
+              title={`${bp.label} (${bp.width} × ${bp.height})`}
+              onClick={() => onSelectViewport?.(bp.width, bp.height)}
             >
-              <g className="element-hitboxes">
-                {run.elements.map(element => (
-                  <rect
-                    key={element.id}
-                    {...toLocalRect(element.rect)}
-                    fill="transparent"
-                    onClick={event => {
-                      event.stopPropagation();
-                      onSelectElement(element.id, event.shiftKey);
-                    }}
-                  >
-                    <title>
-                      {element.tag}: {element.name || element.selector}
-                    </title>
-                  </rect>
-                ))}
-              </g>
+              <span>{bp.label}</span>
+              <span className="devtools-bp-px">{bp.width}px</span>
+            </button>
+          );
+        })}
+      </div>
 
-              {overlay &&
-                run.findings
-                  .filter(finding => finding.rect)
-                  .map((finding, index) => (
-                    <g
-                      key={finding.id}
-                      className={`redline ${finding.severity.toLowerCase()}`}
+      <div className="target-stage">
+        <div className="target-sheet" style={{ width: run.viewport.width * scale }}>
+          <div
+            className="target-caption"
+            title={`대상 문서 ${run.document.width} × ${run.document.height}; 캡처 범위 ${bounds.width} × ${bounds.height}${
+              run.captureTruncated ? '; 문서 일부 미수집' : ''
+            }`}
+          >
+            <span>
+              {deviceLabel} · 실제 {run.viewport.width} × {run.viewport.height} ·{' '}
+              {Math.round(scale * 100)}%
+            </span>
+            <span>
+              {statusText} · {formatDate(run.capturedAt)}
+            </span>
+          </div>
+
+          <PixelRuler viewportWidth={run.viewport.width} scale={scale} />
+
+          <div
+            className="target-viewport"
+            style={{
+              width: run.viewport.width * scale,
+              height: run.viewport.height * scale,
+            }}
+            aria-label="대상 앱 뷰포트"
+            role="region"
+            tabIndex={0}
+          >
+            <div className="capture-frame" style={{ width: bounds.width * scale }}>
+              <img src={run.screenshot} alt={`${run.title} 실제 화면 캡처`} />
+              <svg
+                className="capture-overlay"
+                viewBox={`0 0 ${bounds.width} ${bounds.height}`}
+                preserveAspectRatio="none"
+                aria-label="요소 위치와 레드라인"
+              >
+                <g className="element-hitboxes">
+                  {run.elements.map(element => (
+                    <rect
+                      key={element.id}
+                      {...toLocalRect(element.rect)}
+                      fill="transparent"
                       onClick={event => {
                         event.stopPropagation();
-                        onFindingClick(finding);
+                        onSelectElement(element.id, event.shiftKey);
                       }}
                     >
-                      <rect {...toLocalRect(finding.rect)} />
-                      <rect
-                        className="redline-label"
-                        x={finding.rect.x - bounds.x}
-                        y={Math.max(0, finding.rect.y - bounds.y - 18)}
-                        width={52}
-                        height={18}
-                      />
-                      <text
-                        x={finding.rect.x - bounds.x + 4}
-                        y={Math.max(13, finding.rect.y - bounds.y - 4)}
-                      >
-                        {index + 1} {finding.severity}
-                      </text>
-                    </g>
+                      <title>
+                        {element.tag}: {element.name || element.selector}
+                      </title>
+                    </rect>
                   ))}
-
-              {[selected, compare].filter(Boolean).map((element, index) => (
-                <g
-                  className={`selection ${index ? 'comparison' : ''}`.trim()}
-                  key={element.id}
-                >
-                  <rect {...toLocalRect(element.rect)} />
-                  <text
-                    x={Math.max(4, element.rect.x - bounds.x + 4)}
-                    y={Math.max(13, element.rect.y - bounds.y - 4)}
-                  >
-                    {formatNumber(element.rect.width)} × {formatNumber(element.rect.height)}
-                  </text>
                 </g>
-              ))}
-            </svg>
+
+                {overlay &&
+                  run.findings
+                    .filter(finding => finding.rect)
+                    .map((finding, index) => (
+                      <g
+                        key={finding.id}
+                        className={`redline ${finding.severity.toLowerCase()}`}
+                        onClick={event => {
+                          event.stopPropagation();
+                          onFindingClick(finding);
+                        }}
+                      >
+                        <rect {...toLocalRect(finding.rect)} />
+                        <rect
+                          className="redline-label"
+                          x={finding.rect.x - bounds.x}
+                          y={Math.max(0, finding.rect.y - bounds.y - 18)}
+                          width={52}
+                          height={18}
+                        />
+                        <text
+                          x={finding.rect.x - bounds.x + 4}
+                          y={Math.max(13, finding.rect.y - bounds.y - 4)}
+                        >
+                          {index + 1} {finding.severity}
+                        </text>
+                      </g>
+                    ))}
+
+                {[selected, compare].filter(Boolean).map((element, index) => (
+                  <g
+                    className={`selection ${index ? 'comparison' : ''}`.trim()}
+                    key={element.id}
+                  >
+                    <rect {...toLocalRect(element.rect)} />
+                    <text
+                      x={Math.max(4, element.rect.x - bounds.x + 4)}
+                      y={Math.max(13, element.rect.y - bounds.y - 4)}
+                    >
+                      {formatNumber(element.rect.width)} × {formatNumber(element.rect.height)}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </div>
           </div>
         </div>
       </div>

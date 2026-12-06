@@ -1,11 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import {
   Badge as LucianBadge,
   Button as LucianButton,
-  IconButton,
-  Text,
 } from '@lucian-seo/lucian-ui/common';
-import { X } from 'lucide-react';
+import { Modal } from '@lucian-seo/lucian-ui/composed';
 import { LABELS } from '../api/client.js';
 
 export function Button({ children, primary = false, size = 'sm', ...props }) {
@@ -58,31 +56,17 @@ export function statusToTone(status) {
 }
 
 export function Dialog({ title, close, children, wide = false }) {
-  const ref = useRef();
-  useEffect(() => {
-    ref.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={ref}
-      className={`dialog ${wide ? 'wide' : ''}`.trim()}
-      onCancel={close}
+    <Modal
+      open
+      onOpenChange={open => {
+        if (!open) close();
+      }}
+      title={title}
+      size={wide ? 'lg' : 'md'}
+      data-ds-component="@lucian-seo/lucian-ui/Modal"
     >
-      <header>
-        <Text as="h2" size="lg" weight="semibold">
-          {title}
-        </Text>
-        <IconButton
-          icon={X}
-          label="닫기"
-          variant="ghost"
-          tone="neutral"
-          size="sm"
-          onClick={close}
-        />
-      </header>
       <div className="dialog-body">{children}</div>
-    </dialog>
+    </Modal>
   );
 }

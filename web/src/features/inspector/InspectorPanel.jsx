@@ -1,6 +1,6 @@
 import React from 'react';
 import { Code, Text } from '@lucian-seo/lucian-ui/common';
-import { Card, EmptyState } from '@lucian-seo/lucian-ui/composed';
+import { Card, Disclosure, EmptyState, Tabs } from '@lucian-seo/lucian-ui/composed';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
 import { Box, Plus } from 'lucide-react';
 import { Badge, Button } from '../../components/Primitives.jsx';
@@ -78,25 +78,21 @@ export function InspectorPanel({
         </div>
       </div>
 
-      <div className="inspector-tabs" role="tablist" aria-label="검수 정보">
-        {[
-          ['findings', '검수 의견'],
-          ['elements', '화면 구조'],
-          ['checks', '체크리스트'],
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => onChangeTab(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="inspector-body">
+      <Tabs
+        label="검수 정보"
+        variant="underline"
+        size="sm"
+        fitted
+        value={tab}
+        onValueChange={onChangeTab}
+        className="inspector-tabs-root"
+        tabs={[
+          { value: 'findings', label: '검수 의견' },
+          { value: 'elements', label: '화면 구조' },
+          { value: 'checks', label: '체크리스트' },
+        ]}
+      >
+        <div className="inspector-body">
         {!run ? (
           <div>
             <EmptyState
@@ -168,20 +164,21 @@ export function InspectorPanel({
                   <dd>{finding.expected}</dd>
                 </dl>
 
-                <details className="finding-details">
-                  <summary>개선 방향</summary>
-                  <Code block>{finding.suggestion}</Code>
-                  {finding.helpUrl && (
-                    <a href={finding.helpUrl} target="_blank" rel="noreferrer">
-                      검수 기준 보기 ↗
-                    </a>
-                  )}
-                  {finding.css && (
-                    <Button disabled={!!busy} onClick={() => onPreviewCss(finding.id)}>
-                      CSS 미리보기 · 선택 자동화
-                    </Button>
-                  )}
-                </details>
+                <Disclosure summary="개선 방향" plain>
+                  <div className="finding-details">
+                    <Code block>{finding.suggestion}</Code>
+                    {finding.helpUrl && (
+                      <a href={finding.helpUrl} target="_blank" rel="noreferrer">
+                        검수 기준 보기 ↗
+                      </a>
+                    )}
+                    {finding.css && (
+                      <Button disabled={!!busy} onClick={() => onPreviewCss(finding.id)}>
+                        CSS 미리보기 · 선택 자동화
+                      </Button>
+                    )}
+                  </div>
+                </Disclosure>
               </Card>
             ))}
 
@@ -285,7 +282,8 @@ export function InspectorPanel({
             )}
           </>
         )}
-      </div>
+        </div>
+      </Tabs>
     </aside>
   );
 }

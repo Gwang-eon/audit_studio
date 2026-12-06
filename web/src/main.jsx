@@ -286,6 +286,10 @@ function App() {
                   selected={selectedElement}
                   compare={compareElement}
                   onSelectElement={selectElement}
+                  onSelectViewport={(w, h) => {
+                    setWidth(w);
+                    setHeight(h);
+                  }}
                   onFindingClick={finding => {
                     const element = run.elements.find(el => el.selector === finding.selector);
                     setSelected(element?.id || '');

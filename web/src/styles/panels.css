@@ -122,19 +122,6 @@
   padding: var(--space-2) var(--space-1);
 }
 
-.project-monogram {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface-raised));
-  color: var(--accent);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  flex-shrink: 0;
-}
-
 .project-card > div {
   min-width: 0;
 }
@@ -272,28 +259,19 @@
   border: 0;
 }
 
-.inspector-tabs {
+.inspector-tabs-root {
   display: flex;
-  border-bottom: var(--border-thin) solid var(--border);
-  padding: 0 var(--space-3);
-  flex-shrink: 0;
-}
-
-.inspector-tabs button {
+  flex-direction: column;
   flex: 1;
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  padding: var(--space-2) var(--space-1);
-  cursor: pointer;
+  min-height: 0;
 }
 
-.inspector-tabs button[aria-selected='true'] {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+.inspector-tabs-root > [role='tabpanel'] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .inspector-body {

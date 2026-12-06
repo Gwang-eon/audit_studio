@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconButton, Input, Kbd, Text } from '@lucian-seo/lucian-ui/common';
+import { Avatar, IconButton, Input, Kbd, Text } from '@lucian-seo/lucian-ui/common';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
 import { Box, Code2, LayoutGrid, Plus, Ruler, Scan, Search } from 'lucide-react';
 import { LABELS } from '../../api/client.js';
@@ -32,9 +32,13 @@ export function ScreenSidebar({
       </div>
 
       <div className="project-card">
-        <span className="project-monogram" aria-hidden="true">
-          {project?.name.slice(0, 1).toUpperCase() || 'A'}
-        </span>
+        <Avatar
+          name={project?.name || 'Audit Studio'}
+          size="sm"
+          shape="rounded"
+          tint="auto"
+          decorative
+        />
         <div>
           <Text as="strong" size="sm" weight="semibold" truncate>
             {project?.name || '새 검수 프로젝트'}

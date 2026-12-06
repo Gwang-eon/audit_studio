@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Checkbox, Code, Input, Select, Text, Textarea } from '@lucian-seo/lucian-ui/common';
+import { Checkbox, Code, FileInput, Input, Select, Text, Textarea } from '@lucian-seo/lucian-ui/common';
 import { SegmentedControl } from '@lucian-seo/lucian-ui/derived';
-import { Callout, Card, Field } from '@lucian-seo/lucian-ui/composed';
+import { Callout, Card, Disclosure, Field } from '@lucian-seo/lucian-ui/composed';
 import { ArrowRight, Box, Download } from 'lucide-react';
 import { apiCall } from '../../api/client.js';
 import { Button, Dialog } from '../../components/Primitives.jsx';
@@ -35,6 +35,7 @@ export function SettingsModal({
 }) {
   const type = typeof modal === 'string' ? modal : modal.type;
   const [skillTab, setSkillTab] = useState('registered');
+  const [skillFiles, setSkillFiles] = useState([]);
   const [skillText, setSkillText] = useState('');
   const [selectedSkillIds, setSelectedSkillIds] = useState(project?.skillIds || []);
 
@@ -261,8 +262,7 @@ export function SettingsModal({
                     <span>{lib.tokens.length} CSS 변수</span>
                     <span>{pkgInfo?.imports.length || 0} import</span>
                   </div>
-                  <details>
-                    <summary>컴포넌트·토큰·사용 근거</summary>
+                  <Disclosure summary="컴포넌트·토큰·사용 근거" plain>
                     <Text as="p" size="xs" tone="muted">
                       {lib.components.join(', ') || '컴포넌트 타입 선언을 찾지 못했습니다.'}
                     </Text>
@@ -277,7 +277,7 @@ export function SettingsModal({
                           .join('\n')}
                       </Code>
                     )}
-                  </details>
+                  </Disclosure>
                 </Card>
               );
             })}
@@ -336,10 +336,9 @@ export function SettingsModal({
                         </Text>
                       </span>
                     </Checkbox>
-                    <details>
-                      <summary>스킬 원문</summary>
+                    <Disclosure summary="스킬 원문" plain>
                       <Code block>{skill.content}</Code>
-                    </details>
+                    </Disclosure>
                   </Card>
                 ))}
               </div>
@@ -373,19 +372,17 @@ export function SettingsModal({
               </Field>
               <Field label="SKILL.md 또는 Markdown 파일" optional>
                 {field => (
-                  <input
+                  <FileInput
                     {...field}
-                    type="file"
+                    label="SKILL.md 또는 Markdown 파일"
                     accept=".md,text/markdown"
-                    onChange={async event => {
-                      const file = event.target.files[0];
-                      if (file) {
-                        if (file.size > 150000) {
-                          notify('150KB 이하 파일을 선택하세요.');
-                          return;
-                        }
-                        setSkillText(await file.text());
-                      }
+                    maxSize={150000}
+                    size="sm"
+                    placeholder="Markdown 파일 선택 (최대 150KB)"
+                    value={skillFiles}
+                    onValueChange={async files => {
+                      setSkillFiles(files);
+                      if (files[0]) setSkillText(await files[0].text());
                     }}
                   />
                 )}
