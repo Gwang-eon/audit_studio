@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { rm } from 'node:fs/promises';
+import path from 'node:path';
 import { inspectProject, targetUrl, validateTokens } from '../project.mjs';
 import { inspectLibrary } from '../library.mjs';
 import { handoff, handoffMarkdown } from '../audit.mjs';
@@ -35,6 +37,22 @@ export async function handleProjectsRoute(req, res, url, ctx) {
 
   const project = store.project(projectMatch[1]);
   const action = projectMatch[2];
+
+  if (req.method === 'DELETE' && !action) {
+    if (projectJobs.has(project.id)) {
+      throw errorWithStatus('검수 작업이 끝난 뒤 프로젝트를 삭제하세요.', 409);
+    }
+    const removedRuns = store.data.runs.filter(run => run.projectId === project.id);
+    store.data.projects = store.data.projects.filter(item => item.id !== project.id);
+    store.data.runs = store.data.runs.filter(run => run.projectId !== project.id);
+    for (const run of removedRuns) {
+      store.persistedRuns?.delete(run.id);
+      await rm(path.join(store.dir, 'runs', `${run.id}.json`), { force: true }).catch(() => {});
+      await rm(path.join(store.dir, 'captures', `${run.id}.png`), { force: true }).catch(() => {});
+    }
+    await store.save();
+    return sendJson(res, { deleted: true, id: project.id, removedRuns: removedRuns.length });
+  }
 
   if (req.method === 'PATCH' && !action) {
     if (projectJobs.has(project.id)) {

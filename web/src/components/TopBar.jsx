@@ -1,7 +1,7 @@
 import React from 'react';
 import { IconButton, Select, Text } from '@lucian-seo/lucian-ui/common';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
-import { Download, Link2, Plus, Scan } from 'lucide-react';
+import { Download, Link2, Plus, Scan, Trash2 } from 'lucide-react';
 import { Badge, Button } from './Primitives.jsx';
 
 export function TopBar({
@@ -52,6 +52,16 @@ export function TopBar({
           size="sm"
           onClick={() => onOpenModal('project')}
         />
+        {project && (
+          <IconButton
+            icon={Trash2}
+            label="프로젝트 삭제"
+            variant="ghost"
+            tone="danger"
+            size="sm"
+            onClick={() => onOpenModal('delete-project')}
+          />
+        )}
       </div>
 
       <Text

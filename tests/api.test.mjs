@@ -66,5 +66,10 @@ test('project registration, authenticated capture, review and handoff work throu
     assert.equal((await request(app,'/api/bridge/projects',{origin:'chrome-extension://'+'a'.repeat(32)})).status,401);
     const bridge=await request(app,'/api/bridge/projects',{token,origin:'chrome-extension://'+'a'.repeat(32)});
     assert.equal(bridge.status,200);assert.equal(bridge.headers['access-control-allow-origin'],'chrome-extension://'+'a'.repeat(32));
+    const deleted=await request(app,`/api/projects/${project.id}`,{method:'DELETE',token});
+    assert.equal(deleted.status,200);assert.equal(deleted.body.deleted,true);assert.equal(deleted.body.removedRuns,1);
+    const afterDelete=await request(app,'/api/state');
+    assert.equal(afterDelete.body.projects.length,0);
+    assert.equal(afterDelete.body.runs.length,0);
   }finally{await app.close();await rm(dir,{recursive:true,force:true});}
 });

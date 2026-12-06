@@ -76,6 +76,15 @@ export class BrowserAdapter {
 
   async capture(project, screen, viewport, preview) {
     const page = await this.navigate(project, screen.url, viewport, screen.steps);
+    // Prevent infinite Droste mirror nesting when Audit Studio captures itself.
+    await page.evaluate(() => {
+      const shell = document.querySelector('.audit-shell');
+      if (!shell) return;
+      for (const frame of shell.querySelectorAll('.capture-frame')) {
+        frame.innerHTML =
+          '<div style="display:grid;place-items:center;min-height:360px;padding:32px;background:#10131a;color:#93a1b7;font-size:13px;text-align:center;">자기 자신(Audit Studio) 캡처 시 무한 중첩 방지를 위해 내부 미리보기 이미지를 생략했습니다.</div>';
+      }
+    });
     if (preview) {
       // Only styles generated from registered token rules are accepted by the server.
       await page.addStyleTag({ content: `${preview.selector} { ${preview.property}: ${preview.value} !important; }` });

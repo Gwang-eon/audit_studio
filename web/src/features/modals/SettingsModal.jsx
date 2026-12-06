@@ -9,6 +9,7 @@ import { TokensModal } from './TokensModal.jsx';
 
 const MODAL_TITLES = {
   project: '프로젝트 연결',
+  'delete-project': '프로젝트 삭제',
   libraries: '디자인 라이브러리 등록',
   skills: 'LLM 검수 스킬',
   tokens: '프로젝트 레드라인 기준',
@@ -95,6 +96,38 @@ export function SettingsModal({
           <Callout tone="neutral">
             대상 앱과 라이브러리는 프로젝트마다 다르게 등록합니다. 등록만으로 연결·검수 완료 상태가 되지 않습니다.
           </Callout>
+        </>
+      )}
+
+      {type === 'delete-project' && project && (
+        <>
+          <Text as="p" size="sm">
+            <strong>{project.name}</strong> ({project.baseUrl}) 프로젝트를 삭제하시겠습니까?
+          </Text>
+          <Callout tone="danger">
+            이 프로젝트에 저장된 모든 화면 목록, 검수 실행 기록, 캡처 PNG가 로컬 저장소에서 영구 삭제됩니다. 대상 앱의 실제 소스 파일은 건드리지 않습니다.
+          </Callout>
+          <div className="form-actions">
+            <Button type="button" onClick={close}>
+              취소
+            </Button>
+            <Button
+              variant="solid"
+              tone="danger"
+              onClick={() =>
+                perform('프로젝트 삭제', async () => {
+                  await apiCall(base, {}, 'DELETE');
+                  setProjectId('');
+                  setScreenId('');
+                  setRun(null);
+                  notify(`"${project.name}" 프로젝트를 삭제했습니다.`);
+                  close();
+                })
+              }
+            >
+              프로젝트 삭제
+            </Button>
+          </div>
         </>
       )}
 
