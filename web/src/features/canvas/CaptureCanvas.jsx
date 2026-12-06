@@ -4,6 +4,7 @@ import { Text } from '@lucian-seo/lucian-ui/common';
 import { ArrowRight, Link2, Plus, Scan } from 'lucide-react';
 import { formatDate, formatNumber } from '../../api/client.js';
 import { Button } from '../../components/Primitives.jsx';
+import { createTranslator } from '../../i18n.js';
 import {
   AutoLayoutRedlines,
   InteractiveRedlineGuides,
@@ -248,18 +249,15 @@ export function CaptureCanvas({
   );
 }
 
-export function EmptyCanvas({ project, onOpenModal }) {
+export function EmptyCanvas({ lang = 'ko', project, onOpenModal }) {
+  const t = createTranslator(lang);
   return (
     <div className="empty-canvas-wrap">
       <EmptyState
         icon={Scan}
         size="lg"
-        title={project ? '검수할 화면을 수집하세요' : '기준과 화면을 한곳에'}
-        description={
-          project
-            ? '앱을 직접 조작한 뒤 브라우저 확장으로 수집하거나, 선택 기능인 자동 검수를 실행하세요.'
-            : '로컬 서버·디자인 라이브러리·LLM 스킬을 연결해 메뉴부터 컴포넌트까지 검수합니다.'
-        }
+        title={project ? t('emptyTitleHasProject') : t('emptyTitleNoProject')}
+        description={project ? t('emptyDescHasProject') : t('emptyDescNoProject')}
         actions={
           <Button
             primary
@@ -268,19 +266,19 @@ export function EmptyCanvas({ project, onOpenModal }) {
             iconEnd={ArrowRight}
             onClick={() => onOpenModal(project ? 'connection' : 'project')}
           >
-            {project ? '화면 수집 방법' : '프로젝트 연결'}
+            {project ? t('emptyCtaCaptureHow') : t('emptyCtaConnect')}
           </Button>
         }
       />
       <div className="empty-features">
         <Text size="xs" tone="muted">
-          01 <strong>프로젝트 연결</strong>
+          01 <strong>{t('step1Connect')}</strong>
         </Text>
         <Text size="xs" tone="muted">
-          02 <strong>화면 분해·측정</strong>
+          02 <strong>{t('step2Measure')}</strong>
         </Text>
         <Text size="xs" tone="muted">
-          03 <strong>개선·재검수</strong>
+          03 <strong>{t('step3Improve')}</strong>
         </Text>
       </div>
     </div>

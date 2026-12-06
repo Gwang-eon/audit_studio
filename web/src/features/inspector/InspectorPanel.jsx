@@ -5,6 +5,7 @@ import { StatusDot } from '@lucian-seo/lucian-ui/derived';
 import { Box, Plus, Ruler } from 'lucide-react';
 import { Badge, Button } from '../../components/Primitives.jsx';
 import { ElementDetails } from './ElementDetails.jsx';
+import { createTranslator } from '../../i18n.js';
 
 const COMPARISON_LABELS = {
   new: '신규',
@@ -24,6 +25,7 @@ function getElementDepth(element, elements) {
 }
 
 export function InspectorPanel({
+  lang = 'ko',
   mode = 'audit',
   run,
   screen,
@@ -49,6 +51,7 @@ export function InspectorPanel({
   onOpenPinModal,
   onOpenReviewModal,
 }) {
+  const t = createTranslator(lang);
   const tokenResults = run?.tokenResults || [];
   const tokenPass = tokenResults.filter(t => t.status === 'pass').length;
   const tokenFail = tokenResults.filter(t => t.status === 'fail').length;
@@ -57,12 +60,12 @@ export function InspectorPanel({
   const modeTabs =
     mode === 'redline'
       ? [
-          { value: 'redlines', label: '토큰 스펙' },
-          { value: 'elements', label: '요소 구조' },
+          { value: 'redlines', label: t('tabRedlines') },
+          { value: 'elements', label: t('tabElements') },
         ]
       : [
-          { value: 'findings', label: '검수 의견' },
-          { value: 'checks', label: '체크리스트' },
+          { value: 'findings', label: t('tabFindings') },
+          { value: 'checks', label: t('tabChecks') },
         ];
 
   const activeTab = modeTabs.some(item => item.value === tab) ? tab : modeTabs[0].value;
@@ -99,7 +102,7 @@ export function InspectorPanel({
               {run ? run.checks.filter(item => item.status === 'not-tested').length : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              미검증
+              {t('untested')}
             </Text>
           </div>
         </SimpleGrid>
@@ -110,7 +113,7 @@ export function InspectorPanel({
               {run ? tokenPass : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              통과
+              {t('passed')}
             </Text>
           </div>
           <div className="stat-cell">
@@ -118,7 +121,7 @@ export function InspectorPanel({
               {run ? tokenFail : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              오차
+              {t('mismatch')}
             </Text>
           </div>
           <div className="stat-cell">
@@ -126,7 +129,7 @@ export function InspectorPanel({
               {run ? tokenUntested : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              미검증
+              {t('untested')}
             </Text>
           </div>
           <div className="stat-cell">
@@ -134,14 +137,14 @@ export function InspectorPanel({
               {run ? run.elements.length : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              요소
+              {t('elementsCount')}
             </Text>
           </div>
         </SimpleGrid>
       )}
 
       <Tabs
-        label={mode === 'redline' ? '레드라인 정보' : '검수 정보'}
+        label={mode === 'redline' ? t('panelRedlineTitle') : t('panelAuditTitle')}
         variant="underline"
         size="sm"
         fitted
@@ -156,18 +159,16 @@ export function InspectorPanel({
               <EmptyState
                 icon={mode === 'redline' ? Ruler : Box}
                 size="sm"
-                title="측정 전입니다"
+                title={t('beforeMeasure')}
                 description={
-                  mode === 'redline'
-                    ? '화면을 수집하면 요소 간격·패딩 도면과 디자인 토큰 스펙을 확인할 수 있습니다.'
-                    : '화면을 수집하면 접근성·UX 검수 의견과 체크리스트를 확인할 수 있습니다.'
+                  mode === 'redline' ? t('beforeMeasureRedline') : t('beforeMeasureAudit')
                 }
               />
               {mode === 'audit' && (
                 <div className="evidence-legend">
-                  <StatusDot label="확인된 실패" tone="danger" size="sm" />
-                  <StatusDot label="검토 후보" tone="warning" size="sm" />
-                  <StatusDot label="미검증" tone="neutral" size="sm" />
+                  <StatusDot label={t('legendFail')} tone="danger" size="sm" />
+                  <StatusDot label={t('legendReview')} tone="warning" size="sm" />
+                  <StatusDot label={t('legendUntested')} tone="neutral" size="sm" />
                 </div>
               )}
             </div>

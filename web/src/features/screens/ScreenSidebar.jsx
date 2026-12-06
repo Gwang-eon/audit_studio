@@ -4,8 +4,10 @@ import { StatusDot } from '@lucian-seo/lucian-ui/derived';
 import { Box, Code2, LayoutGrid, Plus, Ruler, Scan, Search } from 'lucide-react';
 import { LABELS } from '../../api/client.js';
 import { Button, statusToTone } from '../../components/Primitives.jsx';
+import { createTranslator } from '../../i18n.js';
 
 export function ScreenSidebar({
+  lang = 'ko',
   project,
   screenId,
   screen,
@@ -18,6 +20,7 @@ export function ScreenSidebar({
   onOpenModal,
   onDiscover,
 }) {
+  const t = createTranslator(lang);
   const filteredScreens =
     project?.screens.filter(item =>
       `${item.name} ${item.url} ${item.stateLabel}`
@@ -44,39 +47,39 @@ export function ScreenSidebar({
         />
         <div>
           <Text as="strong" size="sm" weight="semibold" truncate>
-            {project?.name || '새 검수 프로젝트'}
+            {project?.name || t('newProjectPlaceholder')}
           </Text>
           <Text as="div" size="xs" tone="muted" truncate>
-            {project ? new URL(project.baseUrl).host : 'localhost를 연결하세요'}
+            {project ? new URL(project.baseUrl).host : t('connectLocalhost')}
           </Text>
         </div>
       </div>
 
-      <nav className="registry-nav" aria-label="프로젝트 설정">
+      <nav className="registry-nav" aria-label={t('workspaceTitle')}>
         <button type="button" onClick={() => onOpenModal('libraries')} disabled={!project}>
           <Box size={15} aria-hidden="true" />
-          <span>디자인 라이브러리</span>
+          <span>{t('designLibraries')}</span>
           <span className="registry-nav-count">{project?.libraries.length || '—'}</span>
         </button>
         <button type="button" onClick={() => onOpenModal('skills')} disabled={!project}>
           <Code2 size={15} aria-hidden="true" />
-          <span>LLM 검수 스킬</span>
+          <span>{t('llmSkills')}</span>
           <span className="registry-nav-count">{project?.skillIds.length || '—'}</span>
         </button>
         <button type="button" onClick={() => onOpenModal('tokens')} disabled={!project}>
           <Ruler size={15} aria-hidden="true" />
-          <span>레드라인 기준</span>
+          <span>{t('redlineSpecs')}</span>
           <span className="registry-nav-count">{project?.tokens.length || '—'}</span>
         </button>
       </nav>
 
       <div className="screen-heading">
         <Text as="h2" size="xs" weight="semibold" tone="muted">
-          메뉴 & 화면
+          {t('menusAndScreens')}
         </Text>
         <IconButton
           icon={Plus}
-          label="화면 추가"
+          label={t('addScreen')}
           variant="ghost"
           tone="neutral"
           size="sm"
@@ -88,8 +91,8 @@ export function ScreenSidebar({
       <Input
         size="sm"
         iconStart={Search}
-        placeholder="화면 검색"
-        aria-label="화면 검색"
+        placeholder={t('searchScreens')}
+        aria-label={t('searchScreens')}
         value={search}
         onChange={event => onSearchChange(event.target.value)}
       />
@@ -124,7 +127,7 @@ export function ScreenSidebar({
         })}
         {!project && (
           <Text as="p" size="xs" tone="muted">
-            프로젝트를 등록하면 화면별 검수 현황이 여기에 표시됩니다.
+            {t('sidebarEmptyHint')}
           </Text>
         )}
       </div>
@@ -132,15 +135,15 @@ export function ScreenSidebar({
       {screen && patterns.length > 0 && (
         <div className="pattern-assign">
           <Text size="xs" weight="medium" tone="muted">
-            화면 패턴
+            {t('screenPattern')}
           </Text>
           <Select
             size="sm"
-            aria-label="현재 화면 패턴"
+            aria-label={t('screenPattern')}
             value={screen.patternId || ''}
             onChange={event => onUpdateScreenPattern(screen.id, event.target.value)}
           >
-            <option value="">미지정 / Custom</option>
+            <option value="">{t('patternUnassigned')}</option>
             {patterns.map(pat => (
               <option key={pat.id} value={pat.id}>
                 {pat.label}
@@ -157,10 +160,10 @@ export function ScreenSidebar({
           disabled={!project || !!busy}
           onClick={onDiscover}
         >
-          자동 탐색 (선택)
+          {t('autoDiscover')}
         </Button>
         <Text as="p" size="xs" tone="muted" className="sidebar-bottom-note">
-          확장 수집 시 현재 화면의 메뉴 링크도 자동으로 등록됩니다.
+          {t('sidebarFooterHint')}
         </Text>
       </div>
     </aside>

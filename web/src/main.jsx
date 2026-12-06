@@ -23,6 +23,7 @@ import { CaptureCanvas, EmptyCanvas } from './features/canvas/CaptureCanvas.jsx'
 import { InspectorPanel } from './features/inspector/InspectorPanel.jsx';
 import { SettingsModal } from './features/modals/SettingsModal.jsx';
 import { ProfileManagerModal } from './features/modals/ProfileManagerModal.jsx';
+import { createTranslator } from './i18n.js';
 
 function App() {
   const [data, setData] = useState({
@@ -60,6 +61,8 @@ function App() {
   useEffect(() => {
     applyDisplaySettings(display);
   }, [display]);
+
+  const t = createTranslator(display.lang);
 
   const noticeTimer = useRef();
   const workspaceRef = useRef();
@@ -255,7 +258,7 @@ function App() {
       <div className="workspace">
         <FloatingPanel
           id="screens"
-          title="화면"
+          title={t('panelScreensTitle')}
           workspaceRef={workspaceRef}
           projectId={projectId}
           hidden={panelsHidden}
@@ -263,6 +266,7 @@ function App() {
           openKey={openScreens}
         >
           <ScreenSidebar
+            lang={display.lang}
             project={project}
             screenId={screenId}
             screen={screen}
@@ -360,7 +364,7 @@ function App() {
                   }}
                 />
               ) : (
-                <EmptyCanvas project={project} onOpenModal={setModal} />
+                <EmptyCanvas lang={display.lang} project={project} onOpenModal={setModal} />
               )}
             </div>
           </div>
@@ -368,7 +372,7 @@ function App() {
 
         <FloatingPanel
           id="inspector"
-          title={mode === 'redline' ? '레드라인' : '검수'}
+          title={mode === 'redline' ? t('panelRedlineTitle') : t('panelAuditTitle')}
           workspaceRef={workspaceRef}
           projectId={projectId}
           hidden={panelsHidden}
@@ -376,6 +380,7 @@ function App() {
           openKey={openInspector}
         >
           <InspectorPanel
+            lang={display.lang}
             mode={mode}
             run={run}
             screen={screen}
@@ -448,6 +453,7 @@ function App() {
 
       {modal === 'profiles' ? (
         <ProfileManagerModal
+          lang={display.lang}
           data={data}
           close={() => setModal(null)}
           perform={perform}

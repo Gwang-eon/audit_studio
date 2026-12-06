@@ -12,8 +12,10 @@ import { Card, EmptyState, Field, Tabs } from '@lucian-seo/lucian-ui/composed';
 import { FolderOpen, Layers, Plus, Trash2 } from 'lucide-react';
 import { apiCall, isTauriRuntime, pickDirectory } from '../../api/client.js';
 import { Button, Dialog } from '../../components/Primitives.jsx';
+import { createTranslator } from '../../i18n.js';
 
-export function ProfileManagerModal({ data, close, perform, notify }) {
+export function ProfileManagerModal({ lang = 'ko', data, close, perform, notify }) {
+  const t = createTranslator(lang);
   const profiles = data.profiles || [];
   const projects = data.projects || [];
   const [activeTab, setActiveTab] = useState('profiles');
@@ -73,16 +75,16 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
   };
 
   return (
-    <Dialog title="규칙 프로필 · 프로젝트 관리" close={close} wide>
+    <Dialog title={t('profileModalTitle')} close={close} wide>
       <Tabs
-        label="규칙 관리 영역"
+        label={t('profileModalTitle')}
         variant="underline"
         size="sm"
         value={activeTab}
         onValueChange={setActiveTab}
         tabs={[
-          { value: 'profiles', label: `공유 프로필 (${profiles.length})` },
-          { value: 'projects', label: `프로젝트 연결 (${projects.length})` },
+          { value: 'profiles', label: `${t('profileTabShared')} (${profiles.length})` },
+          { value: 'projects', label: `${t('profileTabProjects')} (${projects.length})` },
         ]}
       >
         {activeTab === 'profiles' ? (
@@ -92,26 +94,26 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
                 <Stack gap={3}>
                   <Stack gap={1}>
                     <Text as="h3" size="sm" weight="semibold">
-                      새 공유 기준 프로필 만들기
+                      {t('profileCreateHeading')}
                     </Text>
                     <Text size="xs" tone="muted">
-                      같은 디자인 라이브러리와 패턴·규칙을 공유하는 여러 프로젝트에 한 번에 적용할 기준셋입니다.
+                      {t('profileCreateDesc')}
                     </Text>
                   </Stack>
 
                   <SimpleGrid columns={2} gap={3}>
-                    <Field label="프로필 이름" required size="sm">
+                    <Field label={t('profileNameLabel')} required size="sm">
                       {field => (
                         <Input
                           {...field}
                           size="sm"
-                          placeholder="예: Lucian UI 관리자 표준"
+                          placeholder={t('profileNamePlaceholder')}
                           value={name}
                           onChange={event => setName(event.target.value)}
                         />
                       )}
                     </Field>
-                    <Field label="공유 라이브러리 (쉼표 구분)" optional size="sm">
+                    <Field label={t('profileLibsLabel')} optional size="sm">
                       {field => (
                         <Input
                           {...field}
@@ -124,19 +126,19 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
                     </Field>
                   </SimpleGrid>
 
-                  <Field label="설명" optional size="sm">
+                  <Field label={t('profileDescLabel')} optional size="sm">
                     {field => (
                       <Input
                         {...field}
                         size="sm"
-                        placeholder="사내 어드민 공통 토큰·패턴·접근성 기준"
+                        placeholder={t('profileDescPlaceholder')}
                         value={description}
                         onChange={event => setDescription(event.target.value)}
                       />
                     )}
                   </Field>
 
-                  <Field label="공통 LLM 스킬 경로" optional size="sm">
+                  <Field label={t('profileSkillLabel')} optional size="sm">
                     {field => (
                       <Group gap={2}>
                         <Input
@@ -152,7 +154,7 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
                             iconStart={FolderOpen}
                             onClick={handlePickSkillDir}
                           >
-                            폴더 선택
+                            {t('profilePickFolder')}
                           </Button>
                         )}
                       </Group>
@@ -161,7 +163,7 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
 
                   <Group justify="end">
                     <Button primary type="submit" iconStart={Plus}>
-                      프로필 생성
+                      {t('profileCreateBtn')}
                     </Button>
                   </Group>
                 </Stack>
@@ -172,8 +174,8 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
               <EmptyState
                 icon={Layers}
                 size="sm"
-                title="등록된 공유 프로필이 없습니다"
-                description="동일한 디자인 시스템을 사용하는 프로젝트가 여러 개라면 공유 프로필을 만들어 규칙을 일괄 관리하세요."
+                title={t('profileEmptyTitle')}
+                description={t('profileEmptyDesc')}
               />
             ) : (
               <Stack gap={2}>
@@ -190,7 +192,7 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
                               {profile.name}
                             </Text>
                             <LucianBadge size="sm" tone="accent">
-                              연결 프로젝트 {linkedCount}
+                              {t('profileLinkedCount')} {linkedCount}
                             </LucianBadge>
                           </Group>
                           {profile.description && (
@@ -210,7 +212,7 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
                           iconStart={Trash2}
                           onClick={() => handleDeleteProfile(profile)}
                         >
-                          삭제
+                          {t('profileDeleteBtn')}
                         </Button>
                       </Group>
                     </Card>
@@ -225,8 +227,8 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
               <EmptyState
                 icon={Layers}
                 size="sm"
-                title="등록된 프로젝트가 없습니다"
-                description="상단 프로젝트 추가 버튼으로 검수 대상 프로젝트를 먼저 등록하세요."
+                title={t('profileNoProjectsTitle')}
+                description={t('profileNoProjectsDesc')}
               />
             ) : (
               projects.map(proj => {
@@ -243,7 +245,7 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
                             size="sm"
                             tone={mode === 'inherit' ? 'accent' : 'neutral'}
                           >
-                            {mode === 'inherit' ? '공유형' : '독립형'}
+                            {mode === 'inherit' ? t('modeInherit') : t('modeStandalone')}
                           </LucianBadge>
                         </Group>
                         <Text size="xs" tone="muted">
@@ -253,27 +255,27 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
                       <Group gap={2} align="center">
                         <Select
                           size="sm"
-                          aria-label={`${proj.name} 규칙 모드`}
+                          aria-label={`${proj.name} ${t('profiles')}`}
                           value={mode}
                           onChange={event =>
                             handleProjectModeChange(proj, event.target.value, proj.profileId)
                           }
                         >
-                          <option value="standalone">독립형 (자체 규칙)</option>
+                          <option value="standalone">{t('modeStandaloneOption')}</option>
                           <option value="inherit" disabled={profiles.length === 0}>
-                            공유형 (프로필 구독)
+                            {t('modeInheritOption')}
                           </option>
                         </Select>
                         {mode === 'inherit' && profiles.length > 0 && (
                           <Select
                             size="sm"
-                            aria-label={`${proj.name} 공유 프로필`}
+                            aria-label={`${proj.name} ${t('profileTabShared')}`}
                             value={proj.profileId || ''}
                             onChange={event =>
                               handleProjectModeChange(proj, 'inherit', event.target.value)
                             }
                           >
-                            <option value="">프로필 선택</option>
+                            <option value="">{t('selectProfile')}</option>
                             {profiles.map(p => (
                               <option key={p.id} value={p.id}>
                                 {p.name}

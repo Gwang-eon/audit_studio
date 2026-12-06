@@ -6,16 +6,16 @@ import { Button } from './Primitives.jsx';
 import { createTranslator } from '../i18n.js';
 
 const VIEWPORT_OPTIONS = [
-  ['1440x1000', '데스크톱 1440 × 1000'],
-  ['1280x900', '데스크톱 1280 × 900'],
-  ['1920x1080', '데스크톱 1920 × 1080'],
-  ['768x1024', '태블릿 768 × 1024'],
-  ['390x844', '모바일 390 × 844'],
-  ['375x812', '모바일 375 × 812'],
+  ['1440x1000', 'vpDesktop', '1440 × 1000'],
+  ['1280x900', 'vpDesktop', '1280 × 900'],
+  ['1920x1080', 'vpDesktop', '1920 × 1080'],
+  ['768x1024', 'vpTablet', '768 × 1024'],
+  ['390x844', 'vpMobile', '390 × 844'],
+  ['375x812', 'vpMobile', '375 × 812'],
 ];
 
 const ZOOM_OPTIONS = [
-  ['fit', '맞춤'],
+  ['fit', null],
   ['0.5', '50%'],
   ['0.75', '75%'],
   ['1', '100%'],
@@ -73,9 +73,9 @@ export function WorkBar({
             onChangeViewport(w, h);
           }}
         >
-          {VIEWPORT_OPTIONS.map(([value, label]) => (
+          {VIEWPORT_OPTIONS.map(([value, deviceKey, dims]) => (
             <option key={value} value={value}>
-              {label}
+              {t(deviceKey)} {dims}
             </option>
           ))}
         </Select>
@@ -93,22 +93,22 @@ export function WorkBar({
       <Button
         disabled={!project || !!busy}
         onClick={onCaptureAll}
-        title="선택한 뷰포트로 등록된 화면 전체 수집"
+        title={t('captureAllTip')}
       >
         {t('captureAll')}
       </Button>
 
       <div className="workbar-field">
-        <span id="zoom-label">확대</span>
+        <span id="zoom-label">{t('zoom')}</span>
         <Select
           size="sm"
-          aria-label="캔버스 확대"
+          aria-label={t('zoom')}
           value={viewZoom}
           onChange={event => onChangeZoom(event.target.value)}
         >
           {ZOOM_OPTIONS.map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {label || t('zoomFit')}
             </option>
           ))}
         </Select>
@@ -119,15 +119,15 @@ export function WorkBar({
         checked={overlay}
         onChange={event => onToggleOverlay(event.target.checked)}
       >
-        {mode === 'redline' ? '치수선' : '이슈 표시'}
+        {mode === 'redline' ? t('guides') : t('showIssues')}
       </Checkbox>
 
-      <div className="panel-toolbar" role="group" aria-label="작업 패널">
+      <div className="panel-toolbar" role="group" aria-label={t('screenPanel')}>
         <Button id="open-screens" variant="soft" onClick={onOpenScreens}>
-          화면 패널
+          {t('screenPanel')}
         </Button>
         <Button id="open-inspector" variant="soft" onClick={onOpenInspector}>
-          검수 패널
+          {t('inspectorPanel')}
         </Button>
         <Button
           variant={panelsHidden ? 'solid' : 'soft'}
@@ -135,11 +135,11 @@ export function WorkBar({
           aria-pressed={panelsHidden}
           onClick={onTogglePanelsHidden}
         >
-          {panelsHidden ? '패널 복원' : '모든 패널 숨기기'}
+          {panelsHidden ? t('showPanels') : t('hidePanels')}
         </Button>
         <IconButton
           icon={LayoutGrid}
-          label="패널 위치 복구"
+          label={t('resetPanels')}
           variant="soft"
           tone="neutral"
           size="sm"
@@ -147,7 +147,7 @@ export function WorkBar({
         />
         <IconButton
           icon={Scan}
-          label="선택 대상 보기"
+          label={t('focusSelected')}
           variant="soft"
           tone="neutral"
           size="sm"
