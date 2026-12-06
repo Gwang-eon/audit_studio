@@ -4,13 +4,14 @@ import {
   Group,
   Input,
   Select,
+  SimpleGrid,
   Stack,
   Text,
 } from '@lucian-seo/lucian-ui/common';
-import { Card, EmptyState, Field, Modal, Tabs } from '@lucian-seo/lucian-ui/composed';
+import { Card, EmptyState, Field, Tabs } from '@lucian-seo/lucian-ui/composed';
 import { FolderOpen, Layers, Plus, Trash2 } from 'lucide-react';
 import { apiCall, isTauriRuntime, pickDirectory } from '../../api/client.js';
-import { Button } from '../../components/Primitives.jsx';
+import { Button, Dialog } from '../../components/Primitives.jsx';
 
 export function ProfileManagerModal({ data, close, perform, notify }) {
   const profiles = data.profiles || [];
@@ -72,14 +73,7 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
   };
 
   return (
-    <Modal
-      open
-      onOpenChange={open => {
-        if (!open) close();
-      }}
-      title="규칙 프로필 · 프로젝트 관리"
-      size="lg"
-    >
+    <Dialog title="규칙 프로필 · 프로젝트 관리" close={close} wide>
       <Tabs
         label="규칙 관리 영역"
         variant="underline"
@@ -96,62 +90,75 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
             <form onSubmit={handleCreateProfile}>
               <Card>
                 <Stack gap={3}>
-                  <Text as="h3" size="sm" weight="semibold">
-                    새 공유 기준 프로필 만들기
-                  </Text>
-                  <Text size="xs" tone="muted">
-                    같은 디자인 라이브러리와 패턴·규칙을 공유하는 여러 프로젝트에 한 번에 적용할 기준셋입니다.
-                  </Text>
-                  <Group gap={2} wrap="wrap">
-                    <Field label="프로필 이름" htmlFor="profile-name">
-                      <Input
-                        id="profile-name"
-                        size="sm"
-                        placeholder="예: Lucian UI 관리자 표준"
-                        value={name}
-                        onChange={event => setName(event.target.value)}
-                        required
-                      />
-                    </Field>
-                    <Field label="공유 라이브러리 (쉼표 구분)" htmlFor="profile-libs">
-                      <Input
-                        id="profile-libs"
-                        size="sm"
-                        placeholder="@lucian-seo/lucian-ui"
-                        value={libraries}
-                        onChange={event => setLibraries(event.target.value)}
-                      />
-                    </Field>
-                  </Group>
-                  <Field label="설명" htmlFor="profile-desc">
-                    <Input
-                      id="profile-desc"
-                      size="sm"
-                      placeholder="사내 어드민 공통 토큰·패턴·접근성 기준"
-                      value={description}
-                      onChange={event => setDescription(event.target.value)}
-                    />
-                  </Field>
-                  <Field label="공통 LLM 스킬 경로 (선택)" htmlFor="profile-skill">
-                    <Group gap={2}>
-                      <Input
-                        id="profile-skill"
-                        size="sm"
-                        placeholder="skills/ui-ux-redline-audit"
-                        value={skillPath}
-                        onChange={event => setSkillPath(event.target.value)}
-                      />
-                      {isTauriRuntime() && (
-                        <Button
-                          type="button"
-                          iconStart={FolderOpen}
-                          onClick={handlePickSkillDir}
-                        >
-                          폴더 선택
-                        </Button>
+                  <Stack gap={1}>
+                    <Text as="h3" size="sm" weight="semibold">
+                      새 공유 기준 프로필 만들기
+                    </Text>
+                    <Text size="xs" tone="muted">
+                      같은 디자인 라이브러리와 패턴·규칙을 공유하는 여러 프로젝트에 한 번에 적용할 기준셋입니다.
+                    </Text>
+                  </Stack>
+
+                  <SimpleGrid columns={2} gap={3}>
+                    <Field label="프로필 이름" required size="sm">
+                      {field => (
+                        <Input
+                          {...field}
+                          size="sm"
+                          placeholder="예: Lucian UI 관리자 표준"
+                          value={name}
+                          onChange={event => setName(event.target.value)}
+                        />
                       )}
-                    </Group>
+                    </Field>
+                    <Field label="공유 라이브러리 (쉼표 구분)" optional size="sm">
+                      {field => (
+                        <Input
+                          {...field}
+                          size="sm"
+                          placeholder="@lucian-seo/lucian-ui"
+                          value={libraries}
+                          onChange={event => setLibraries(event.target.value)}
+                        />
+                      )}
+                    </Field>
+                  </SimpleGrid>
+
+                  <Field label="설명" optional size="sm">
+                    {field => (
+                      <Input
+                        {...field}
+                        size="sm"
+                        placeholder="사내 어드민 공통 토큰·패턴·접근성 기준"
+                        value={description}
+                        onChange={event => setDescription(event.target.value)}
+                      />
+                    )}
                   </Field>
+
+                  <Field label="공통 LLM 스킬 경로" optional size="sm">
+                    {field => (
+                      <Group gap={2}>
+                        <Input
+                          {...field}
+                          size="sm"
+                          placeholder="skills/ui-ux-redline-audit"
+                          value={skillPath}
+                          onChange={event => setSkillPath(event.target.value)}
+                        />
+                        {isTauriRuntime() && (
+                          <Button
+                            type="button"
+                            iconStart={FolderOpen}
+                            onClick={handlePickSkillDir}
+                          >
+                            폴더 선택
+                          </Button>
+                        )}
+                      </Group>
+                    )}
+                  </Field>
+
                   <Group justify="end">
                     <Button primary type="submit" iconStart={Plus}>
                       프로필 생성
@@ -283,6 +290,6 @@ export function ProfileManagerModal({ data, close, perform, notify }) {
           </Stack>
         )}
       </Tabs>
-    </Modal>
+    </Dialog>
   );
 }
