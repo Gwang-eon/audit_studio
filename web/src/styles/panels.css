@@ -267,17 +267,23 @@
   border: 0;
 }
 
-.inspector-tabs-root {
-  display: flex;
-  flex-direction: column;
+.tabs.tabs.inspector-tabs-root {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  --tabs-panel-gap: 0;
+  gap: 0;
   flex: 1;
   min-height: 0;
 }
 
-.inspector-tabs-root > [role='tabpanel'] {
+.tabs.tabs.inspector-tabs-root > .tabs__list {
+  flex: none;
+  align-self: start;
+}
+
+.tabs.tabs.inspector-tabs-root > [role='tabpanel'] {
   display: flex;
   flex-direction: column;
-  flex: 1;
   min-height: 0;
   overflow: hidden;
 }
