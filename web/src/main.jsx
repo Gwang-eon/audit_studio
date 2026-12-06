@@ -1,9 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@lucian-seo/lucian-ui/pretendard.css';
-import '@lucian-seo/lucian-ui/tokens.css';
-import '@lucian-seo/lucian-ui/reset.css';
 import '@lucian-seo/lucian-ui/styles.css';
+import '@lucian-seo/lucian-ui/reset.css';
 import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/canvas.css';
