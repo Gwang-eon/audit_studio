@@ -1,0 +1,38 @@
+[package]
+name = "audit-studio"
+version = "0.2.0"
+description = "Local-first UI/UX audit, redline spec, and rule profile desktop studio"
+authors = ["Audit Studio"]
+edition = "2021"
+
+[lib]
+name = "audit_studio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.7", features = ["json"] }
+tower-http = { version = "0.5", features = ["cors"] }
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.22"
+png = "0.17"
+sha2 = "0.10"
+url = "2"
+thiserror = "2"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+tokio-tungstenite = "0.24"
+futures-util = "0.3"
+
+[profile.dev]
+incremental = false
+
+[profile.test]
+incremental = false

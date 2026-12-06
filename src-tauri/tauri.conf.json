@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Audit Studio",
+  "version": "0.2.0",
+  "identifier": "app.auditstudio.desktop",
+  "build": {
+    "beforeDevCommand": "npx vite --port 5173",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Audit Studio · UI/UX & Redline",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost audit-capture:; img-src 'self' data: blob: audit-capture: http://audit-capture.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:;"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "icon": [
+      "icons/icon.png"
+    ]
+  }
+}

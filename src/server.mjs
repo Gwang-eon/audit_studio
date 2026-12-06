@@ -23,6 +23,7 @@ import {
   sendJson,
 } from './routes/http-utils.mjs';
 import { handleBridgeRoute } from './routes/bridge.mjs';
+import { handleProfilesRoute } from './routes/profiles.mjs';
 import { handleProjectsRoute } from './routes/projects.mjs';
 import { handleRunsRoute } from './routes/runs.mjs';
 
@@ -301,6 +302,7 @@ export async function createApp({
       if (req.method === 'GET' && url.pathname === '/api/state') {
         return sendJson(res, {
           token: store.data.token,
+          profiles: store.data.profiles || [],
           projects: store.data.projects,
           skills: store.data.skills,
           runs: store.data.runs.map(({ elements, findings, checks, actions, ...run }) => ({
@@ -332,6 +334,7 @@ export async function createApp({
       }
 
       if ((await handleBridgeRoute(req, res, url, routeContext)) !== false) return;
+      if ((await handleProfilesRoute(req, res, url, routeContext)) !== false) return;
       if ((await handleProjectsRoute(req, res, url, routeContext)) !== false) return;
       if ((await handleRunsRoute(req, res, url, routeContext)) !== false) return;
 

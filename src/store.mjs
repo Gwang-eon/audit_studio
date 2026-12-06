@@ -11,7 +11,7 @@ async function writeAtomic(filePath, content) {
 export class Store {
   constructor(dir) {
     this.dir = path.resolve(dir);
-    this.data = { version: 1, projects: [], skills: [], runs: [] };
+    this.data = { version: 1, profiles: [], projects: [], skills: [], runs: [] };
     this.queue = Promise.resolve();
     this.persistedRuns = new Set();
   }
@@ -41,6 +41,7 @@ export class Store {
       this.data = {
         version: raw.version || 1,
         token: raw.token,
+        profiles: Array.isArray(raw.profiles) ? raw.profiles : [],
         projects: Array.isArray(raw.projects) ? raw.projects : [],
         skills: Array.isArray(raw.skills) ? raw.skills : [],
         runs,
@@ -63,6 +64,7 @@ export class Store {
       {
         version: this.data.version || 1,
         token: this.data.token,
+        profiles: Array.isArray(this.data.profiles) ? this.data.profiles : [],
         projects: this.data.projects,
         skills: this.data.skills,
         runIds: this.data.runs.map(run => run.id),

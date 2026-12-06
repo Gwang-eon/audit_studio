@@ -10,7 +10,7 @@ import './styles/modals.css';
 
 import { IconButton, Spinner, Text } from '@lucian-seo/lucian-ui/common';
 import { X } from 'lucide-react';
-import { apiCall, setAuthToken } from './api/client.js';
+import { apiCall, setAuthToken, subscribeCaptureEvents } from './api/client.js';
 import { TopBar } from './components/TopBar.jsx';
 import { WorkBar } from './components/WorkBar.jsx';
 import { FloatingPanel } from './components/FloatingPanel.jsx';
@@ -18,9 +18,17 @@ import { ScreenSidebar } from './features/screens/ScreenSidebar.jsx';
 import { CaptureCanvas, EmptyCanvas } from './features/canvas/CaptureCanvas.jsx';
 import { InspectorPanel } from './features/inspector/InspectorPanel.jsx';
 import { SettingsModal } from './features/modals/SettingsModal.jsx';
+import { ProfileManagerModal } from './features/modals/ProfileManagerModal.jsx';
 
 function App() {
-  const [data, setData] = useState({ projects: [], skills: [], runs: [], patterns: [], templates: [] });
+  const [data, setData] = useState({
+    profiles: [],
+    projects: [],
+    skills: [],
+    runs: [],
+    patterns: [],
+    templates: [],
+  });
   const [projectId, setProjectId] = useState(localStorage.getItem('audit-project') || '');
   const [screenId, setScreenId] = useState('');
   const [run, setRun] = useState(null);
@@ -79,7 +87,22 @@ function App() {
 
   useEffect(() => {
     refresh().catch(error => notify(error.message));
-    return () => clearTimeout(noticeTimer.current);
+    let unlisten = () => {};
+    subscribeCaptureEvents(payload => {
+      refresh()
+        .then(() => {
+          if (payload?.projectId) setProjectId(payload.projectId);
+          if (payload?.screenId) setScreenId(payload.screenId);
+          notify(`확장 프로그램에서 새 캡처를 수신했습니다 (${payload?.verdict || 'REVIEW'}).`);
+        })
+        .catch(() => {});
+    }).then(fn => {
+      unlisten = fn;
+    });
+    return () => {
+      unlisten();
+      clearTimeout(noticeTimer.current);
+    };
   }, []);
 
   const firstScreenId = project?.screens[0]?.id || '';
@@ -411,25 +434,34 @@ function App() {
         </div>
       )}
 
-      {modal && (
-        <SettingsModal
-          modal={modal}
-          close={() => setModal(null)}
-          project={project}
+      {modal === 'profiles' ? (
+        <ProfileManagerModal
           data={data}
-          run={run}
-          element={selectedElement}
+          close={() => setModal(null)}
           perform={perform}
           notify={notify}
-          setProjectId={setProjectId}
-          setScreenId={setScreenId}
-          setRun={setRun}
-          onOpenLogin={() =>
-            perform('자동화 브라우저 열기', async () =>
-              waitJob(await apiCall(`${projectPath}/login`, {}))
-            )
-          }
         />
+      ) : (
+        modal && (
+          <SettingsModal
+            modal={modal}
+            close={() => setModal(null)}
+            project={project}
+            data={data}
+            run={run}
+            element={selectedElement}
+            perform={perform}
+            notify={notify}
+            setProjectId={setProjectId}
+            setScreenId={setScreenId}
+            setRun={setRun}
+            onOpenLogin={() =>
+              perform('자동화 브라우저 열기', async () =>
+                waitJob(await apiCall(`${projectPath}/login`, {}))
+              )
+            }
+          />
+        )
       )}
     </div>
   );

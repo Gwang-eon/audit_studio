@@ -19,6 +19,8 @@ export async function handleProjectsRoute(req, res, url, ctx) {
       name: String(input.name || inventory.name || new URL(baseUrl).host).slice(0, 100),
       baseUrl,
       directory: inventory.directory,
+      profileMode: input.profileMode === 'inherit' ? 'inherit' : 'standalone',
+      profileId: input.profileMode === 'inherit' ? input.profileId || null : null,
       inventory,
       libraries: [],
       skillIds: ['builtin-ui-ux'],
@@ -72,6 +74,11 @@ export async function handleProjectsRoute(req, res, url, ctx) {
     }
     if (input.tokens) {
       project.tokens = validateTokens(input.tokens);
+    }
+    if (input.profileMode === 'inherit' || input.profileMode === 'standalone') {
+      project.profileMode = input.profileMode;
+      project.profileId =
+        input.profileMode === 'inherit' ? input.profileId || null : null;
     }
     await store.save();
     return sendJson(res, project);

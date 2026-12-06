@@ -1,7 +1,7 @@
 import React from 'react';
 import { IconButton, Select, Text } from '@lucian-seo/lucian-ui/common';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
-import { Download, Link2, Plus, Scan, Trash2 } from 'lucide-react';
+import { Download, Layers, Link2, Plus, Scan, Trash2 } from 'lucide-react';
 import { Badge, Button } from './Primitives.jsx';
 
 export function TopBar({
@@ -78,6 +78,9 @@ export function TopBar({
 
       <div className="top-actions">
         {run && <Badge value={run.previewOf ? '미리보기' : run.verdict} />}
+        <Button iconStart={Layers} onClick={() => onOpenModal('profiles')}>
+          규칙·프로필
+        </Button>
         <Button iconStart={Link2} onClick={() => onOpenModal('connection')}>
           연결 설정
         </Button>
