@@ -177,10 +177,43 @@ globalThis.__auditInspectDom = function inspectDom({ tokenRules = [], maxElement
     const r = element.getBoundingClientRect();
     return r.width < 24 || r.height < 24;
   }).map(element => ({ selector: selector(element), name: text(element), rect: rect(element) })).slice(0, 100);
+  // Extract declared :root CSS custom properties so Redline QA compares against real project tokens.
+  const cssVariables = [];
+  const seenVars = new Set();
+  const rootStyle = getComputedStyle(document.documentElement);
+  const recordVar = name => {
+    if (!name || !name.startsWith('--') || seenVars.has(name) || cssVariables.length >= 300) return;
+    const value = rootStyle.getPropertyValue(name).trim();
+    if (!value) return;
+    seenVars.add(name);
+    cssVariables.push({ name, value });
+  };
+  for (let i = 0; i < rootStyle.length; i += 1) {
+    const prop = rootStyle[i];
+    if (prop && prop.startsWith('--')) recordVar(prop);
+  }
+  for (const sheet of [...document.styleSheets]) {
+    let rules;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    if (!rules) continue;
+    for (const rule of [...rules]) {
+      if (rule.type === 1 && rule.selectorText && /:root|html|\[data-theme/.test(rule.selectorText)) {
+        for (let i = 0; i < rule.style.length; i += 1) {
+          const prop = rule.style[i];
+          if (prop && prop.startsWith('--')) recordVar(prop);
+        }
+      }
+    }
+  }
+
   return {
     url: location.href, title: document.title,
     document: { width: Math.max(document.documentElement.scrollWidth, innerWidth), height: Math.max(document.documentElement.scrollHeight, innerHeight), viewportWidth: innerWidth, viewportHeight: innerHeight, scrollX, scrollY, devicePixelRatio },
-    elements, links, actions, tokens, smallTargets, truncated: nodes.length > maxElements,
+    elements, links, actions, tokens, smallTargets, cssVariables, truncated: nodes.length > maxElements,
     coverage: { iframes: document.querySelectorAll('iframe').length, shadowHosts: [...document.querySelectorAll('*')].filter(el => el.shadowRoot).length }
   };
 };

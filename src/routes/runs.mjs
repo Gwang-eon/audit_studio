@@ -79,8 +79,36 @@ export async function handleRunsRoute(req, res, url, ctx) {
       finding.remediationNote = input.remediationNote.slice(0, 2000);
       finding.updatedAt = new Date().toISOString();
     }
-    if (input.status && ['open', 'review', 'resolved'].includes(input.status)) {
+    if (input.status && ['open', 'review', 'resolved', 'waived'].includes(input.status)) {
       finding.status = input.status;
+    }
+    if (input.triage && ['unreviewed', 'confirmed', 'false-positive'].includes(input.triage)) {
+      finding.triage = input.triage;
+      finding.updatedAt = new Date().toISOString();
+      if (typeof input.triageReason === 'string') {
+        finding.triageReason = input.triageReason.trim().slice(0, 500);
+      }
+      if (input.triage === 'false-positive') {
+        finding.status = 'waived';
+        if (input.addToAllowlist) {
+          const project = store.project(run.projectId);
+          if (!Array.isArray(project.allowlist)) project.allowlist = [];
+          const exists = project.allowlist.some(
+            item => item.ruleId === finding.ruleId && item.selector === finding.selector
+          );
+          if (!exists) {
+            project.allowlist.push({
+              id: randomUUID(),
+              ruleId: finding.ruleId,
+              selector: finding.selector,
+              reason: finding.triageReason || '오탐/의도된 예외 승인',
+              createdAt: new Date().toISOString(),
+            });
+          }
+        }
+      } else if (input.triage === 'confirmed' && finding.status === 'waived') {
+        finding.status = 'open';
+      }
     }
     run.verdict = runVerdict(run);
     const screen = store

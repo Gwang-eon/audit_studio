@@ -476,3 +476,73 @@ test('project loginUrl, isolated auth headers, and authRedirected detection work
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('false-positive triage allowlists recurring findings and excludes them from handoff tasks', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'audit-triage-'));
+  const app = await createApp({ dataDir: dir, browser: { close: async () => {} } });
+  try {
+    const token = (await request(app, '/api/state')).body.token;
+    const project = (
+      await request(app, '/api/projects', {
+        method: 'POST',
+        token,
+        data: { name: 'Triage App', baseUrl: 'http://localhost:3000/dashboard' },
+      })
+    ).body;
+    const policyKey = (await request(app, '/api/bridge/projects', { token })).body.projects[0].policyKey;
+    const snapWithSmall = () => ({
+      ...snapshot(),
+      smallTargets: [{ name: 'Tiny Badge', selector: '#tiny', rect: { x: 10, y: 10, width: 16, height: 16 } }],
+    });
+
+    const first = await request(app, '/api/bridge/capture', {
+      method: 'POST',
+      token,
+      data: {
+        projectId: project.id,
+        policyKey,
+        snapshot: snapWithSmall(),
+        axe: { violations: [], passes: [], incomplete: [] },
+        screenshot: png,
+      },
+    });
+    const firstRun = (await request(app, `/api/runs/${first.body.id}`)).body;
+    const targetFinding = firstRun.findings.find(f => f.ruleId === 'target-size-review');
+    assert.equal(targetFinding.confidence, 'low');
+
+    // Mark as false-positive and persist to project allowlist.
+    const triaged = await request(app, `/api/runs/${firstRun.id}/findings/${targetFinding.id}`, {
+      method: 'PATCH',
+      token,
+      data: { triage: 'false-positive', triageReason: '의도된 인라인 아이콘', addToAllowlist: true },
+    });
+    assert.equal(triaged.status, 200);
+    assert.equal(triaged.body.findings.find(f => f.id === targetFinding.id).status, 'waived');
+
+    // Markdown handoff excludes waived false positives from active tasks (JSON section retains full audit trail).
+    const md = (await request(app, `/api/projects/${project.id}/handoff?format=md`)).body;
+    const activeSection = md.split('## 4. 구조화 근거 데이터')[0];
+    assert.match(activeSection, /오탐·예외 승인 처리된 항목 1건/);
+    assert.doesNotMatch(activeSection, /작은 클릭 영역 검토: Tiny Badge/);
+
+    // Subsequent capture automatically waives the allowlisted finding!
+    const second = await request(app, '/api/bridge/capture', {
+      method: 'POST',
+      token,
+      data: {
+        projectId: project.id,
+        policyKey,
+        snapshot: snapWithSmall(),
+        axe: { violations: [], passes: [], incomplete: [] },
+        screenshot: png,
+      },
+    });
+    const secondRun = (await request(app, `/api/runs/${second.body.id}`)).body;
+    const secondTarget = secondRun.findings.find(f => f.ruleId === 'target-size-review');
+    assert.equal(secondTarget.status, 'waived');
+    assert.equal(secondTarget.triage, 'false-positive');
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

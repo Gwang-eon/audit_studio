@@ -167,6 +167,7 @@ export const LABELS = {
   fail: '실패',
   review: '검토',
   pending: '재검증 대기',
+  waived: '오탐·예외',
   'not-applicable': '해당 없음',
 };
 

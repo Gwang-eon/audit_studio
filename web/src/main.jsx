@@ -281,6 +281,44 @@ function App() {
     });
   };
 
+  const handleTriageFinding = (finding, triage, addToAllowlist = false) => {
+    if (!run) return;
+    perform(
+      triage === 'false-positive' ? '오탐·예외 처리' : '정탐 확정',
+      async () => {
+        const updated = await apiCall(
+          `/api/runs/${run.id}/findings/${finding.id}`,
+          {
+            triage,
+            triageReason:
+              triage === 'false-positive'
+                ? '검수자 오탐/의도된 디자인 예외 승인'
+                : '검수자 정탐 확정',
+            addToAllowlist,
+          },
+          'PATCH'
+        );
+        setRun(updated);
+        notify(
+          triage === 'false-positive'
+            ? addToAllowlist
+              ? '오탐·예외로 승인하고 프로젝트 예외 목록에 등록했습니다.'
+              : '오탐·예외로 처리했습니다.'
+            : '정탐으로 확정했습니다. 핸드오프 보정 문서에 강조 포함됩니다.'
+        );
+      }
+    );
+  };
+
+  const handleAddAllowlist = ({ ruleId, selector = '*', reason = '의도된 디자인/업무 예외' }) => {
+    if (!project) return;
+    perform('프로젝트 예외 규칙 등록', async () => {
+      await apiCall(`${projectPath}/allowlist`, { ruleId, selector, reason });
+      setHighlightSpec(null);
+      notify('프로젝트 예외 목록에 등록했습니다. 다음 검수부터 오탐에서 제외됩니다.');
+    });
+  };
+
   const handleChangeMode = nextMode => {
     setMode(nextMode);
     setActiveRuleId('');
@@ -304,9 +342,11 @@ function App() {
   };
 
   const counts = { P0: 0, P1: 0, P2: 0 };
-  run?.findings.forEach(item => {
-    counts[item.severity] = (counts[item.severity] || 0) + 1;
-  });
+  run?.findings
+    .filter(item => item.status !== 'waived' && item.triage !== 'false-positive')
+    .forEach(item => {
+      counts[item.severity] = (counts[item.severity] || 0) + 1;
+    });
 
   const displayedFindings =
     run?.findings.filter(item => filter === 'all' || item.severity === filter) || [];
@@ -462,6 +502,7 @@ function App() {
           <InspectorPanel
             lang={display.lang}
             mode={mode}
+            project={project}
             run={run}
             screen={screen}
             tab={tab}
@@ -480,6 +521,8 @@ function App() {
             onHoverRule={setActiveRuleId}
             onHighlightSpec={setHighlightSpec}
             onRegisterTokenRule={handleRegisterTokenRule}
+            onTriageFinding={handleTriageFinding}
+            onAddAllowlist={handleAddAllowlist}
             onOpenTemplates={() => setModal('tokens')}
             onOpenRemediateModal={finding => setModal({ type: 'remediate', finding })}
             onApplyPattern={(targetScreenId, patternId) =>

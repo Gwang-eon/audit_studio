@@ -222,4 +222,44 @@ test('redline auto-audit detects off-grid spacing, typography warnings, and colo
   assert.equal(report.typography.length, 1);
   assert.match(report.typography[0].warning, /12px 미만/);
   assert.equal(report.colors.length, 2);
+
+  // Ground Truth: declared :root token (--space-custom: 13px) eliminates false positive
+  const withGroundTruth = analyzeRedlineSpec(
+    [
+      {
+        id: 'el-1',
+        selector: '.card',
+        name: 'Title',
+        rect: { x: 0, y: 0, width: 320, height: 120 },
+        styles: {
+          'padding-left': '13px',
+          color: 'rgb(17, 24, 39)',
+        },
+      },
+    ],
+    {
+      gridUnit: 4,
+      cssVariables: [
+        { name: '--space-custom', value: '13px' },
+        { name: '--text-primary', value: '#111827' },
+      ],
+    }
+  );
+  assert.equal(withGroundTruth.spacingIssues.length, 0);
+  assert.equal(withGroundTruth.colors[0].matchedToken, '--text-primary');
+});
+
+test('business screen spatial placement rules verify relative positions and detect control overlaps', () => {
+  const brokenList = {
+    elements: [
+      { id: '1', parentId: 'root', tag: 'h1', role: '', selector: 'h1', rect: { x: 20, y: 420, width: 200, height: 32 } },
+      { id: '2', parentId: 'root', tag: 'table', role: '', selector: '#orders', rect: { x: 20, y: 80, width: 800, height: 300 } },
+      { id: '3', parentId: 'bar', tag: 'button', role: '', name: 'Save', selector: '#save', rect: { x: 100, y: 20, width: 80, height: 32 } },
+      { id: '4', parentId: 'bar', tag: 'button', role: '', name: 'Cancel', selector: '#cancel', rect: { x: 150, y: 20, width: 80, height: 32 } },
+    ],
+  };
+  const evaluated = evaluateScreenPattern(brokenList, 'PAT-01', {});
+  const headingRule = evaluated.layoutChecks.find(c => c.id === 'heading-above-collection');
+  assert.equal(headingRule.status, 'fail');
+  assert.equal(evaluated.universal.overlaps.length, 1);
 });

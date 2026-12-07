@@ -123,7 +123,7 @@ export function runVerdict(run) {
   return verdict([
     ...run.checks,
     ...run.findings
-      .filter(item => item.status !== 'resolved')
+      .filter(item => item.status !== 'resolved' && item.status !== 'waived')
       .map(item => ({ status: item.status === 'open' ? 'fail' : 'review' })),
   ]);
 }

@@ -15,6 +15,12 @@ const COMPARISON_LABELS = {
   'needs-review': '재확인 필요',
 };
 
+const CONFIDENCE_LABELS = {
+  high: '확정 위반',
+  medium: '토큰·배치 이탈',
+  low: '검토 후보',
+};
+
 function getElementDepth(element, elements) {
   let depth = 0;
   let parent = element.parentId;
@@ -28,6 +34,7 @@ function getElementDepth(element, elements) {
 export function InspectorPanel({
   lang = 'ko',
   mode = 'audit',
+  project,
   run,
   screen,
   tab,
@@ -46,6 +53,8 @@ export function InspectorPanel({
   onHoverRule,
   onHighlightSpec,
   onRegisterTokenRule,
+  onTriageFinding,
+  onAddAllowlist,
   onOpenTemplates,
   onOpenRemediateModal,
   onApplyPattern,
@@ -57,13 +66,28 @@ export function InspectorPanel({
 }) {
   const t = createTranslator(lang);
   const [diffFilter, setDiffFilter] = useState('all');
+  const [showWaived, setShowWaived] = useState(false);
   const [gridUnit, setGridUnit] = useState(4);
   const [redlineSection, setRedlineSection] = useState('spacing');
   const tokenResults = run?.tokenResults || [];
   const redlineAudit = useMemo(
-    () => analyzeRedlineSpec(run?.elements || [], gridUnit),
-    [run?.elements, gridUnit]
+    () =>
+      analyzeRedlineSpec(run?.elements || [], {
+        gridUnit,
+        cssVariables: run?.cssVariables || [],
+        libraries: project?.libraries || [],
+        allowlist: project?.allowlist || [],
+      }),
+    [run?.elements, run?.cssVariables, project?.libraries, project?.allowlist, gridUnit]
   );
+  const waivedFindingsCount = (displayedFindings || []).filter(
+    f => f.status === 'waived' || f.triage === 'false-positive'
+  ).length;
+  const visibleFindings = showWaived
+    ? displayedFindings
+    : (displayedFindings || []).filter(
+        f => f.status !== 'waived' && f.triage !== 'false-positive'
+      );
   const comparisonItems = run?.comparison?.items || [];
   const diffCounts = comparisonItems.reduce(
     (acc, item) => {
@@ -207,7 +231,7 @@ export function InspectorPanel({
             </div>
           ) : activeTab === 'findings' ? (
             <>
-              <Group gap={1}>
+              <Group gap={1} wrap="wrap">
                 {['all', 'P0', 'P1', 'P2'].map(value => (
                   <Button
                     key={value}
@@ -219,9 +243,21 @@ export function InspectorPanel({
                     {value === 'all' ? '전체' : value}
                   </Button>
                 ))}
+                {waivedFindingsCount > 0 && (
+                  <Button
+                    size="sm"
+                    variant={showWaived ? 'solid' : 'ghost'}
+                    tone="neutral"
+                    onClick={() => setShowWaived(v => !v)}
+                  >
+                    {showWaived
+                      ? `오탐 숨기기 (${waivedFindingsCount})`
+                      : `오탐 보기 (${waivedFindingsCount})`}
+                  </Button>
+                )}
               </Group>
               <Text as="p" size="xs" tone="muted">
-                UX·접근성 위반과 수동 검수 의견 목록입니다. 필터는 전체 판정에 영향을 주지 않습니다.
+                확정 위반·토큰/배치 이탈·검토 후보를 구분해 표시합니다. 오탐은 예외 승인해 다음 수집부터 제외할 수 있습니다.
               </Text>
 
               {run.comparison?.comparable && comparisonItems.length > 0 && (
@@ -237,7 +273,7 @@ export function InspectorPanel({
                 </Card>
               )}
 
-              {displayedFindings.map(finding => (
+              {visibleFindings.map(finding => (
                 <Card
                   id={`finding-${finding.id}`}
                   variant="outlined"
@@ -248,6 +284,14 @@ export function InspectorPanel({
                   <div className="finding-tags">
                     <Badge value={finding.severity} shape="rounded" />
                     <Badge value={finding.status} />
+                    {finding.confidence && (
+                      <Code>{CONFIDENCE_LABELS[finding.confidence] || finding.confidence}</Code>
+                    )}
+                    {finding.triage === 'confirmed' && (
+                      <Text size="xs" weight="semibold" tone="danger">
+                        정탐 확정
+                      </Text>
+                    )}
                     <Text size="xs" tone="muted" className="finding-source">
                       {finding.source}
                     </Text>
@@ -290,6 +334,30 @@ export function InspectorPanel({
                     </div>
                   )}
 
+                  <Group gap={1} wrap="wrap">
+                    {finding.triage !== 'confirmed' && (
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        tone="danger"
+                        disabled={!!busy}
+                        onClick={() => onTriageFinding?.(finding, 'confirmed', false)}
+                      >
+                        정탐 확정
+                      </Button>
+                    )}
+                    {finding.triage !== 'false-positive' && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={!!busy}
+                        onClick={() => onTriageFinding?.(finding, 'false-positive', true)}
+                      >
+                        오탐 · 예외 승인
+                      </Button>
+                    )}
+                  </Group>
+
                   <Disclosure summary="개선 방향 · 보정" plain>
                     <div className="finding-details">
                       <Code block>{finding.remediationNote || finding.suggestion}</Code>
@@ -311,9 +379,11 @@ export function InspectorPanel({
                 </Card>
               ))}
 
-              {!displayedFindings.length && (
+              {!visibleFindings.length && (
                 <Text as="p" size="xs" tone="muted">
-                  이 필터에 해당하는 검수 의견이 없습니다. 미검증 항목은 체크리스트에서 확인하세요.
+                  {waivedFindingsCount > 0
+                    ? `활성 이슈가 없습니다 (오탐·예외 승인 ${waivedFindingsCount}건).`
+                    : '이 필터에 해당하는 검수 의견이 없습니다. 미검증 항목은 체크리스트에서 확인하세요.'}
                 </Text>
               )}
             </>
@@ -354,6 +424,21 @@ export function InspectorPanel({
                           </div>
                         ))}
                       </div>
+                      {(run.patternMatch.layoutChecks || []).length > 0 && (
+                        <div className="token-qa-list">
+                          <Text as="strong" size="xs" weight="semibold">
+                            요소별 공간 배치 규칙
+                          </Text>
+                          {run.patternMatch.layoutChecks.map(lc => (
+                            <div className="finding-tags" key={lc.id}>
+                              <Text size="xs">{lc.label}</Text>
+                              <span className="finding-source">
+                                <Badge value={lc.status} />
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                       <Button
                         variant="soft"
                         onClick={() => onOpenPatternOverride?.(run.patternMatch)}
@@ -481,6 +566,14 @@ export function InspectorPanel({
             </>
           ) : activeTab === 'redlines' ? (
             <>
+              <Card variant="outlined" padding="sm">
+                <Text size="xs" tone="muted">
+                  기준 토큰 <strong>{redlineAudit.baselineTokenCount}개</strong> (:root CSS 변수 + 등록 라이브러리) 대조 중
+                  {redlineAudit.summary.waivedSpacingCount > 0
+                    ? ` · 예외 승인 ${redlineAudit.summary.waivedSpacingCount}건 제외`
+                    : ''}
+                </Text>
+              </Card>
               <Group gap={1} wrap="wrap">
                 {[
                   ['spacing', `스페이싱 (${redlineAudit.spacingIssues.length})`],
@@ -555,11 +648,27 @@ export function InspectorPanel({
                               </span>
                             </div>
                             <Text size="xs" tone="muted">
-                              권장 {gridUnit}px 배수: <strong>{issue.nearestPx}px</strong> (
+                              권장 {issue.nearestToken ? `${issue.nearestToken} (${issue.nearestPx}px)` : `${gridUnit}px 배수 (${issue.nearestPx}px)`} (
                               {issue.deltaPx > 0 ? `+${issue.deltaPx}` : issue.deltaPx}px) ·{' '}
                               {issue.elementIds.length}개 요소
                             </Text>
-                            <Code>{issue.sampleSelector}</Code>
+                            <div className="finding-tags">
+                              <Code>{issue.sampleSelector}</Code>
+                              <button
+                                type="button"
+                                className="inline-rule-btn finding-source"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  onAddAllowlist?.({
+                                    ruleId: issue.ruleId,
+                                    selector: '*',
+                                    reason: `의도된 스페이싱 값 (${issue.property}: ${issue.actual})`,
+                                  });
+                                }}
+                              >
+                                예외 승인
+                              </button>
+                            </div>
                           </Card>
                         );
                       })}
@@ -658,6 +767,7 @@ export function InspectorPanel({
                               </Text>
                             </span>
                             <Text size="xs" tone="muted" className="finding-source">
+                              {item.matchedToken ? `${item.matchedToken} · ` : '비토큰 · '}
                               {item.kind === 'text' ? '텍스트' : '배경'} · {item.elementIds.length}곳
                             </Text>
                           </div>

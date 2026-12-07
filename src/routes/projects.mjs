@@ -32,6 +32,7 @@ export async function handleProjectsRoute(req, res, url, ctx) {
       skillIds: ['builtin-ui-ux'],
       tokens: [],
       patternOverrides: {},
+      allowlist: [],
       screens: [],
       navigation: [],
       connectedAt: null,
@@ -177,6 +178,36 @@ export async function handleProjectsRoute(req, res, url, ctx) {
     return sendJson(res, screen);
   }
 
+  if (req.method === 'POST' && action === 'allowlist') {
+    const input = await readJsonBody(req);
+    const ruleId = String(input.ruleId || '').trim().slice(0, 160);
+    if (!ruleId) throw errorWithStatus('예외 처리할 규칙 ID가 필요합니다.');
+    const selector = String(input.selector || '*').trim().slice(0, 300) || '*';
+    const reason = String(input.reason || '의도된 디자인/업무 예외').trim().slice(0, 500);
+    if (!Array.isArray(project.allowlist)) project.allowlist = [];
+    const existing = project.allowlist.find(
+      item => item.ruleId === ruleId && item.selector === selector
+    );
+    const entry = existing || {
+      id: randomUUID(),
+      ruleId,
+      selector,
+      reason,
+      createdAt: new Date().toISOString(),
+    };
+    if (!existing) project.allowlist.push(entry);
+    else existing.reason = reason;
+    await store.save();
+    return sendJson(res, { entry, allowlist: project.allowlist }, 201);
+  }
+
+  if (req.method === 'DELETE' && action?.startsWith('allowlist/')) {
+    const entryId = action.slice('allowlist/'.length);
+    project.allowlist = (project.allowlist || []).filter(item => item.id !== entryId);
+    await store.save();
+    return sendJson(res, { deleted: entryId, allowlist: project.allowlist });
+  }
+
   if (req.method === 'PATCH' && action?.startsWith('pattern-rules/')) {
     const patternId = decodeURIComponent(action.slice('pattern-rules/'.length));
     const input = await readJsonBody(req);
@@ -185,6 +216,9 @@ export async function handleProjectsRoute(req, res, url, ctx) {
       note: String(input.note || '').slice(0, 1000),
       disabledSlotIds: Array.isArray(input.disabledSlotIds)
         ? input.disabledSlotIds.map(String).slice(0, 20)
+        : [],
+      disabledLayoutRuleIds: Array.isArray(input.disabledLayoutRuleIds)
+        ? input.disabledLayoutRuleIds.map(String).slice(0, 20)
         : [],
       slotSelectors:
         input.slotSelectors && typeof input.slotSelectors === 'object'
@@ -204,6 +238,28 @@ export async function handleProjectsRoute(req, res, url, ctx) {
               label: String(s.label || `커스텀 슬롯 ${idx + 1}`).slice(0, 80),
               selector: s.selector.trim().slice(0, 300),
               required: s.required !== false,
+            }))
+        : [],
+      customLayoutRules: Array.isArray(input.customLayoutRules)
+        ? input.customLayoutRules
+            .filter(
+              r =>
+                r &&
+                ['above', 'below', 'left-of', 'right-of', 'above-or-left', 'aligned-y'].includes(
+                  r.type
+                ) &&
+                typeof r.fromSelector === 'string' &&
+                r.fromSelector.trim() &&
+                typeof r.toSelector === 'string' &&
+                r.toSelector.trim()
+            )
+            .slice(0, 15)
+            .map((r, idx) => ({
+              id: String(r.id || `layout-custom-${idx + 1}`).slice(0, 40),
+              label: String(r.label || `커스텀 배치 규칙 ${idx + 1}`).slice(0, 100),
+              type: r.type,
+              fromSelector: r.fromSelector.trim().slice(0, 300),
+              toSelector: r.toSelector.trim().slice(0, 300),
             }))
         : [],
     };

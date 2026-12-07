@@ -230,6 +230,7 @@ export async function createApp({
       stateKey,
       policyKey: capturedPolicyKey,
       projectConfig,
+      allowlist: project.allowlist || [],
       adapter,
       screenshot: `/captures/${id}.png`,
       screenshotBounds: capture.screenshotBounds,
