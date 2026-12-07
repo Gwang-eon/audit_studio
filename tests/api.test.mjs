@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { createApp } from '../src/server.mjs';
+import { parseCliArgs, runCheckCommand, runReportCommand, shouldFailExit } from '../src/cli.mjs';
 
 // Exercise the real HTTP request handler without requiring a listening socket.
 function request(app, url, { method='GET', data, token, origin, host='127.0.0.1:4318' }={}) {
@@ -169,6 +170,259 @@ test('inherited RuleProfile tokens apply to bridge capture and invalidate stale 
       },
     });
     assert.equal(staleCapture.status, 409);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('full-page extension capture, SPA options, persistent session API, and Before/After comparison work end-to-end', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'audit-p1-'));
+  let savedFlag = false;
+  const mockBrowser = {
+    close: async () => {},
+    saveSession: async () => {
+      savedFlag = true;
+      return { saved: true };
+    },
+    clearSession: async () => {
+      savedFlag = false;
+      return { cleared: true };
+    },
+  };
+  const app = await createApp({ dataDir: dir, browser: mockBrowser });
+  try {
+    const token = (await request(app, '/api/state')).body.token;
+    const project = (
+      await request(app, '/api/projects', {
+        method: 'POST',
+        token,
+        data: { name: 'SPA App', baseUrl: 'http://localhost:3000/dashboard' },
+      })
+    ).body;
+
+    // 1. SPA stabilization options + clamping
+    const patched = await request(app, `/api/projects/${project.id}`, {
+      method: 'PATCH',
+      token,
+      data: { captureOptions: { readySelector: 'table tbody tr', settleMs: 99999 } },
+    });
+    assert.equal(patched.status, 200);
+    assert.equal(patched.body.captureOptions.readySelector, 'table tbody tr');
+    assert.equal(patched.body.captureOptions.settleMs, 5000);
+
+    // 2. Session save & clear endpoints
+    const sessSave = await request(app, `/api/projects/${project.id}/session/save`, {
+      method: 'POST',
+      token,
+      data: {},
+    });
+    assert.equal(sessSave.status, 200);
+    assert.equal(sessSave.body.hasSavedSession, true);
+    assert.equal(savedFlag, true);
+
+    const sessClear = await request(app, `/api/projects/${project.id}/session`, {
+      method: 'DELETE',
+      token,
+      data: {},
+    });
+    assert.equal(sessClear.status, 200);
+    assert.equal(sessClear.body.hasSavedSession, false);
+    assert.equal(savedFlag, false);
+
+    // 3. Full-page stitched PNG capture + Before/After comparison metadata
+    const policyKey = (await request(app, '/api/bridge/projects', { token })).body.projects[0].policyKey;
+    const tallPng = PNG.sync.write(new PNG({ width: 1280, height: 1800 })).toString('base64');
+    const tallSnap = () => ({
+      ...snapshot(),
+      document: {
+        width: 1280,
+        height: 1800,
+        viewportWidth: 1280,
+        viewportHeight: 900,
+        scrollX: 0,
+        scrollY: 0,
+      },
+    });
+    const bounds = { x: 0, y: 0, width: 1280, height: 1800 };
+
+    const first = await request(app, '/api/bridge/capture', {
+      method: 'POST',
+      token,
+      data: {
+        projectId: project.id,
+        policyKey,
+        snapshot: tallSnap(),
+        axe: { violations: [], passes: [], incomplete: [] },
+        screenshot: tallPng,
+        screenshotBounds: bounds,
+      },
+    });
+    assert.equal(first.status, 200);
+    const firstRun = (await request(app, `/api/runs/${first.body.id}`)).body;
+    assert.equal(firstRun.captureTruncated, false);
+    assert.equal(firstRun.screenshotBounds.height, 1800);
+
+    const second = await request(app, '/api/bridge/capture', {
+      method: 'POST',
+      token,
+      data: {
+        projectId: project.id,
+        policyKey,
+        snapshot: tallSnap(),
+        axe: { violations: [], passes: [], incomplete: [] },
+        screenshot: tallPng,
+        screenshotBounds: bounds,
+      },
+    });
+    assert.equal(second.status, 200);
+    const secondRun = (await request(app, `/api/runs/${second.body.id}`)).body;
+    assert.equal(secondRun.comparison.comparable, true);
+    assert.equal(secondRun.comparison.previousRunId, firstRun.id);
+    assert.equal(secondRun.comparison.previousScreenshot, firstRun.screenshot);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('SSE /api/events broadcasts realtime capture and state updates', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'audit-sse-'));
+  const app = await createApp({ dataDir: dir, browser: { close: async () => {} } });
+  try {
+    const token = (await request(app, '/api/state')).body.token;
+    const project = (
+      await request(app, '/api/projects', {
+        method: 'POST',
+        token,
+        data: { name: 'SSE App', baseUrl: 'http://localhost:3000/dashboard' },
+      })
+    ).body;
+    const policyKey = (await request(app, '/api/bridge/projects', { token })).body.projects[0].policyKey;
+
+    // Attach a mock SSE client directly to the server request handler.
+    const sseReq = new Readable({ read() {} });
+    Object.assign(sseReq, { url: '/api/events', method: 'GET', headers: { host: '127.0.0.1:4318' } });
+    const frames = [];
+    const sseRes = new Writable({
+      write(chunk, _enc, cb) {
+        frames.push(chunk.toString('utf8'));
+        cb();
+      },
+    });
+    sseRes.statusCode = 200;
+    sseRes.setHeader = () => {};
+    sseRes.writeHead = status => {
+      sseRes.statusCode = status;
+      return sseRes;
+    };
+    app.server.emit('request', sseReq, sseRes);
+
+    const captured = await request(app, '/api/bridge/capture', {
+      method: 'POST',
+      token,
+      data: {
+        projectId: project.id,
+        policyKey,
+        snapshot: snapshot(),
+        axe: { violations: [], passes: [], incomplete: [] },
+        screenshot: png,
+      },
+    });
+    assert.equal(captured.status, 200);
+    sseReq.emit('close');
+
+    const streamText = frames.join('');
+    assert.match(streamText, /: connected/);
+    assert.match(streamText, /event: capture-received/);
+    assert.match(streamText, /event: state-changed/);
+    assert.match(streamText, new RegExp(captured.body.id));
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLI check and report commands parse options, enforce exit codes, and export reports', async () => {
+  const parsed = parseCliArgs([
+    'check',
+    '--url',
+    'http://localhost:3000/app',
+    '--width=1280',
+    '--fail-on',
+    'review',
+  ]);
+  assert.equal(parsed.command, 'check');
+  assert.equal(parsed.options.url, 'http://localhost:3000/app');
+  assert.equal(parsed.options.width, '1280');
+  assert.equal(shouldFailExit('FAIL', 'fail'), true);
+  assert.equal(shouldFailExit('REVIEW', 'fail'), false);
+  assert.equal(shouldFailExit('REVIEW', 'review'), true);
+  assert.equal(shouldFailExit('FAIL', 'none'), false);
+
+  const mockBrowser = {
+    close: async () => {},
+    capture: async () => ({
+      snapshot: snapshot(),
+      axe: {
+        violations: [
+          {
+            id: 'color-contrast',
+            help: 'Contrast too low',
+            description: 'Insufficient contrast',
+            impact: 'serious',
+            nodes: [{ target: ['#main'], failureSummary: 'Fix contrast', rect: { x: 0, y: 0, width: 100, height: 40 } }],
+          },
+        ],
+        passes: [],
+        incomplete: [],
+      },
+      screenshotBounds: { x: 0, y: 0, width: 1280, height: 900 },
+    }),
+  };
+
+  const checkFail = await runCheckCommand(
+    { url: 'http://localhost:3000/dashboard', format: 'md', 'fail-on': 'fail' },
+    { browser: mockBrowser }
+  );
+  assert.equal(checkFail.verdict, 'FAIL');
+  assert.equal(checkFail.exitCode, 1);
+  assert.match(checkFail.output, /Contrast too low/);
+
+  const checkPass = await runCheckCommand(
+    { url: 'http://localhost:3000/dashboard', format: 'json', 'fail-on': 'none' },
+    { browser: mockBrowser }
+  );
+  assert.equal(checkPass.exitCode, 0);
+  assert.equal(JSON.parse(checkPass.output).runs[0].verdict, 'FAIL');
+
+  // Verify `report` against a real workspace directory.
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'audit-cli-report-'));
+  const app = await createApp({ dataDir: dir, browser: { close: async () => {} } });
+  try {
+    const token = (await request(app, '/api/state')).body.token;
+    const project = (
+      await request(app, '/api/projects', {
+        method: 'POST',
+        token,
+        data: { name: 'CLI Report App', baseUrl: 'http://localhost:3000/dashboard' },
+      })
+    ).body;
+    const policyKey = (await request(app, '/api/bridge/projects', { token })).body.projects[0].policyKey;
+    await request(app, '/api/bridge/capture', {
+      method: 'POST',
+      token,
+      data: {
+        projectId: project.id,
+        policyKey,
+        snapshot: snapshot(),
+        axe: { violations: [], passes: [], incomplete: [] },
+        screenshot: png,
+      },
+    });
+    const report = await runReportCommand({ data: dir, project: 'CLI Report App', format: 'md' });
+    assert.equal(report.exitCode, 0);
+    assert.match(report.output, /CLI Report App/);
   } finally {
     await app.close();
     await rm(dir, { recursive: true, force: true });

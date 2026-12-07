@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { EmptyState } from '@lucian-seo/lucian-ui/composed';
 import { Text } from '@lucian-seo/lucian-ui/common';
 import { ArrowRight, Link2, Plus, Scan } from 'lucide-react';
@@ -59,6 +59,15 @@ export function CaptureCanvas({
   onSelectViewport,
 }) {
   const [hoveredId, setHoveredId] = useState('');
+  const [diffMode, setDiffMode] = useState('off');
+  const [diffRatio, setDiffRatio] = useState(50);
+  const previousScreenshot = run.comparison?.previousScreenshot || '';
+
+  useEffect(() => {
+    setDiffMode('off');
+    setDiffRatio(50);
+  }, [run.id, previousScreenshot]);
+
   const hovered = hoveredId ? run.elements.find(el => el.id === hoveredId) : null;
   const bounds = run.screenshotBounds || {
     x: 0,
@@ -111,6 +120,40 @@ export function CaptureCanvas({
             </button>
           );
         })}
+
+        {previousScreenshot && (
+          <div className="devtools-compare-bar" role="group" aria-label="이전 캡처 시각 비교">
+            {[
+              ['off', '현재만'],
+              ['split', '분할 비교'],
+              ['overlay', '겹침 비교'],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={`devtools-bp ${diffMode === value ? 'active' : ''}`}
+                aria-pressed={diffMode === value}
+                onClick={() => setDiffMode(value)}
+              >
+                {label}
+              </button>
+            ))}
+            {diffMode !== 'off' && (
+              <label className="devtools-compare-slider">
+                <span className="sr-only">이전 캡처 비율</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={diffRatio}
+                  aria-label="이전 캡처 비교 비율"
+                  onChange={e => setDiffRatio(Number(e.target.value))}
+                />
+                <span>{diffRatio}%</span>
+              </label>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="target-stage">
@@ -144,6 +187,37 @@ export function CaptureCanvas({
           >
             <div className="capture-frame" style={{ width: bounds.width * scale }}>
               <img src={run.screenshot || run.screenshotUrl} alt={`${run.title} 실제 화면 캡처`} />
+              {previousScreenshot && diffMode === 'split' && (
+                <>
+                  <div
+                    className="compare-split-before"
+                    style={{ clipPath: `inset(0 ${100 - diffRatio}% 0 0)` }}
+                    aria-hidden="true"
+                  >
+                    <img src={previousScreenshot} alt="" />
+                  </div>
+                  <div
+                    className="compare-split-divider"
+                    style={{ left: `${diffRatio}%` }}
+                    aria-hidden="true"
+                  />
+                  <span className="compare-tag compare-tag-before" aria-hidden="true">
+                    BEFORE
+                  </span>
+                  <span className="compare-tag compare-tag-after" aria-hidden="true">
+                    AFTER
+                  </span>
+                </>
+              )}
+              {previousScreenshot && diffMode === 'overlay' && (
+                <img
+                  className="compare-overlay-before"
+                  style={{ opacity: diffRatio / 100 }}
+                  src={previousScreenshot}
+                  alt=""
+                  aria-hidden="true"
+                />
+              )}
               <svg
                 className="capture-overlay"
                 viewBox={`0 0 ${bounds.width} ${bounds.height}`}

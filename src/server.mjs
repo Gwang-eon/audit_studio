@@ -64,7 +64,7 @@ function addScreen(project, input) {
 export async function createApp({
   dataDir = process.env.AUDIT_STUDIO_DATA || path.join(ROOT, '.audit-studio'),
   dev = false,
-  browser = new BrowserAdapter(),
+  browser = new BrowserAdapter({ sessionsDir: path.join(dataDir, 'sessions') }),
   deploymentProfile = process.env.AUDIT_STUDIO_PROFILE || 'local',
 } = {}) {
   if (deploymentProfile !== 'local') {
@@ -90,6 +90,19 @@ export async function createApp({
 
   const jobs = new Map();
   const projectJobs = new Map();
+  const sseClients = new Set();
+
+  function broadcastEvent(type, payload = {}) {
+    if (!sseClients.size) return;
+    const frame = `event: ${type}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const client of sseClients) {
+      try {
+        client.write(frame);
+      } catch {
+        sseClients.delete(client);
+      }
+    }
+  }
 
   let vite;
   if (dev) {
@@ -255,6 +268,13 @@ export async function createApp({
     }
 
     await store.save(run.id);
+    broadcastEvent('capture-received', {
+      id: run.id,
+      projectId: project.id,
+      screenId: screen.id,
+      verdict: run.verdict,
+      adapter,
+    });
     return run;
   }
 
@@ -305,6 +325,30 @@ export async function createApp({
         throw errorWithStatus('연결 키가 필요합니다.', 401);
       }
 
+      if (req.method === 'GET' && url.pathname === '/api/events') {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+        });
+        res.write(': connected\n\n');
+        sseClients.add(res);
+        const heartbeat = setInterval(() => {
+          try {
+            res.write(': ping\n\n');
+          } catch {
+            clearInterval(heartbeat);
+            sseClients.delete(res);
+          }
+        }, 25000);
+        heartbeat.unref?.();
+        req.on('close', () => {
+          clearInterval(heartbeat);
+          sseClients.delete(res);
+        });
+        return;
+      }
+
       if (req.method === 'GET' && url.pathname === '/api/state') {
         return sendJson(res, {
           token: store.data.token,
@@ -336,13 +380,32 @@ export async function createApp({
         const skill = { id: randomUUID(), ...(await readSkill(await readJsonBody(req))) };
         store.data.skills.push(skill);
         await store.save();
+        broadcastEvent('state-changed', { method: 'POST', path: url.pathname });
         return sendJson(res, skill, 201);
       }
 
-      if ((await handleBridgeRoute(req, res, url, routeContext)) !== false) return;
-      if ((await handleProfilesRoute(req, res, url, routeContext)) !== false) return;
-      if ((await handleProjectsRoute(req, res, url, routeContext)) !== false) return;
-      if ((await handleRunsRoute(req, res, url, routeContext)) !== false) return;
+      const notifyIfMutated = () => {
+        if (req.method !== 'GET' && res.statusCode >= 200 && res.statusCode < 300) {
+          broadcastEvent('state-changed', { method: req.method, path: url.pathname });
+        }
+      };
+
+      if ((await handleBridgeRoute(req, res, url, routeContext)) !== false) {
+        notifyIfMutated();
+        return;
+      }
+      if ((await handleProfilesRoute(req, res, url, routeContext)) !== false) {
+        notifyIfMutated();
+        return;
+      }
+      if ((await handleProjectsRoute(req, res, url, routeContext)) !== false) {
+        notifyIfMutated();
+        return;
+      }
+      if ((await handleRunsRoute(req, res, url, routeContext)) !== false) {
+        notifyIfMutated();
+        return;
+      }
 
       if (url.pathname.startsWith('/api/')) {
         throw errorWithStatus('API 경로를 찾을 수 없습니다.', 404);
@@ -406,6 +469,12 @@ export async function createApp({
     store,
     jobs,
     close: async () => {
+      for (const client of sseClients) {
+        try {
+          client.end();
+        } catch {}
+      }
+      sseClients.clear();
       await browser.close();
       await vite?.close();
       await new Promise(resolve => server.close(resolve));

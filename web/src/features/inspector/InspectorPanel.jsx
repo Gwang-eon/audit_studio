@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Code, Group, SimpleGrid, Stack, Text } from '@lucian-seo/lucian-ui/common';
 import { Card, Disclosure, EmptyState, Tabs } from '@lucian-seo/lucian-ui/composed';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
@@ -52,7 +52,24 @@ export function InspectorPanel({
   onOpenReviewModal,
 }) {
   const t = createTranslator(lang);
+  const [diffFilter, setDiffFilter] = useState('all');
   const tokenResults = run?.tokenResults || [];
+  const comparisonItems = run?.comparison?.items || [];
+  const diffCounts = comparisonItems.reduce(
+    (acc, item) => {
+      acc[item.change] = (acc[item.change] || 0) + 1;
+      return acc;
+    },
+    { resolved: 0, new: 0, remaining: 0, 'needs-review': 0 }
+  );
+  const filteredDiffItems =
+    diffFilter === 'all'
+      ? comparisonItems
+      : comparisonItems.filter(item => item.change === diffFilter);
+  const jumpToSelector = selector => {
+    const target = (run?.elements || []).find(el => el.selector === selector);
+    if (target) onSelectElement?.(target.id);
+  };
   const tokenPass = tokenResults.filter(t => t.status === 'pass').length;
   const tokenFail = tokenResults.filter(t => t.status === 'fail').length;
   const tokenUntested = tokenResults.filter(t => t.status !== 'pass' && t.status !== 'fail').length;
@@ -190,6 +207,19 @@ export function InspectorPanel({
               <Text as="p" size="xs" tone="muted">
                 UX·접근성 위반과 수동 검수 의견 목록입니다. 필터는 전체 판정에 영향을 주지 않습니다.
               </Text>
+
+              {run.comparison?.comparable && comparisonItems.length > 0 && (
+                <Card variant="outlined" padding="sm" className="finding-card">
+                  <div className="finding-tags">
+                    <Text as="strong" size="xs" weight="semibold">
+                      직전 검수 대비 회귀 요약
+                    </Text>
+                    <Text size="xs" tone="muted" className="finding-source">
+                      해소 {diffCounts.resolved} · 신규 {diffCounts.new} · 남음 {diffCounts.remaining} · 재확인 {diffCounts['needs-review']}
+                    </Text>
+                  </div>
+                </Card>
+              )}
 
               {displayedFindings.map(finding => (
                 <Card
@@ -374,19 +404,63 @@ export function InspectorPanel({
               ))}
 
               {run.comparison && (
-                <div className="comparison">
-                  <Text as="h3" size="sm" weight="semibold">
-                    이전 검수와 비교
-                  </Text>
-                  <Text as="p" size="xs" tone="muted">
-                    {run.comparison.reason || '동일 URL·상태·뷰포트·정책 비교'}
-                  </Text>
-                  {run.comparison.items.map((item, index) => (
-                    <Text as="p" size="xs" key={index}>
-                      <strong>{COMPARISON_LABELS[item.change]}</strong> · {item.selector}
+                <Card variant="outlined" padding="sm" className="finding-card">
+                  <div className="finding-tags">
+                    <Text as="strong" size="xs" weight="semibold">
+                      이전 검수와 회귀 비교
                     </Text>
-                  ))}
-                </div>
+                    <Text size="xs" tone="muted" className="finding-source">
+                      {run.comparison.comparable ? `${comparisonItems.length}건` : '비교 불가'}
+                    </Text>
+                  </div>
+                  <Text as="p" size="xs" tone="muted">
+                    {run.comparison.reason || '동일 URL·상태·뷰포트·정책 기준 비교 결과입니다.'}
+                  </Text>
+                  {run.comparison.comparable && comparisonItems.length > 0 && (
+                    <>
+                      <Group gap={1} wrap="wrap">
+                        {[
+                          ['all', `전체 (${comparisonItems.length})`],
+                          ['new', `신규 (${diffCounts.new})`],
+                          ['resolved', `해소 (${diffCounts.resolved})`],
+                          ['needs-review', `재확인 (${diffCounts['needs-review']})`],
+                          ['remaining', `남음 (${diffCounts.remaining})`],
+                        ].map(([key, label]) => (
+                          <Button
+                            key={key}
+                            size="sm"
+                            variant={diffFilter === key ? 'solid' : 'outline'}
+                            tone={diffFilter === key ? 'accent' : 'neutral'}
+                            onClick={() => setDiffFilter(key)}
+                          >
+                            {label}
+                          </Button>
+                        ))}
+                      </Group>
+                      <Stack gap={1}>
+                        {filteredDiffItems.map((item, index) => (
+                          <div className="finding-tags" key={`${item.ruleId}-${item.selector}-${index}`}>
+                            <Text as="span" size="xs">
+                              <strong>{COMPARISON_LABELS[item.change] || item.change}</strong> ·{' '}
+                              <Code>{item.ruleId}</Code> · {item.selector}
+                            </Text>
+                            {(run.elements || []).some(el => el.selector === item.selector) && (
+                              <span className="finding-source">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => jumpToSelector(item.selector)}
+                                >
+                                  위치
+                                </Button>
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </Stack>
+                    </>
+                  )}
+                </Card>
               )}
             </>
           ) : activeTab === 'redlines' ? (

@@ -66,6 +66,26 @@ export async function handleBridgeRoute(req, res, url, ctx) {
         stateLabel: input.stateLabel,
       });
 
+    const inputBounds = input.screenshotBounds;
+    const screenshotBounds =
+      inputBounds &&
+      typeof inputBounds === 'object' &&
+      [inputBounds.x, inputBounds.y, inputBounds.width, inputBounds.height].every(
+        v => typeof v === 'number' && Number.isFinite(v)
+      )
+        ? {
+            x: inputBounds.x,
+            y: inputBounds.y,
+            width: inputBounds.width,
+            height: inputBounds.height,
+          }
+        : {
+            x: snapshot.document.scrollX || 0,
+            y: snapshot.document.scrollY || 0,
+            width: snapshot.document.viewportWidth,
+            height: snapshot.document.viewportHeight,
+          };
+
     const run = await saveCapture(
       project,
       screen,
@@ -73,13 +93,10 @@ export async function handleBridgeRoute(req, res, url, ctx) {
         snapshot,
         axe: input.axe || { error: '접근성 검사 결과 없음' },
         screenshot: png,
-        screenshotBounds: {
-          x: snapshot.document.scrollX || 0,
-          y: snapshot.document.scrollY || 0,
-          width: snapshot.document.viewportWidth,
-          height: snapshot.document.viewportHeight,
-        },
-        captureTruncated: snapshot.document.height > snapshot.document.viewportHeight,
+        screenshotBounds,
+        captureTruncated:
+          snapshot.document.height > screenshotBounds.height + 1 ||
+          snapshot.document.width > screenshotBounds.width + 1,
       },
       'extension'
     );

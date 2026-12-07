@@ -43,7 +43,13 @@ export function buildAudit(snapshot, axe, context) {
 }
 
 export function withComparison(run, previous) {
-  run.comparison = compareRuns(previous, run);
+  const comparison = compareRuns(previous, run);
+  if (previous) {
+    comparison.previousRunId = previous.id;
+    comparison.previousScreenshot = previous.screenshot || null;
+    comparison.previousCapturedAt = previous.capturedAt || null;
+  }
+  run.comparison = comparison;
   return run;
 }
 

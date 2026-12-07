@@ -121,6 +121,42 @@ export async function subscribeCaptureEvents(onCapture) {
   });
 }
 
+export async function subscribeWorkspaceEvents({ onCapture, onStateChange } = {}) {
+  if (isTauriRuntime()) {
+    const unlisten = await subscribeCaptureEvents(payload => onCapture?.(payload));
+    // Lightweight fallback sync for extension captures hitting the local Node sidecar on port 4318.
+    const timer = setInterval(() => {
+      if (!document.hidden) onStateChange?.({ source: 'tauri-sync' });
+    }, 8000);
+    return () => {
+      clearInterval(timer);
+      unlisten();
+    };
+  }
+
+  if (typeof EventSource === 'undefined') return () => {};
+  const source = new EventSource('/api/events');
+  const handleCapture = event => {
+    try {
+      onCapture?.(JSON.parse(event.data));
+    } catch {}
+  };
+  const handleState = event => {
+    try {
+      onStateChange?.(JSON.parse(event.data));
+    } catch {
+      onStateChange?.({});
+    }
+  };
+  source.addEventListener('capture-received', handleCapture);
+  source.addEventListener('state-changed', handleState);
+  return () => {
+    source.removeEventListener('capture-received', handleCapture);
+    source.removeEventListener('state-changed', handleState);
+    source.close();
+  };
+}
+
 export const LABELS = {
   FAIL: '수정 필요',
   REVIEW: '검토 필요',

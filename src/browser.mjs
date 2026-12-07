@@ -1,4 +1,6 @@
 import { createRequire } from 'node:module';
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { inspectDom } from './inspect-dom.mjs';
 import { sameOriginUrl } from './project.mjs';
 
@@ -26,7 +28,50 @@ export function canDiscover(url) {
 }
 
 export class BrowserAdapter {
-  constructor() { this.sessions = new Map(); }
+  constructor({ sessionsDir = '' } = {}) {
+    this.sessions = new Map();
+    this.sessionsDir = sessionsDir;
+  }
+
+  sessionFile(projectId) {
+    if (!this.sessionsDir || !/^[\w-]+$/.test(String(projectId || ''))) return null;
+    return path.join(this.sessionsDir, `${projectId}.json`);
+  }
+
+  async hasSavedSession(projectId) {
+    const file = this.sessionFile(projectId);
+    if (!file) return false;
+    try {
+      const info = await stat(file);
+      return info.isFile();
+    } catch {
+      return false;
+    }
+  }
+
+  async saveSession(project) {
+    const existing = this.sessions.get(project.id);
+    if (!existing || existing.page.isClosed()) {
+      throw new Error('활성 로그인 브라우저가 없습니다. 먼저 "로그인 브라우저 열기"에서 로그인한 뒤 저장하세요.');
+    }
+    const file = this.sessionFile(project.id);
+    if (!file) throw new Error('세션 저장 경로를 확인할 수 없습니다.');
+    await mkdir(this.sessionsDir, { recursive: true, mode: 0o700 });
+    const state = await existing.context.storageState();
+    await writeFile(file, JSON.stringify(state, null, 2), { mode: 0o600 });
+    return { saved: true, message: '로그인 세션을 로컬에 안전하게 저장했습니다. 다음 실행에서도 유지됩니다.' };
+  }
+
+  async clearSession(projectId) {
+    const existing = this.sessions.get(projectId);
+    if (existing) {
+      await existing.browser.close().catch(() => {});
+      this.sessions.delete(projectId);
+    }
+    const file = this.sessionFile(projectId);
+    if (file) await rm(file, { force: true }).catch(() => {});
+    return { cleared: true, message: '저장된 로그인 세션을 삭제했습니다.' };
+  }
 
   async session(project, headed = false) {
     const existing = this.sessions.get(project.id);
@@ -38,7 +83,12 @@ export class BrowserAdapter {
     let browser;
     try { browser = await chromium.launch({ headless: !headed }); }
     catch { throw new Error('측정용 브라우저를 실행하지 못했습니다. npm run browser:install로 설치하고 일반 터미널에서 실행하거나 브라우저 확장을 사용하세요.'); }
-    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+    const savedStatePath = (await this.hasSavedSession(project.id)) ? this.sessionFile(project.id) : null;
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 1000 },
+      reducedMotion: 'reduce',
+      ...(savedStatePath ? { storageState: savedStatePath } : {}),
+    });
     await context.route('**/*', async route => {
       const request = route.request();
       if (request.isNavigationRequest() && request.frame() === session.page?.mainFrame() && new URL(request.url()).origin !== new URL(project.baseUrl).origin) return route.abort('blockedbyclient');
@@ -57,6 +107,12 @@ export class BrowserAdapter {
     const response = await page.goto(sameOriginUrl(url, project.baseUrl), { waitUntil: 'domcontentloaded', timeout: 20000 });
     sameOriginUrl(page.url(), project.baseUrl);
     if (response && response.status() >= 400) throw new Error(`대상 서버가 HTTP ${response.status()}를 반환했습니다.`);
+    // Best-effort SPA stabilization: wait briefly for network idle without failing on SSE/WebSocket apps.
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
+    const readySelector = project.captureOptions?.readySelector;
+    if (typeof readySelector === 'string' && readySelector.trim()) {
+      await page.waitForSelector(readySelector.trim(), { state: 'visible', timeout: 8000 }).catch(() => {});
+    }
     await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 2000))]));
     for (const step of steps) {
       const element = page.locator(step.selector);
@@ -70,7 +126,8 @@ export class BrowserAdapter {
       await page.waitForTimeout(200);
       sameOriginUrl(page.url(), project.baseUrl);
     }
-    await page.waitForTimeout(250);
+    const settleMs = Math.min(5000, Math.max(0, Number(project.captureOptions?.settleMs ?? 350)));
+    if (settleMs > 0) await page.waitForTimeout(settleMs);
     return page;
   }
 

@@ -81,6 +81,17 @@ export async function handleProjectsRoute(req, res, url, ctx) {
       project.profileId =
         input.profileMode === 'inherit' ? input.profileId || null : null;
     }
+    if (input.captureOptions && typeof input.captureOptions === 'object') {
+      const readySelector =
+        typeof input.captureOptions.readySelector === 'string'
+          ? input.captureOptions.readySelector.trim().slice(0, 300)
+          : '';
+      const rawSettle = Number(input.captureOptions.settleMs ?? 350);
+      const settleMs = Number.isFinite(rawSettle)
+        ? Math.min(5000, Math.max(0, Math.round(rawSettle)))
+        : 350;
+      project.captureOptions = { readySelector, settleMs };
+    }
     await store.save();
     return sendJson(res, project);
   }
@@ -227,6 +238,25 @@ export async function handleProjectsRoute(req, res, url, ctx) {
 
   if (req.method === 'POST' && action === 'login') {
     return sendJson(res, runJob(project, () => browser.login(project)), 202);
+  }
+
+  if (req.method === 'POST' && action === 'session/save') {
+    if (typeof browser.saveSession !== 'function') {
+      throw errorWithStatus('현재 브라우저 어댑터는 세션 저장을 지원하지 않습니다.', 501);
+    }
+    const result = await browser.saveSession(project);
+    project.hasSavedSession = true;
+    await store.save();
+    return sendJson(res, { ...result, hasSavedSession: true });
+  }
+
+  if (req.method === 'DELETE' && action === 'session') {
+    if (typeof browser.clearSession === 'function') {
+      await browser.clearSession(project.id);
+    }
+    project.hasSavedSession = false;
+    await store.save();
+    return sendJson(res, { cleared: true, hasSavedSession: false });
   }
 
   if (req.method === 'POST' && action === 'capture') {

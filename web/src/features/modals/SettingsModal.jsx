@@ -224,7 +224,7 @@ export function SettingsModal({
                 연결 키 복사
               </Button>
               <Text as="p" size="xs" tone="muted">
-                확장은 현재 보이는 영역의 스크린샷과 DOM을 수집합니다. 다른 탭·스크롤·권한 상태는 각각 수집하세요.
+                확장은 전체 페이지 스크롤 캡처(긴 화면 이어붙이기)와 현재 뷰포트 단독 캡처를 모두 지원합니다.
               </Text>
             </section>
 
@@ -243,9 +243,89 @@ export function SettingsModal({
                 자동 탐색은 링크만 따라가며, 폼 제출이나 저장·삭제 액션을 실행하지 않습니다.
               </Text>
               <Text as="p" size="xs" tone="muted">
-                자동화 브라우저의 로그인은 확장 브라우저와 별개입니다.
+                자동화 브라우저의 로그인은 확장 브라우저와 별개입니다. 로그인 후 세션을 저장하면 서버 재시작 뒤에도 인증 상태가 유지됩니다.
               </Text>
-              {project && <Button onClick={onOpenLogin}>로그인 브라우저 열기</Button>}
+              {project && (
+                <Stack gap={2}>
+                  <Group gap={2} wrap="wrap">
+                    <Button onClick={onOpenLogin}>로그인 브라우저 열기</Button>
+                    <Button
+                      variant="soft"
+                      onClick={() =>
+                        perform('로그인 세션 저장', async () => {
+                          const res = await apiCall(`${base}/session/save`, {});
+                          notify(res.message || '로그인 세션을 저장했습니다.');
+                        })
+                      }
+                    >
+                      로그인 세션 저장
+                    </Button>
+                    {project.hasSavedSession && (
+                      <Button
+                        variant="ghost"
+                        tone="danger"
+                        onClick={() =>
+                          perform('저장된 세션 삭제', async () => {
+                            await apiCall(`${base}/session`, {}, 'DELETE');
+                            notify('저장된 로그인 세션을 삭제했습니다.');
+                          })
+                        }
+                      >
+                        세션 삭제
+                      </Button>
+                    )}
+                  </Group>
+                  <form
+                    onSubmit={submitForm('SPA 안정화 설정 저장', async fields => {
+                      await apiCall(
+                        base,
+                        {
+                          captureOptions: {
+                            readySelector: fields.readySelector || '',
+                            settleMs: Number(fields.settleMs ?? 350),
+                          },
+                        },
+                        'PATCH'
+                      );
+                      notify('SPA 렌더 대기 설정을 저장했습니다.');
+                    })}
+                  >
+                    <Field
+                      label="SPA 준비 완료 선택자"
+                      size="sm"
+                      optional
+                      hint="예: table tbody tr, [data-ready='true']"
+                    >
+                      {field => (
+                        <Input
+                          {...field}
+                          size="sm"
+                          name="readySelector"
+                          defaultValue={project.captureOptions?.readySelector || ''}
+                          placeholder="비워 두면 networkidle 후 자동 측정"
+                        />
+                      )}
+                    </Field>
+                    <Field label="안정화 대기 시간 (ms)" size="sm">
+                      {field => (
+                        <Input
+                          {...field}
+                          size="sm"
+                          type="number"
+                          min={0}
+                          max={5000}
+                          step={50}
+                          name="settleMs"
+                          defaultValue={project.captureOptions?.settleMs ?? 350}
+                        />
+                      )}
+                    </Field>
+                    <Button type="submit" size="sm" variant="soft">
+                      대기 설정 저장
+                    </Button>
+                  </form>
+                </Stack>
+              )}
             </section>
           </SimpleGrid>
           <Callout tone="accent">

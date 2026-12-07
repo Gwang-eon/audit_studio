@@ -25,20 +25,47 @@ export function inspectDom({ tokenRules = [], maxElements = 1200 } = {}) {
     return { x: Math.round((r.left + scrollX) * 100) / 100, y: Math.round((r.top + scrollY) * 100) / 100, width: Math.round(r.width * 100) / 100, height: Math.round(r.height * 100) / 100 };
   };
   const text = element => (element.getAttribute('aria-label') || element.labels?.[0]?.innerText || element.getAttribute('alt') || element.innerText || element.textContent || element.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  const queryAllDeep = (root, cssSelector, seen = new Set(), out = []) => {
+    for (const el of root.querySelectorAll(cssSelector)) {
+      if (!seen.has(el)) {
+        seen.add(el);
+        out.push(el);
+      }
+    }
+    for (const el of root.querySelectorAll('*')) {
+      if (el.shadowRoot) queryAllDeep(el.shadowRoot, cssSelector, seen, out);
+    }
+    return out;
+  };
+  const inferComponentHint = element => {
+    const explicit =
+      element.getAttribute('data-ds-component') ||
+      element.getAttribute('data-component') ||
+      element.getAttribute('data-slot') ||
+      '';
+    if (explicit) return { component: explicit, evidence: 'dom-annotation' };
+    const cls = typeof element.className === 'string' ? element.className : '';
+    const hint =
+      cls.match(/\b(lu-[a-z][a-z0-9-]*|Mui[A-Z][A-Za-z0-9]*|ant-[a-z][a-z0-9-]*|chakra-[a-z][a-z0-9-]*)\b/)?.[1] ||
+      '';
+    return hint
+      ? { component: hint, evidence: 'class-hint' }
+      : { component: '', evidence: 'unmapped' };
+  };
   const query = 'header,nav,main,aside,footer,section,article,form,table,fieldset,h1,h2,h3,h4,button,a,input,select,textarea,label,img,[role],[data-component],[data-ds-component],[data-slot]';
-  const nodes = [...document.querySelectorAll(query)].filter(visible);
+  const nodes = queryAllDeep(document, query).filter(visible);
   const selected = nodes.slice(0, maxElements);
   const nodeIds = new Map(selected.map((element, index) => [element, `el-${index + 1}`]));
   const elements = selected.map(element => {
     const style = getComputedStyle(element);
-    let parent = element.parentElement;
-    while (parent && !nodeIds.has(parent)) parent = parent.parentElement;
-    const component = element.getAttribute('data-ds-component') || element.getAttribute('data-component') || element.getAttribute('data-slot') || '';
+    let parent = element.parentElement || element.getRootNode?.()?.host || null;
+    while (parent && !nodeIds.has(parent)) parent = parent.parentElement || parent.getRootNode?.()?.host || null;
+    const mapped = inferComponentHint(element);
     return {
       id: nodeIds.get(element), parentId: nodeIds.get(parent) || null,
       instanceKey: element.getAttribute('data-audit-key') || null,
       tag: element.localName, role: element.getAttribute('role') || '', name: text(element), selector: selector(element), rect: rect(element),
-      component, componentEvidence: component ? 'dom-annotation' : 'unmapped',
+      component: mapped.component, componentEvidence: mapped.evidence,
       styles: Object.fromEntries(['display','position','gap','row-gap','column-gap','padding-top','padding-right','padding-bottom','padding-left','font-size','line-height','font-family','color','background-color','border-radius','width','height'].map(key => [key, style.getPropertyValue(key)]))
     };
   });

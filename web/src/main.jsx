@@ -10,7 +10,7 @@ import './styles/modals.css';
 
 import { IconButton, Spinner, Text } from '@lucian-seo/lucian-ui/common';
 import { X } from 'lucide-react';
-import { apiCall, setAuthToken, subscribeCaptureEvents } from './api/client.js';
+import { apiCall, setAuthToken, subscribeWorkspaceEvents } from './api/client.js';
 import { TopBar } from './components/TopBar.jsx';
 import { WorkBar } from './components/WorkBar.jsx';
 import {
@@ -65,7 +65,13 @@ function App() {
   const t = createTranslator(display.lang);
 
   const noticeTimer = useRef();
+  const refreshTimer = useRef();
+  const busyRef = useRef(busy);
+  const modalRef = useRef(modal);
   const workspaceRef = useRef();
+
+  busyRef.current = busy;
+  modalRef.current = modal;
 
   useEffect(() => {
     const observer = new ResizeObserver(entries => {
@@ -100,19 +106,36 @@ function App() {
   useEffect(() => {
     refresh().catch(error => notify(error.message));
     let unlisten = () => {};
-    subscribeCaptureEvents(payload => {
-      refresh()
-        .then(() => {
-          if (payload?.projectId) setProjectId(payload.projectId);
-          if (payload?.screenId) setScreenId(payload.screenId);
-          notify(`확장 프로그램에서 새 캡처를 수신했습니다 (${payload?.verdict || 'REVIEW'}).`);
-        })
-        .catch(() => {});
+    let active = true;
+    const scheduleRefresh = () => {
+      clearTimeout(refreshTimer.current);
+      refreshTimer.current = setTimeout(() => {
+        if (!document.hidden && !busyRef.current && !modalRef.current) {
+          refresh().catch(() => {});
+        }
+      }, 150);
+    };
+    subscribeWorkspaceEvents({
+      onCapture: payload => {
+        refresh()
+          .then(() => {
+            if (payload?.projectId) setProjectId(payload.projectId);
+            if (payload?.screenId) setScreenId(payload.screenId);
+            notify(`새 화면 캡처를 수신했습니다 (${payload?.verdict || 'REVIEW'}).`);
+          })
+          .catch(() => {});
+      },
+      onStateChange: () => {
+        scheduleRefresh();
+      },
     }).then(fn => {
-      unlisten = fn;
+      if (active) unlisten = fn;
+      else fn();
     });
     return () => {
+      active = false;
       unlisten();
+      clearTimeout(refreshTimer.current);
       clearTimeout(noticeTimer.current);
     };
   }, []);
@@ -144,13 +167,6 @@ function App() {
       active = false;
     };
   }, [screenId, screen?.lastRunId]);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (!document.hidden && !busy && !modal) refresh().catch(() => {});
-    }, 4000);
-    return () => clearInterval(timer);
-  }, [busy, modal]);
 
   const perform = async (label, operation) => {
     setBusy(label);

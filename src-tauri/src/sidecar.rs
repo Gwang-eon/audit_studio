@@ -167,6 +167,11 @@ fn normalize_run_value(val: &mut Value) {
         obj.insert("screenshot".into(), json!(normalized));
         obj.insert("screenshotUrl".into(), json!(normalized));
     }
+    if let Some(comp) = obj.get_mut("comparison").and_then(|v| v.as_object_mut()) {
+        if let Some(prev) = comp.get("previousScreenshot").and_then(|v| v.as_str()).map(String::from) {
+            comp.insert("previousScreenshot".into(), json!(normalize_screenshot_url(&prev)));
+        }
+    }
 }
 
 impl NodeEngine {
