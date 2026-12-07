@@ -183,6 +183,11 @@ export class BrowserAdapter {
     return path.join(this.sessionsDir, `${projectId}.json`);
   }
 
+  authFile(projectId) {
+    if (!this.sessionsDir || !/^[\w-]+$/.test(String(projectId || ''))) return null;
+    return path.join(this.sessionsDir, `${projectId}.auth.json`);
+  }
+
   async hasSavedSession(projectId) {
     const file = this.sessionFile(projectId);
     if (!file) return false;
@@ -192,6 +197,61 @@ export class BrowserAdapter {
     } catch {
       return false;
     }
+  }
+
+  async loadAuthHeaders(projectId) {
+    const file = this.authFile(projectId);
+    if (!file) return {};
+    try {
+      const raw = JSON.parse(await readFile(file, 'utf8'));
+      const headers = {};
+      if (typeof raw.authorization === 'string' && raw.authorization.trim()) {
+        headers.Authorization = raw.authorization.trim();
+      }
+      if (typeof raw.cookie === 'string' && raw.cookie.trim()) {
+        headers.Cookie = raw.cookie.trim();
+      }
+      if (
+        typeof raw.customHeaderName === 'string' &&
+        /^[A-Za-z0-9-]+$/.test(raw.customHeaderName.trim()) &&
+        typeof raw.customHeaderValue === 'string' &&
+        raw.customHeaderValue.trim()
+      ) {
+        headers[raw.customHeaderName.trim()] = raw.customHeaderValue.trim();
+      }
+      return headers;
+    } catch {
+      return {};
+    }
+  }
+
+  async saveAuthHeaders(projectId, input = {}) {
+    const file = this.authFile(projectId);
+    if (!file) throw new Error('인증 헤더 저장 경로를 확인할 수 없습니다.');
+    const authorization = String(input.authorization || '').trim().slice(0, 4000);
+    const cookie = String(input.cookie || '').trim().slice(0, 8000);
+    const customHeaderName = String(input.customHeaderName || '').trim().slice(0, 100);
+    const customHeaderValue = String(input.customHeaderValue || '').trim().slice(0, 4000);
+    if (customHeaderName && !/^[A-Za-z0-9-]+$/.test(customHeaderName)) {
+      throw new Error('커스텀 헤더 이름은 영문자·숫자·하이픈만 사용할 수 있습니다.');
+    }
+    if (!authorization && !cookie && !(customHeaderName && customHeaderValue)) {
+      await rm(file, { force: true }).catch(() => {});
+      return { saved: false, hasAuthHeaders: false };
+    }
+    await mkdir(this.sessionsDir, { recursive: true, mode: 0o700 });
+    await writeFile(
+      file,
+      JSON.stringify({ authorization, cookie, customHeaderName, customHeaderValue }, null, 2),
+      { mode: 0o600 }
+    );
+    // Reset cached session so the next capture uses the new headers immediately.
+    const existing = this.sessions.get(projectId);
+    if (existing) {
+      await (existing.cleanup ? existing.cleanup() : existing.browser.close()).catch(() => {});
+      this.sessions.delete(projectId);
+    }
+    return { saved: true, hasAuthHeaders: true };
   }
 
   async saveSession(project) {
@@ -215,7 +275,9 @@ export class BrowserAdapter {
     }
     const file = this.sessionFile(projectId);
     if (file) await rm(file, { force: true }).catch(() => {});
-    return { cleared: true, message: '저장된 로그인 세션을 삭제했습니다.' };
+    const authPath = this.authFile(projectId);
+    if (authPath) await rm(authPath, { force: true }).catch(() => {});
+    return { cleared: true, message: '저장된 로그인 세션과 인증 헤더를 삭제했습니다.' };
   }
 
   async session(project, headed = false) {
@@ -248,16 +310,20 @@ export class BrowserAdapter {
       }
     }
     const savedStatePath = (await this.hasSavedSession(project.id)) ? this.sessionFile(project.id) : null;
+    const extraHTTPHeaders = await this.loadAuthHeaders(project.id);
     const context = await browser.newContext({
       viewport: { width: 1440, height: 1000 },
       reducedMotion: 'reduce',
       ...(savedStatePath ? { storageState: savedStatePath } : {}),
+      ...(Object.keys(extraHTTPHeaders).length ? { extraHTTPHeaders } : {}),
     });
-    await context.route('**/*', async route => {
-      const request = route.request();
-      if (request.isNavigationRequest() && request.frame() === session.page?.mainFrame() && new URL(request.url()).origin !== new URL(project.baseUrl).origin) return route.abort('blockedbyclient');
-      return route.continue();
-    });
+    if (!headed) {
+      await context.route('**/*', async route => {
+        const request = route.request();
+        if (request.isNavigationRequest() && request.frame() === session.page?.mainFrame() && new URL(request.url()).origin !== new URL(project.baseUrl).origin) return route.abort('blockedbyclient');
+        return route.continue();
+      });
+    }
     const page = await context.newPage();
     const session = { browser, context, page, headed, cleanup };
     page.on('dialog', dialog => dialog.dismiss());
@@ -295,8 +361,7 @@ export class BrowserAdapter {
     return page;
   }
 
-  async capture(project, screen, viewport, preview) {
-    const page = await this.navigate(project, screen.url, viewport, screen.steps);
+  async capturePage(project, page, requestedUrl, preview) {
     // Prevent infinite Droste mirror nesting when Audit Studio captures itself.
     await page.evaluate(() => {
       const shell = document.querySelector('.audit-shell');
@@ -318,10 +383,41 @@ export class BrowserAdapter {
     } catch (error) { axe = { error: error.message }; }
     const height = Math.min(12000, snapshot.document.height);
     const width = Math.min(4000, snapshot.document.width);
-    // Without fullPage, Playwright clips a document-sized rect to the viewport.
-    // Keep the requested layout viewport while capturing the bounded document.
     const screenshot = await page.screenshot({ type: 'png', fullPage: true, clip: { x: 0, y: 0, width, height }, animations: 'disabled', timeout: 20000 });
-    return { snapshot, axe, screenshot, screenshotBounds: { x: 0, y: 0, width, height }, captureTruncated: snapshot.document.height > height || snapshot.document.width > width };
+    const reqPath = requestedUrl ? new URL(requestedUrl).pathname : '';
+    const landedPath = new URL(snapshot.url).pathname;
+    const authPattern = /\/(login|signin|sign-in|auth|sso|oauth)(\/|$)/i;
+    const authRedirected =
+      Boolean(reqPath) &&
+      reqPath !== landedPath &&
+      !authPattern.test(reqPath) &&
+      authPattern.test(landedPath);
+    return {
+      snapshot,
+      axe,
+      screenshot,
+      screenshotBounds: { x: 0, y: 0, width, height },
+      captureTruncated: snapshot.document.height > height || snapshot.document.width > width,
+      authRedirected,
+      landedUrl: snapshot.url,
+    };
+  }
+
+  async capture(project, screen, viewport, preview) {
+    const page = await this.navigate(project, screen.url, viewport, screen.steps);
+    return this.capturePage(project, page, screen.url, preview);
+  }
+
+  async captureCurrentLoginPage(project, viewport = { width: 1440, height: 1000 }) {
+    const existing = this.sessions.get(project.id);
+    if (!existing || existing.page.isClosed()) {
+      throw new Error('열려 있는 로그인 브라우저가 없습니다. 먼저 "로그인 브라우저 열기"에서 로그인하세요.');
+    }
+    sameOriginUrl(existing.page.url(), project.baseUrl);
+    await this.saveSession(project).catch(() => {});
+    await existing.page.setViewportSize(viewport);
+    await existing.page.waitForTimeout(250);
+    return this.capturePage(project, existing.page, existing.page.url());
   }
 
   async discover(project, { maxPages = 12, depth = 2 }, progress) {
@@ -350,10 +446,26 @@ export class BrowserAdapter {
     return { screens, errors, limited: queue.length > 0 };
   }
 
-  async login(project) {
+  async login(project, { onSessionSaved } = {}) {
     const { page } = await this.session(project, true);
-    await page.goto(project.baseUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
-    return { message: '열린 브라우저에서 로그인하세요. 이 서버 실행 중의 측정 세션에만 유지됩니다.' };
+    const targetOrigin = new URL(project.baseUrl).origin;
+    let saveTimer = null;
+    const autoSave = () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          if (page.isClosed()) return;
+          if (new URL(page.url()).origin !== targetOrigin) return;
+          await this.saveSession(project);
+          onSessionSaved?.();
+        } catch {}
+      }, 800);
+    };
+    page.on('framenavigated', frame => {
+      if (frame === page.mainFrame()) autoSave();
+    });
+    await page.goto(project.loginUrl || project.baseUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    return { message: '열린 브라우저에서 로그인하세요. 로그인 후 이동하면 인증 세션이 자동으로 로컬에 저장됩니다.' };
   }
 
   async close() {

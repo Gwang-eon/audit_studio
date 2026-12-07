@@ -1,7 +1,7 @@
 import React from 'react';
 import { Avatar, IconButton, Input, Kbd, Select, Text } from '@lucian-seo/lucian-ui/common';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
-import { Box, Code2, LayoutGrid, Plus, Ruler, Scan, Search } from 'lucide-react';
+import { Box, Code2, KeyRound, LayoutGrid, Plus, Ruler, Scan, Search } from 'lucide-react';
 import { LABELS } from '../../api/client.js';
 import { Button, statusToTone } from '../../components/Primitives.jsx';
 import { createTranslator } from '../../i18n.js';
@@ -70,6 +70,13 @@ export function ScreenSidebar({
           <Ruler size={15} aria-hidden="true" />
           <span>{t('redlineSpecs')}</span>
           <span className="registry-nav-count">{project?.tokens.length || '—'}</span>
+        </button>
+        <button type="button" onClick={() => onOpenModal('connection')} disabled={!project}>
+          <KeyRound size={15} aria-hidden="true" />
+          <span>인증 · 로그인</span>
+          <span className="registry-nav-count">
+            {project?.hasSavedSession || project?.hasAuthHeaders ? '연결됨' : '미설정'}
+          </span>
         </button>
       </nav>
 

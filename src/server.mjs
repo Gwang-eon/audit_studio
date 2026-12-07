@@ -235,8 +235,19 @@ export async function createApp({
       screenshotBounds: capture.screenshotBounds,
       imageEvidence,
       captureTruncated: capture.captureTruncated || false,
+      authRedirected: Boolean(capture.authRedirected),
       ...extra,
     });
+    if (capture.authRedirected) {
+      run.checks.unshift({
+        id: 'auth-redirect',
+        name: '로그인 페이지 리다이렉트 감지',
+        status: 'review',
+        source: 'measurement',
+        note: `요청한 화면(${screen.url}) 대신 로그인 페이지(${capture.landedUrl})가 열렸습니다. 사이드바의 "인증 · 로그인"에서 먼저 로그인하세요.`,
+      });
+      run.verdict = runVerdict(run);
+    }
 
     const previous = [...store.data.runs]
       .reverse()
@@ -285,6 +296,7 @@ export async function createApp({
     runJob,
     addScreen,
     saveCapture,
+    broadcastEvent,
   };
 
   const server = http.createServer(async (req, res) => {

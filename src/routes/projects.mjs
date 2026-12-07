@@ -14,11 +14,16 @@ export async function handleProjectsRoute(req, res, url, ctx) {
   if (req.method === 'POST' && url.pathname === '/api/projects') {
     const input = await readJsonBody(req);
     const baseUrl = targetUrl(input.baseUrl);
+    const loginUrl =
+      typeof input.loginUrl === 'string' && input.loginUrl.trim()
+        ? targetUrl(input.loginUrl.trim())
+        : '';
     const inventory = await inspectProject(input.directory || '');
     const project = {
       id: randomUUID(),
       name: String(input.name || inventory.name || new URL(baseUrl).host).slice(0, 100),
       baseUrl,
+      loginUrl,
       directory: inventory.directory,
       profileMode: input.profileMode === 'inherit' ? 'inherit' : 'standalone',
       profileId: input.profileMode === 'inherit' ? input.profileId || null : null,
@@ -30,6 +35,8 @@ export async function handleProjectsRoute(req, res, url, ctx) {
       screens: [],
       navigation: [],
       connectedAt: null,
+      hasSavedSession: false,
+      hasAuthHeaders: false,
     };
     addScreen(project, { url: baseUrl, name: '시작 화면' });
     store.data.projects.push(project);
@@ -80,6 +87,12 @@ export async function handleProjectsRoute(req, res, url, ctx) {
       project.profileMode = input.profileMode;
       project.profileId =
         input.profileMode === 'inherit' ? input.profileId || null : null;
+    }
+    if (input.loginUrl !== undefined) {
+      project.loginUrl =
+        typeof input.loginUrl === 'string' && input.loginUrl.trim()
+          ? targetUrl(input.loginUrl.trim())
+          : '';
     }
     if (input.captureOptions && typeof input.captureOptions === 'object') {
       const readySelector =
@@ -237,7 +250,58 @@ export async function handleProjectsRoute(req, res, url, ctx) {
   }
 
   if (req.method === 'POST' && action === 'login') {
-    return sendJson(res, runJob(project, () => browser.login(project)), 202);
+    return sendJson(
+      res,
+      runJob(project, () =>
+        browser.login(project, {
+          onSessionSaved: () => {
+            project.hasSavedSession = true;
+            store.save().catch(() => {});
+            ctx.broadcastEvent?.('state-changed', {
+              method: 'POST',
+              path: `/api/projects/${project.id}/session/save`,
+            });
+          },
+        })
+      ),
+      202
+    );
+  }
+
+  if (req.method === 'POST' && action === 'login/capture-current') {
+    const input = await readJsonBody(req);
+    const width = Math.min(2560, Math.max(320, Number(input.width || 1440)));
+    const height = Math.min(2000, Math.max(400, Number(input.height || 1000)));
+    return sendJson(
+      res,
+      runJob(project, async progress => {
+        progress('열린 로그인 브라우저의 현재 화면 수집 중');
+        const effective = resolveEffectivePolicy(project, store.data.profiles);
+        const capture = await browser.captureCurrentLoginPage(
+          { ...project, tokens: effective.tokens },
+          { width, height }
+        );
+        project.hasSavedSession = true;
+        const screen = addScreen(project, {
+          url: capture.snapshot.url,
+          name: capture.snapshot.title || new URL(capture.snapshot.url).pathname,
+        });
+        const run = await saveCapture(project, screen, capture, 'playwright');
+        return { runs: [run.id] };
+      }),
+      202
+    );
+  }
+
+  if (req.method === 'POST' && action === 'auth-headers') {
+    if (typeof browser.saveAuthHeaders !== 'function') {
+      throw errorWithStatus('현재 브라우저 어댑터는 인증 헤더 저장을 지원하지 않습니다.', 501);
+    }
+    const input = await readJsonBody(req);
+    const result = await browser.saveAuthHeaders(project.id, input);
+    project.hasAuthHeaders = Boolean(result.hasAuthHeaders);
+    await store.save();
+    return sendJson(res, result);
   }
 
   if (req.method === 'POST' && action === 'session/save') {
@@ -255,8 +319,9 @@ export async function handleProjectsRoute(req, res, url, ctx) {
       await browser.clearSession(project.id);
     }
     project.hasSavedSession = false;
+    project.hasAuthHeaders = false;
     await store.save();
-    return sendJson(res, { cleared: true, hasSavedSession: false });
+    return sendJson(res, { cleared: true, hasSavedSession: false, hasAuthHeaders: false });
   }
 
   if (req.method === 'POST' && action === 'capture') {

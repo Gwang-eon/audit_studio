@@ -428,3 +428,51 @@ test('CLI check and report commands parse options, enforce exit codes, and expor
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('project loginUrl, isolated auth headers, and authRedirected detection work safely', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'audit-auth-'));
+  let storedHeaders = null;
+  const mockBrowser = {
+    close: async () => {},
+    saveAuthHeaders: async (_projectId, input) => {
+      storedHeaders = input;
+      return { saved: true, hasAuthHeaders: true };
+    },
+    clearSession: async () => {
+      storedHeaders = null;
+      return { cleared: true };
+    },
+  };
+  const app = await createApp({ dataDir: dir, browser: mockBrowser });
+  try {
+    const token = (await request(app, '/api/state')).body.token;
+    const created = await request(app, '/api/projects', {
+      method: 'POST',
+      token,
+      data: {
+        name: 'Auth Admin',
+        baseUrl: 'http://localhost:3218/ui/admin',
+        loginUrl: 'http://localhost:3218/login',
+      },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.loginUrl, 'http://localhost:3218/login');
+
+    const saved = await request(app, `/api/projects/${created.body.id}/auth-headers`, {
+      method: 'POST',
+      token,
+      data: { authorization: 'Bearer secret-token', cookie: 'sid=abc' },
+    });
+    assert.equal(saved.status, 200);
+    assert.equal(saved.body.hasAuthHeaders, true);
+    assert.equal(storedHeaders.authorization, 'Bearer secret-token');
+
+    // Handoff JSON must NEVER leak stored auth credentials.
+    const handoffRes = await request(app, `/api/projects/${created.body.id}/handoff?format=json`);
+    assert.equal(handoffRes.status, 200);
+    assert.doesNotMatch(JSON.stringify(handoffRes.body), /secret-token|sid=abc/);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

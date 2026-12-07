@@ -196,6 +196,11 @@ function App() {
       const next = await apiCall(`/api/runs/${job.result.runs[0]}`);
       setScreenId(next.screenId);
       setRun(next);
+      if (next.authRedirected) {
+        notify(
+          '로그인 페이지로 리다이렉트되었습니다. 사이드바의 "인증 · 로그인"에서 먼저 로그인하세요.'
+        );
+      }
     }
     if (job.result?.message) notify(job.result.message);
   };
@@ -551,10 +556,23 @@ function App() {
             setProjectId={setProjectId}
             setScreenId={setScreenId}
             setRun={setRun}
-            onOpenLogin={() =>
-              perform('자동화 브라우저 열기', async () =>
-                waitJob(await apiCall(`${projectPath}/login`, {}))
-              )
+            onOpenLogin={targetProjId => {
+              const pathPrefix = targetProjId ? `/api/projects/${targetProjId}` : projectPath;
+              if (!pathPrefix) return;
+              perform('로그인 브라우저 열기', async () =>
+                waitJob(await apiCall(`${pathPrefix}/login`, {}))
+              );
+            }}
+            onCaptureLoginPage={() =>
+              perform('열린 로그인 창 현재 화면 수집', async () => {
+                await waitJob(
+                  await apiCall(`${projectPath}/login/capture-current`, {
+                    width: Number(width),
+                    height: Number(height),
+                  })
+                );
+                setModal(null);
+              })
             }
           />
         )

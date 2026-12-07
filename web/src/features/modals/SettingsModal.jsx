@@ -51,9 +51,11 @@ export function SettingsModal({
   setScreenId,
   setRun,
   onOpenLogin,
+  onCaptureLoginPage,
 }) {
   const type = typeof modal === 'string' ? modal : modal.type;
   const [projectDir, setProjectDir] = useState('');
+  const [openLoginAfterCreate, setOpenLoginAfterCreate] = useState(false);
   const [skillTab, setSkillTab] = useState('registered');
   const [skillFiles, setSkillFiles] = useState([]);
   const [skillRole, setSkillRole] = useState('ux-audit');
@@ -93,6 +95,9 @@ export function SettingsModal({
               setProjectId(created.id);
               setScreenId(created.screens[0].id);
               close();
+              if (openLoginAfterCreate) {
+                onOpenLogin?.(created.id);
+              }
             })}
           >
             <Field label="프로젝트 이름" optional>
@@ -103,6 +108,27 @@ export function SettingsModal({
                 <Input {...field} name="baseUrl" type="url" placeholder="http://localhost:3000" />
               )}
             </Field>
+            <Field
+              label="로그인 페이지 URL"
+              optional
+              hint="로그인이 필요한 앱이면 로그인 주소를 미리 등록하세요 (예: http://localhost:3218/login)"
+            >
+              {field => (
+                <Input
+                  {...field}
+                  name="loginUrl"
+                  type="url"
+                  placeholder="비워 두면 시작 URL로 열립니다"
+                />
+              )}
+            </Field>
+            <Checkbox
+              size="sm"
+              checked={openLoginAfterCreate}
+              onChange={e => setOpenLoginAfterCreate(e.target.checked)}
+            >
+              등록 직후 로그인 브라우저를 열어 인증 세션 먼저 연결
+            </Checkbox>
             <Field
               label="프로젝트 폴더"
               optional
@@ -243,12 +269,31 @@ export function SettingsModal({
                 자동 탐색은 링크만 따라가며, 폼 제출이나 저장·삭제 액션을 실행하지 않습니다.
               </Text>
               <Text as="p" size="xs" tone="muted">
-                자동화 브라우저의 로그인은 확장 브라우저와 별개입니다. 로그인 후 세션을 저장하면 서버 재시작 뒤에도 인증 상태가 유지됩니다.
+                로그인 브라우저에서 로그인하면 인증 세션이 자동으로 로컬(0600)에 저장되어, 창을 닫거나 서버를 재시작해도 로그인 이후 화면을 계속 수집할 수 있습니다.
               </Text>
               {project && (
                 <Stack gap={2}>
+                  <Callout tone={project.hasSavedSession || project.hasAuthHeaders ? 'success' : 'neutral'}>
+                    인증 상태:{' '}
+                    <strong>
+                      {project.hasSavedSession
+                        ? '로그인 세션 저장됨'
+                        : project.hasAuthHeaders
+                          ? '인증 헤더 등록됨'
+                          : '미연결 (로그인이 필요한 앱은 먼저 로그인하세요)'}
+                    </strong>
+                  </Callout>
                   <Group gap={2} wrap="wrap">
-                    <Button onClick={onOpenLogin}>로그인 브라우저 열기</Button>
+                    <Button primary onClick={() => onOpenLogin?.(project.id)}>
+                      로그인 브라우저 열기
+                    </Button>
+                    <Button
+                      variant="soft"
+                      tone="accent"
+                      onClick={() => onCaptureLoginPage?.()}
+                    >
+                      열린 로그인 창 현재 화면 수집
+                    </Button>
                     <Button
                       variant="soft"
                       onClick={() =>
@@ -258,28 +303,29 @@ export function SettingsModal({
                         })
                       }
                     >
-                      로그인 세션 저장
+                      세션 수동 저장
                     </Button>
-                    {project.hasSavedSession && (
+                    {(project.hasSavedSession || project.hasAuthHeaders) && (
                       <Button
                         variant="ghost"
                         tone="danger"
                         onClick={() =>
                           perform('저장된 세션 삭제', async () => {
                             await apiCall(`${base}/session`, {}, 'DELETE');
-                            notify('저장된 로그인 세션을 삭제했습니다.');
+                            notify('저장된 로그인 세션과 인증 헤더를 삭제했습니다.');
                           })
                         }
                       >
-                        세션 삭제
+                        세션 초기화
                       </Button>
                     )}
                   </Group>
                   <form
-                    onSubmit={submitForm('SPA 안정화 설정 저장', async fields => {
+                    onSubmit={submitForm('로그인 URL · SPA 설정 저장', async fields => {
                       await apiCall(
                         base,
                         {
+                          loginUrl: fields.loginUrl || '',
                           captureOptions: {
                             readySelector: fields.readySelector || '',
                             settleMs: Number(fields.settleMs ?? 350),
@@ -287,9 +333,26 @@ export function SettingsModal({
                         },
                         'PATCH'
                       );
-                      notify('SPA 렌더 대기 설정을 저장했습니다.');
+                      notify('로그인 URL 및 SPA 대기 설정을 저장했습니다.');
                     })}
                   >
+                    <Field
+                      label="로그인 페이지 URL"
+                      size="sm"
+                      optional
+                      hint="로그인 브라우저를 열 때 처음 이동할 주소"
+                    >
+                      {field => (
+                        <Input
+                          {...field}
+                          size="sm"
+                          type="url"
+                          name="loginUrl"
+                          defaultValue={project.loginUrl || ''}
+                          placeholder={project.baseUrl}
+                        />
+                      )}
+                    </Field>
                     <Field
                       label="SPA 준비 완료 선택자"
                       size="sm"
@@ -321,9 +384,43 @@ export function SettingsModal({
                       )}
                     </Field>
                     <Button type="submit" size="sm" variant="soft">
-                      대기 설정 저장
+                      URL · 대기 설정 저장
                     </Button>
                   </form>
+                  <Disclosure summary="고급: Bearer 토큰 / Cookie 헤더 사전 등록 (로컬 전용)">
+                    <form
+                      onSubmit={submitForm('인증 헤더 저장', async fields => {
+                        await apiCall(`${base}/auth-headers`, fields);
+                        notify('인증 헤더를 로컬(0600)에 저장했습니다. 리포트 내보내기에는 포함되지 않습니다.');
+                      })}
+                    >
+                      <Field label="Authorization 헤더" size="sm" optional>
+                        {field => (
+                          <Input
+                            {...field}
+                            size="sm"
+                            type="password"
+                            name="authorization"
+                            placeholder="Bearer eyJhbGci..."
+                          />
+                        )}
+                      </Field>
+                      <Field label="Cookie 헤더" size="sm" optional>
+                        {field => (
+                          <Input
+                            {...field}
+                            size="sm"
+                            type="password"
+                            name="cookie"
+                            placeholder="session_id=...; theme=light"
+                          />
+                        )}
+                      </Field>
+                      <Button type="submit" size="sm" variant="soft">
+                        인증 헤더 저장
+                      </Button>
+                    </form>
+                  </Disclosure>
                 </Stack>
               )}
             </section>
