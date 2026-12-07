@@ -94,6 +94,7 @@ async function launchWslWindowsBrowser(chromium, headed) {
   const args = [
     '--remote-debugging-port=0',
     '--remote-debugging-address=127.0.0.1',
+    '--host-resolver-rules=MAP localhost 127.0.0.1',
     `--user-data-dir=${profileDirWin}`,
     '--no-first-run',
     '--no-default-browser-check',
