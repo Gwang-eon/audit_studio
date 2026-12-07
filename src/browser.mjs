@@ -1,8 +1,152 @@
 import { createRequire } from 'node:module';
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inspectDom } from './inspect-dom.mjs';
 import { sameOriginUrl } from './project.mjs';
+
+function isWslEnvironment() {
+  if (process.platform !== 'linux') return false;
+  if (process.env.WSL_DISTRO_NAME || process.env.WSL_INTEROP) return true;
+  try {
+    return /microsoft/i.test(readFileSync('/proc/version', 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+async function isFile(filePath) {
+  try {
+    return (await stat(filePath)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+async function findWslWindowsBrowser() {
+  if (process.env.AUDIT_STUDIO_BROWSER_PATH && (await isFile(process.env.AUDIT_STUDIO_BROWSER_PATH))) {
+    return process.env.AUDIT_STUDIO_BROWSER_PATH;
+  }
+
+  let users = [];
+  try {
+    const entries = await readdir('/mnt/c/Users', { withFileTypes: true });
+    users = entries
+      .filter(e => e.isDirectory() && !['Public', 'Default', 'Default User', 'All Users'].includes(e.name))
+      .map(e => e.name);
+  } catch {}
+
+  // 1. Prefer Windows C: Playwright Chromium cache (newest revision first).
+  for (const user of users) {
+    const pwRoot = `/mnt/c/Users/${user}/AppData/Local/ms-playwright`;
+    try {
+      const dirs = (await readdir(pwRoot, { withFileTypes: true }))
+        .filter(e => e.isDirectory() && /^chromium-\d+$/.test(e.name))
+        .map(e => e.name)
+        .sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
+      for (const dir of dirs) {
+        for (const sub of ['chrome-win64/chrome.exe', 'chrome-win/chrome.exe']) {
+          const candidate = path.join(pwRoot, dir, sub);
+          if (await isFile(candidate)) return candidate;
+        }
+      }
+    } catch {}
+  }
+
+  // 2. Fall back to Windows Chrome / Edge on C:.
+  const fallbacks = [
+    '/mnt/c/Program Files/Google/Chrome/Application/chrome.exe',
+    '/mnt/c/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    ...users.map(u => `/mnt/c/Users/${u}/AppData/Local/Google/Chrome/Application/chrome.exe`),
+    '/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    '/mnt/c/Program Files/Microsoft/Edge/Application/msedge.exe',
+  ];
+  for (const candidate of fallbacks) {
+    if (await isFile(candidate)) return candidate;
+  }
+  return null;
+}
+
+function toWindowsPath(mntPath) {
+  const match = mntPath.match(/^\/mnt\/([a-zA-Z])\/(.*)$/);
+  if (!match) return mntPath;
+  return `${match[1].toUpperCase()}:\\${match[2].replace(/\//g, '\\')}`;
+}
+
+async function launchWslWindowsBrowser(chromium, headed) {
+  const winExe = await findWslWindowsBrowser();
+  if (!winExe) {
+    throw new Error(
+      'WSL 환경에서는 GPU 보호를 위해 리눅스 Chrome 대신 Windows C: 드라이브의 Playwright/Chrome을 사용합니다. Windows에서 Chrome 또는 `npx playwright install chromium`을 설치하거나 AUDIT_STUDIO_BROWSER_PATH를 지정하세요.'
+    );
+  }
+
+  const userMatch = winExe.match(/^\/mnt\/c\/Users\/([^/]+)\//);
+  const profileBase = userMatch
+    ? `/mnt/c/Users/${userMatch[1]}/AppData/Local/Temp`
+    : '/mnt/c/Windows/Temp';
+  const profileDirMnt = path.join(profileBase, `audit-studio-cdp-${randomUUID().slice(0, 8)}`);
+  await mkdir(profileDirMnt, { recursive: true });
+  const profileDirWin = toWindowsPath(profileDirMnt);
+
+  const args = [
+    '--remote-debugging-port=0',
+    '--remote-debugging-address=127.0.0.1',
+    `--user-data-dir=${profileDirWin}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-background-networking',
+    ...(headed ? [] : ['--headless=new']),
+  ];
+  const child = spawn(winExe, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+
+  let wsUrl = '';
+  child.stderr.on('data', chunk => {
+    if (wsUrl) return;
+    const match = chunk.toString('utf8').match(/DevTools listening on (ws:\/\/[^\s]+)/);
+    if (match) wsUrl = match[1];
+  });
+
+  for (let i = 0; i < 60 && !wsUrl; i += 1) {
+    if (child.exitCode !== null) break;
+    try {
+      const activePort = (await readFile(path.join(profileDirMnt, 'DevToolsActivePort'), 'utf8'))
+        .trim()
+        .split(/\r?\n/);
+      if (activePort.length >= 2 && /^\d+$/.test(activePort[0])) {
+        wsUrl = `ws://127.0.0.1:${activePort[0]}${activePort[1]}`;
+        break;
+      }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+
+  if (!wsUrl) {
+    try {
+      child.kill();
+    } catch {}
+    await rm(profileDirMnt, { recursive: true, force: true }).catch(() => {});
+    throw new Error(
+      `Windows 브라우저(${winExe}) CDP 시작에 실패했습니다. WSL mirrored 네트워크 또는 방화벽 설정을 확인하세요.`
+    );
+  }
+
+  const browser = await chromium.connectOverCDP(wsUrl);
+  const cleanup = async () => {
+    try {
+      const cdp = await browser.newBrowserCDPSession();
+      await cdp.send('Browser.close').catch(() => {});
+    } catch {}
+    await browser.close().catch(() => {});
+    try {
+      child.kill();
+    } catch {}
+    await rm(profileDirMnt, { recursive: true, force: true }).catch(() => {});
+  };
+  return { browser, cleanup };
+}
 
 const require = createRequire(import.meta.url);
 
@@ -65,7 +209,7 @@ export class BrowserAdapter {
   async clearSession(projectId) {
     const existing = this.sessions.get(projectId);
     if (existing) {
-      await existing.browser.close().catch(() => {});
+      await (existing.cleanup ? existing.cleanup() : existing.browser.close()).catch(() => {});
       this.sessions.delete(projectId);
     }
     const file = this.sessionFile(projectId);
@@ -76,13 +220,32 @@ export class BrowserAdapter {
   async session(project, headed = false) {
     const existing = this.sessions.get(project.id);
     if (existing && !existing.page.isClosed() && (!headed || existing.headed)) return existing;
-    if (existing) await existing.browser.close();
+    if (existing) {
+      await (existing.cleanup ? existing.cleanup() : existing.browser.close()).catch(() => {});
+    }
     let chromium;
     try { ({ chromium } = await import('playwright')); }
     catch { throw new Error('Playwright는 선택 기능입니다. npm install playwright 후 npm run browser:install을 실행하거나 브라우저 확장으로 수집하세요.'); }
     let browser;
-    try { browser = await chromium.launch({ headless: !headed }); }
-    catch { throw new Error('측정용 브라우저를 실행하지 못했습니다. npm run browser:install로 설치하고 일반 터미널에서 실행하거나 브라우저 확장을 사용하세요.'); }
+    let cleanup = null;
+    if (isWslEnvironment() && process.env.AUDIT_STUDIO_ALLOW_WSL_LINUX_BROWSER !== '1') {
+      ({ browser, cleanup } = await launchWslWindowsBrowser(chromium, headed));
+    } else {
+      try {
+        const launchOpts = {
+          headless: !headed,
+          ...(process.env.AUDIT_STUDIO_BROWSER_PATH
+            ? { executablePath: process.env.AUDIT_STUDIO_BROWSER_PATH }
+            : {}),
+        };
+        browser = await chromium.launch(launchOpts);
+      } catch (error) {
+        const detail = String(error?.message || '').split('\n')[0];
+        throw new Error(
+          `측정용 브라우저를 실행하지 못했습니다 (${detail}). npm run browser:install로 설치하거나 브라우저 확장을 사용하세요.`
+        );
+      }
+    }
     const savedStatePath = (await this.hasSavedSession(project.id)) ? this.sessionFile(project.id) : null;
     const context = await browser.newContext({
       viewport: { width: 1440, height: 1000 },
@@ -95,7 +258,7 @@ export class BrowserAdapter {
       return route.continue();
     });
     const page = await context.newPage();
-    const session = { browser, context, page, headed };
+    const session = { browser, context, page, headed, cleanup };
     page.on('dialog', dialog => dialog.dismiss());
     this.sessions.set(project.id, session);
     return session;
@@ -193,7 +356,11 @@ export class BrowserAdapter {
   }
 
   async close() {
-    await Promise.allSettled([...this.sessions.values()].map(session => session.browser.close()));
+    await Promise.allSettled(
+      [...this.sessions.values()].map(session =>
+        session.cleanup ? session.cleanup() : session.browser.close()
+      )
+    );
     this.sessions.clear();
   }
 }
