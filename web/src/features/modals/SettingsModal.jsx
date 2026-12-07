@@ -715,8 +715,8 @@ export function SettingsModal({
           <Callout tone="neutral">
             {run ? '현재 선택한 실행' : '프로젝트 화면별 최신 실행'}을 내보냅니다. 스크린샷은 실제 캡처를 별도로 첨부하세요. 검수 데이터는 로컬에 저장됩니다.
           </Callout>
-          {run && (
-            <Button href={run.screenshot} iconStart={Download}>
+          {run && (run.screenshot || run.screenshotUrl) && (
+            <Button href={run.screenshot || run.screenshotUrl} iconStart={Download}>
               현재 화면 PNG 다운로드
             </Button>
           )}

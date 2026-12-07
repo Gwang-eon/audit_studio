@@ -213,6 +213,7 @@ pub fn evaluate_capture(
         "viewport": viewport,
         "document": doc,
         "policyKey": compute_policy_key(project, profiles),
+        "screenshot": screenshot_url,
         "screenshotUrl": screenshot_url,
         "elements": snapshot.get("elements").cloned().unwrap_or_else(|| json!([])),
         "actions": snapshot.get("actions").cloned().unwrap_or_else(|| json!([])),

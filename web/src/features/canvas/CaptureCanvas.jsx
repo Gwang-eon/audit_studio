@@ -143,7 +143,7 @@ export function CaptureCanvas({
             tabIndex={0}
           >
             <div className="capture-frame" style={{ width: bounds.width * scale }}>
-              <img src={run.screenshot} alt={`${run.title} 실제 화면 캡처`} />
+              <img src={run.screenshot || run.screenshotUrl} alt={`${run.title} 실제 화면 캡처`} />
               <svg
                 className="capture-overlay"
                 viewBox={`0 0 ${bounds.width} ${bounds.height}`}

@@ -5,7 +5,7 @@ pub mod models;
 pub mod store;
 
 use crate::audit::{build_handoff_markdown, validate_http_url};
-use crate::bridge::spawn_local_bridge;
+use crate::bridge::{normalize_screenshot_url, spawn_local_bridge};
 use crate::capture::find_system_browser;
 use crate::models::{compute_run_verdict, resolve_effective_policy, RuleProfile};
 use crate::store::Store;
@@ -19,6 +19,22 @@ use uuid::Uuid;
 
 pub struct AppState {
     pub store: Arc<Mutex<Store>>,
+}
+
+fn normalize_run_screenshot(run: &mut Value) {
+    let Some(obj) = run.as_object_mut() else {
+        return;
+    };
+    let raw = obj
+        .get("screenshot")
+        .and_then(|v| v.as_str())
+        .or_else(|| obj.get("screenshotUrl").and_then(|v| v.as_str()))
+        .map(String::from);
+    if let Some(url) = raw {
+        let normalized = normalize_screenshot_url(&url);
+        obj.insert("screenshot".into(), json!(normalized));
+        obj.insert("screenshotUrl".into(), json!(normalized));
+    }
 }
 
 fn resolve_workspace_dir(app: &tauri::AppHandle) -> PathBuf {
@@ -324,10 +340,12 @@ async fn api_dispatch(
         let action = parts.get(1).copied();
 
         if method == "GET" && action.is_none() {
-            let run = store
+            let mut run = store
                 .find_run(run_id)
-                .ok_or_else(|| "검수 기록을 찾을 수 없습니다.".to_string())?;
-            return Ok(run.clone());
+                .ok_or_else(|| "검수 기록을 찾을 수 없습니다.".to_string())?
+                .clone();
+            normalize_run_screenshot(&mut run);
+            return Ok(run);
         }
 
         if method == "PATCH" && action == Some("findings") {
@@ -352,8 +370,9 @@ async fn api_dispatch(
             }
             let verdict = compute_run_verdict(run);
             run["verdict"] = json!(verdict);
-            let updated = run.clone();
+            let mut updated = run.clone();
             store.save(Some(run_id))?;
+            normalize_run_screenshot(&mut updated);
             return Ok(updated);
         }
     }
@@ -383,6 +402,7 @@ pub fn run() {
                     .status(200)
                     .header("Content-Type", "image/png")
                     .header("Cache-Control", "no-store")
+                    .header("Access-Control-Allow-Origin", "*")
                     .body(bytes)
                     .unwrap(),
                 Err(_) => http::Response::builder()

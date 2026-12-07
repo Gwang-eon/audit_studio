@@ -21,6 +21,43 @@ pub struct BridgeState {
     pub app: AppHandle,
 }
 
+/// Builds the platform-appropriate custom URI scheme URL for a captured PNG.
+/// Windows WebView2 serves custom protocols at `http://<scheme>.localhost/`,
+/// while macOS/Linux WebViews serve them at `<scheme>://localhost/`.
+pub fn capture_screenshot_url(run_id: &str) -> String {
+    if cfg!(target_os = "windows") {
+        format!("http://audit-capture.localhost/{run_id}.png")
+    } else {
+        format!("audit-capture://localhost/{run_id}.png")
+    }
+}
+
+/// Normalizes a stored screenshot reference (from Node `/captures/`, macOS `audit-capture://`,
+/// or Windows `http://audit-capture.localhost/`) to the current platform's Tauri protocol URL.
+pub fn normalize_screenshot_url(raw: &str) -> String {
+    let filename = raw
+        .strip_prefix("audit-capture://localhost/")
+        .or_else(|| raw.strip_prefix("http://audit-capture.localhost/"))
+        .or_else(|| raw.strip_prefix("https://audit-capture.localhost/"))
+        .or_else(|| raw.strip_prefix("/captures/"));
+
+    if let Some(name) = filename {
+        if name.ends_with(".png")
+            && !name.contains('/')
+            && !name.contains('\\')
+            && !name.contains("..")
+        {
+            return if cfg!(target_os = "windows") {
+                format!("http://audit-capture.localhost/{name}")
+            } else {
+                format!("audit-capture://localhost/{name}")
+            };
+        }
+    }
+
+    raw.to_string()
+}
+
 fn check_bearer(headers: &HeaderMap, expected_token: &str) -> Result<(), (StatusCode, Json<Value>)> {
     let auth = headers
         .get("authorization")
@@ -185,7 +222,7 @@ async fn receive_bridge_capture(
         .get("axe")
         .cloned()
         .unwrap_or_else(|| json!({ "error": "접근성 검사 결과 없음" }));
-    let screenshot_url = format!("audit-capture://localhost/{run_id}.png");
+    let screenshot_url = capture_screenshot_url(&run_id);
     let run = evaluate_capture(
         &project_clone,
         &store.profiles,
@@ -252,4 +289,28 @@ pub fn spawn_local_bridge(store: Arc<Mutex<Store>>, app: AppHandle) {
             let _ = axum::serve(listener, router).await;
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_cross_platform_capture_urls() {
+        let expected = capture_screenshot_url("run-123");
+        assert_eq!(normalize_screenshot_url("/captures/run-123.png"), expected);
+        assert_eq!(
+            normalize_screenshot_url("audit-capture://localhost/run-123.png"),
+            expected
+        );
+        assert_eq!(
+            normalize_screenshot_url("http://audit-capture.localhost/run-123.png"),
+            expected
+        );
+        // Rejects path traversal attempts without rewriting them into protocol URLs.
+        assert_eq!(
+            normalize_screenshot_url("/captures/../secret.png"),
+            "/captures/../secret.png"
+        );
+    }
 }

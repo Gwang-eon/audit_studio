@@ -1,6 +1,6 @@
 [package]
 name = "audit-studio"
-version = "0.2.0"
+version = "0.2.1"
 description = "Local-first UI/UX audit, redline spec, and rule profile desktop studio"
 authors = ["Audit Studio"]
 edition = "2021"

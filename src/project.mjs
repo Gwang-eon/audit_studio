@@ -180,7 +180,7 @@ export async function inspectProject(directory) {
         if ((await stat(full)).size > 400000) continue;
         const source = await readFile(full, 'utf8');
         for (const match of source.matchAll(/(?:import|export)\s+([^;]*?)\s+from\s*['"]([^'"]+)['"]/g)) {
-          const hit = { file: path.relative(root, full), line: source.slice(0, match.index).split('\n').length, symbols: match[1].trim().slice(0, 500), specifier: match[2] };
+          const hit = { file: path.relative(root, full).split(path.sep).join('/'), line: source.slice(0, match.index).split('\n').length, symbols: match[1].trim().slice(0, 500), specifier: match[2] };
           imports.push(hit);
           const pkg = packages.find(item => hit.specifier === item.name || hit.specifier.startsWith(`${item.name}/`));
           if (pkg && pkg.imports.length < 100) pkg.imports.push(hit);
