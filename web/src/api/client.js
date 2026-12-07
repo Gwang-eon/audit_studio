@@ -113,6 +113,36 @@ export async function exportCapturePng({ runId, screenshotUrl }) {
   return { saved: true };
 }
 
+export async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return true;
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  textarea.remove();
+  return true;
+}
+
+export async function saveExportFile(content, filename, ext = 'md') {
+  const mime = ext === 'json' ? 'application/json;charset=utf-8' : 'text/markdown;charset=utf-8';
+  const blob = new Blob([content], { type: mime });
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+  return { saved: true };
+}
+
 export async function subscribeCaptureEvents(onCapture) {
   if (!isTauriRuntime()) return () => {};
   const { listen } = await import('@tauri-apps/api/event');

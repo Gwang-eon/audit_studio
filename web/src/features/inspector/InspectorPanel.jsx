@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Code, Group, SimpleGrid, Stack, Text } from '@lucian-seo/lucian-ui/common';
+import { Checkbox, Code, Group, SimpleGrid, Stack, Text } from '@lucian-seo/lucian-ui/common';
 import { Card, Disclosure, EmptyState, Tabs } from '@lucian-seo/lucian-ui/composed';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
-import { Box, Plus, Ruler } from 'lucide-react';
+import { Box, Plus, Ruler, Send } from 'lucide-react';
 import { Badge, Button } from '../../components/Primitives.jsx';
 import { ElementDetails } from './ElementDetails.jsx';
 import { analyzeRedlineSpec } from '../canvas/redline-audit.js';
@@ -17,8 +17,21 @@ const COMPARISON_LABELS = {
 
 const CONFIDENCE_LABELS = {
   high: '확정 위반',
-  medium: '토큰·배치 이탈',
+  medium: '구조·토큰 이탈',
   low: '검토 후보',
+};
+
+const AUDIENCE_LABELS = {
+  pm: '기획',
+  design: '디자인',
+  dev: '개발',
+};
+
+const DIM_TONE = {
+  good: 'success',
+  attention: 'warning',
+  critical: 'danger',
+  untested: 'neutral',
 };
 
 function getElementDepth(element, elements) {
@@ -39,16 +52,17 @@ export function InspectorPanel({
   screen,
   tab,
   filter,
-  counts,
-  displayedFindings,
   selected,
   selectedElement,
   compareElement,
   activeRuleId,
   highlightSpec,
+  selectedRuleIds,
   busy,
   onChangeTab,
   onChangeFilter,
+  onToggleRule,
+  onOpenBrief,
   onSelectElement,
   onHoverRule,
   onHighlightSpec,
@@ -69,7 +83,10 @@ export function InspectorPanel({
   const [showWaived, setShowWaived] = useState(false);
   const [gridUnit, setGridUnit] = useState(4);
   const [redlineSection, setRedlineSection] = useState('spacing');
+
+  const ux = run?.uxAnalysis || null;
   const tokenResults = run?.tokenResults || [];
+
   const redlineAudit = useMemo(
     () =>
       analyzeRedlineSpec(run?.elements || [], {
@@ -80,14 +97,26 @@ export function InspectorPanel({
       }),
     [run?.elements, run?.cssVariables, project?.libraries, project?.allowlist, gridUnit]
   );
-  const waivedFindingsCount = (displayedFindings || []).filter(
-    f => f.status === 'waived' || f.triage === 'false-positive'
-  ).length;
-  const visibleFindings = showWaived
-    ? displayedFindings
-    : (displayedFindings || []).filter(
-        f => f.status !== 'waived' && f.triage !== 'false-positive'
-      );
+
+  const rootCauseGroups = ux?.rootCauseGroups || [];
+  const filteredGroups = useMemo(() => {
+    if (filter === 'P0') return rootCauseGroups.filter(g => g.severity === 'P0' || g.severity === 'P1');
+    if (filter === 'P2') return rootCauseGroups.filter(g => g.severity === 'P2');
+    return rootCauseGroups;
+  }, [rootCauseGroups, filter]);
+
+  const waivedItems = useMemo(
+    () =>
+      (run?.findings || []).filter(
+        f => f.status === 'waived' || f.triage === 'false-positive'
+      ),
+    [run?.findings]
+  );
+
+  const highGroupCount = rootCauseGroups.filter(g => g.severity === 'P0' || g.severity === 'P1').length;
+  const minorGroupCount = rootCauseGroups.filter(g => g.severity === 'P2').length;
+  const waivedCount = ux?.counts?.waivedCount ?? waivedItems.length;
+
   const comparisonItems = run?.comparison?.items || [];
   const diffCounts = comparisonItems.reduce(
     (acc, item) => {
@@ -100,13 +129,14 @@ export function InspectorPanel({
     diffFilter === 'all'
       ? comparisonItems
       : comparisonItems.filter(item => item.change === diffFilter);
+
   const jumpToSelector = selector => {
     const target = (run?.elements || []).find(el => el.selector === selector);
     if (target) onSelectElement?.(target.id);
   };
-  const tokenPass = tokenResults.filter(t => t.status === 'pass').length;
-  const tokenFail = tokenResults.filter(t => t.status === 'fail').length;
-  const tokenUntested = tokenResults.filter(t => t.status !== 'pass' && t.status !== 'fail').length;
+
+  const tokenPass = tokenResults.filter(item => item.status === 'pass').length;
+  const tokenFail = tokenResults.filter(item => item.status === 'fail').length;
 
   const modeTabs =
     mode === 'redline'
@@ -115,45 +145,82 @@ export function InspectorPanel({
           { value: 'elements', label: t('tabElements') },
         ]
       : [
-          { value: 'findings', label: t('tabFindings') },
-          { value: 'checks', label: t('tabChecks') },
+          { value: 'findings', label: '핵심 진단' },
+          { value: 'structure', label: '구조 · 배치' },
+          { value: 'checks', label: '검증 체크' },
         ];
 
   const activeTab = modeTabs.some(item => item.value === tab) ? tab : modeTabs[0].value;
+  const selectedInScreenCount = rootCauseGroups.filter(g => selectedRuleIds?.has(g.ruleId)).length;
+
+  const failedOrReviewChecks = (run?.checks || []).filter(
+    c => c.source !== 'manual' && (c.status === 'fail' || c.status === 'review')
+  );
+  const passedChecks = (run?.checks || []).filter(
+    c => c.source !== 'manual' && c.status === 'pass'
+  );
+  const notTestedPolicyChecks = (run?.checks || []).filter(
+    c => c.source !== 'manual' && c.status === 'not-tested'
+  );
+  const manualChecks = (run?.checks || []).filter(c => c.source === 'manual');
 
   return (
     <aside className="inspector">
       <div className="inspector-heading">
         <Text as="h2" size="sm" weight="semibold">
-          {mode === 'redline' ? 'Redline Spec' : 'UX Audit'}
+          {mode === 'redline' ? '레드라인 스펙' : '화면 UX 진단'}
         </Text>
-        <Text size="xs" tone="muted">
-          {mode === 'redline' ? 'BOX & TOKENS' : 'EVIDENCE FIRST'}
-        </Text>
+        {run && mode === 'audit' && (
+          <Badge value={run.previewOf ? '미리보기' : run.verdict} />
+        )}
       </div>
 
       {mode === 'audit' ? (
         <SimpleGrid columns={4} gap={0} className="stat-grid">
-          {[
-            ['P0', 'Blocker', 'danger'],
-            ['P1', 'Major', 'warning'],
-            ['P2', 'Minor', 'accent'],
-          ].map(([key, label, tone]) => (
-            <div className="stat-cell" key={key}>
-              <Text as="strong" size="lg" weight="semibold" tone={tone} numeric>
-                {run ? counts[key] : '—'}
-              </Text>
-              <Text size="xs" tone="muted">
-                {key} {label}
-              </Text>
-            </div>
-          ))}
           <div className="stat-cell">
-            <Text as="strong" size="lg" weight="semibold" numeric>
-              {run ? run.checks.filter(item => item.status === 'not-tested').length : '—'}
+            <Text
+              as="strong"
+              size="lg"
+              weight="semibold"
+              tone={
+                !ux?.healthScore
+                  ? 'default'
+                  : ux.healthScore >= 85
+                    ? 'success'
+                    : ux.healthScore >= 70
+                      ? 'warning'
+                      : 'danger'
+              }
+              numeric
+            >
+              {run && ux?.healthScore != null ? `${ux.healthScore}` : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              {t('untested')}
+              UX 지수
+            </Text>
+          </div>
+          <div className="stat-cell">
+            <Text as="strong" size="lg" weight="semibold" tone="danger" numeric>
+              {run ? highGroupCount : '—'}
+            </Text>
+            <Text size="xs" tone="muted">
+              핵심 이슈
+            </Text>
+          </div>
+          <div className="stat-cell">
+            <Text as="strong" size="lg" weight="semibold" tone="warning" numeric>
+              {run ? minorGroupCount : '—'}
+            </Text>
+            <Text size="xs" tone="muted">
+              개선 기회
+            </Text>
+          </div>
+          <div className="stat-cell">
+            <Text as="strong" size="lg" weight="semibold" tone="muted" numeric>
+              {run ? waivedCount : '—'}
+            </Text>
+            <Text size="xs" tone="muted">
+              제외·오탐
             </Text>
           </div>
         </SimpleGrid>
@@ -231,169 +298,329 @@ export function InspectorPanel({
             </div>
           ) : activeTab === 'findings' ? (
             <>
+              {ux && (
+                <div className="diagnosis-brief">
+                  <Text as="p" size="xs" className="diagnosis-summary-text">
+                    {ux.executiveSummary}
+                  </Text>
+                  <div className="diagnosis-dim-strip">
+                    {(ux.dimensions || []).map(dim => (
+                      <span
+                        className={`dim-pill dim-pill-${dim.status}`}
+                        key={dim.id}
+                        title={`${dim.label}: ${dim.summary}`}
+                      >
+                        <StatusDot
+                          label={dim.label}
+                          tone={DIM_TONE[dim.status] || 'neutral'}
+                          size="sm"
+                        />
+                        {dim.score !== null && <strong className="dim-pill-score">{dim.score}</strong>}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <Group gap={1} wrap="wrap">
-                {['all', 'P0', 'P1', 'P2'].map(value => (
+                {[
+                  ['all', `전체 (${rootCauseGroups.length})`],
+                  ['P0', `핵심 (${highGroupCount})`],
+                  ['P2', `개선 (${minorGroupCount})`],
+                ].map(([value, label]) => (
                   <Button
                     key={value}
+                    size="sm"
                     variant={filter === value ? 'solid' : 'outline'}
                     tone={filter === value ? 'accent' : 'neutral'}
                     aria-pressed={filter === value}
                     onClick={() => onChangeFilter(value)}
                   >
-                    {value === 'all' ? '전체' : value}
+                    {label}
                   </Button>
                 ))}
-                {waivedFindingsCount > 0 && (
+                {waivedCount > 0 && (
                   <Button
                     size="sm"
                     variant={showWaived ? 'solid' : 'ghost'}
                     tone="neutral"
                     onClick={() => setShowWaived(v => !v)}
                   >
-                    {showWaived
-                      ? `오탐 숨기기 (${waivedFindingsCount})`
-                      : `오탐 보기 (${waivedFindingsCount})`}
+                    {showWaived ? `오탐 숨기기 (${waivedCount})` : `오탐 보기 (${waivedCount})`}
                   </Button>
                 )}
               </Group>
-              <Text as="p" size="xs" tone="muted">
-                확정 위반·토큰/배치 이탈·검토 후보를 구분해 표시합니다. 오탐은 예외 승인해 다음 수집부터 제외할 수 있습니다.
-              </Text>
 
               {run.comparison?.comparable && comparisonItems.length > 0 && (
-                <Card variant="outlined" padding="sm" className="finding-card">
-                  <div className="finding-tags">
-                    <Text as="strong" size="xs" weight="semibold">
-                      직전 검수 대비 회귀 요약
-                    </Text>
-                    <Text size="xs" tone="muted" className="finding-source">
-                      해소 {diffCounts.resolved} · 신규 {diffCounts.new} · 남음 {diffCounts.remaining} · 재확인 {diffCounts['needs-review']}
-                    </Text>
-                  </div>
-                </Card>
+                <div className="regression-strip">
+                  <Text as="strong" size="xs" weight="semibold">
+                    직전 대비
+                  </Text>
+                  <Text size="xs" tone="muted">
+                    해소 {diffCounts.resolved} · 신규 {diffCounts.new} · 남음 {diffCounts.remaining}
+                  </Text>
+                </div>
               )}
 
-              {visibleFindings.map(finding => (
-                <Card
-                  id={`finding-${finding.id}`}
-                  variant="outlined"
-                  padding="sm"
-                  className="finding-card"
-                  key={finding.id}
-                >
-                  <div className="finding-tags">
-                    <Badge value={finding.severity} shape="rounded" />
-                    <Badge value={finding.status} />
-                    {finding.confidence && (
-                      <Code>{CONFIDENCE_LABELS[finding.confidence] || finding.confidence}</Code>
-                    )}
-                    {finding.triage === 'confirmed' && (
-                      <Text size="xs" weight="semibold" tone="danger">
-                        정탐 확정
-                      </Text>
-                    )}
-                    <Text size="xs" tone="muted" className="finding-source">
-                      {finding.source}
-                    </Text>
-                  </div>
+              {filteredGroups.map(group => {
+                const isSelected = selectedRuleIds?.has(group.ruleId);
+                const isHighlighted = highlightSpec?.id === group.id;
+                const firstFinding = group.items?.[0];
+                const isHeuristic = String(firstFinding?.id || '').startsWith('insight:');
 
-                  <Text as="h3" size="sm" weight="semibold">
-                    {finding.title}
-                  </Text>
-
-                  <button
-                    type="button"
-                    className="selector-button"
-                    onClick={() => {
-                      const el = run.elements.find(item => item.selector === finding.selector);
-                      if (el) onSelectElement(el.id);
-                    }}
+                return (
+                  <article
+                    id={`finding-${group.id}`}
+                    className={`root-cause-card ${isHighlighted ? 'is-highlighted' : ''}`}
+                    key={group.id}
                   >
-                    {finding.selector}
-                  </button>
-
-                  <dl className="kv-list">
-                    <div className="kv-row">
-                      <dt>실측</dt>
-                      <dd>{finding.actual}</dd>
-                    </div>
-                    <div className="kv-row">
-                      <dt>기준</dt>
-                      <dd>{finding.expected}</dd>
-                    </div>
-                  </dl>
-
-                  {finding.remediationNote && (
-                    <div className="gap-result">
-                      <Text as="strong" size="xs" weight="semibold">
-                        보정 지시
-                      </Text>
-                      <Text as="p" size="xs">
-                        {finding.remediationNote}
-                      </Text>
-                    </div>
-                  )}
-
-                  <Group gap={1} wrap="wrap">
-                    {finding.triage !== 'confirmed' && (
-                      <Button
+                    <div className="finding-tags">
+                      <Checkbox
                         size="sm"
-                        variant="soft"
-                        tone="danger"
-                        disabled={!!busy}
-                        onClick={() => onTriageFinding?.(finding, 'confirmed', false)}
-                      >
-                        정탐 확정
-                      </Button>
-                    )}
-                    {finding.triage !== 'false-positive' && (
+                        checked={Boolean(isSelected)}
+                        onChange={() => onToggleRule?.(group.ruleId)}
+                        aria-label={`${group.title} 개선 브리프에 포함`}
+                      />
+                      <Badge value={group.severity} shape="rounded" />
+                      {group.confidence && (
+                        <Code>{CONFIDENCE_LABELS[group.confidence] || group.confidence}</Code>
+                      )}
+                      {group.count > 1 && (
+                        <span className="count-pill">{group.count}개 요소</span>
+                      )}
+                      {group.triage === 'confirmed' && (
+                        <Text size="xs" weight="semibold" tone="danger">
+                          정탐 확정
+                        </Text>
+                      )}
+                      <span className="finding-source audience-mini-row">
+                        {(group.audience || []).map(role => (
+                          <span className="audience-chip" key={role}>
+                            {AUDIENCE_LABELS[role] || role}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="root-cause-title-btn"
+                      onClick={() => {
+                        if (group.elementIds?.length) {
+                          onHighlightSpec?.(
+                            isHighlighted
+                              ? null
+                              : {
+                                  id: group.id,
+                                  ids: group.elementIds,
+                                  label: group.title,
+                                }
+                          );
+                          onSelectElement?.(group.elementIds[0]);
+                        } else if (group.selector) {
+                          jumpToSelector(group.selector);
+                        }
+                      }}
+                    >
+                      {group.title}
+                    </button>
+
+                    <dl className="insight-compact-dl">
+                      <div>
+                        <dt>영향</dt>
+                        <dd>{group.impact}</dd>
+                      </div>
+                      <div>
+                        <dt>개선</dt>
+                        <dd>{group.action}</dd>
+                      </div>
+                      {group.actual && (
+                        <div>
+                          <dt>실측</dt>
+                          <dd className="mono-dim">{group.actual}</dd>
+                        </div>
+                      )}
+                    </dl>
+
+                    <Group gap={1} wrap="wrap">
+                      {!isHeuristic && firstFinding && group.triage !== 'confirmed' && (
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          tone="danger"
+                          disabled={!!busy}
+                          onClick={() => onTriageFinding?.(firstFinding, 'confirmed', false)}
+                        >
+                          정탐 확정
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant="ghost"
                         disabled={!!busy}
-                        onClick={() => onTriageFinding?.(finding, 'false-positive', true)}
+                        onClick={() => {
+                          if (!isHeuristic && firstFinding) {
+                            onTriageFinding?.(firstFinding, 'false-positive', true);
+                          } else {
+                            onAddAllowlist?.({
+                              ruleId: group.ruleId,
+                              selector: '*',
+                              reason: `의도된 설계 예외 (${group.title})`,
+                            });
+                          }
+                        }}
                       >
                         오탐 · 예외 승인
                       </Button>
-                    )}
-                  </Group>
+                    </Group>
 
-                  <Disclosure summary="개선 방향 · 보정" plain>
-                    <div className="finding-details">
-                      <Code block>{finding.remediationNote || finding.suggestion}</Code>
-                      <Button onClick={() => onOpenRemediateModal?.(finding)}>
-                        보정 지시 작성·수정
+                    <Disclosure
+                      summary={`상세 근거 · 대상 요소 (${group.count})`}
+                      plain
+                    >
+                      <div className="finding-details">
+                        {group.expected && (
+                          <Text size="xs" tone="muted">
+                            기준: {group.expected}
+                          </Text>
+                        )}
+                        <div className="selector-list">
+                          {[...new Set((group.items || []).map(it => it.selector).filter(Boolean))]
+                            .slice(0, 8)
+                            .map((sel, i) => (
+                              <button
+                                key={`${sel}-${i}`}
+                                type="button"
+                                className="selector-button"
+                                onClick={() => jumpToSelector(sel)}
+                              >
+                                {sel}
+                              </button>
+                            ))}
+                        </div>
+                        {!isHeuristic && firstFinding && (
+                          <Group gap={1} wrap="wrap">
+                            <Button
+                              size="sm"
+                              onClick={() => onOpenRemediateModal?.(firstFinding)}
+                            >
+                              보정 지시 수정
+                            </Button>
+                            {firstFinding.css && (
+                              <Button
+                                size="sm"
+                                disabled={!!busy}
+                                onClick={() => onPreviewCss(firstFinding.id)}
+                              >
+                                CSS 미리보기
+                              </Button>
+                            )}
+                          </Group>
+                        )}
+                      </div>
+                    </Disclosure>
+                  </article>
+                );
+              })}
+
+              {showWaived && waivedItems.length > 0 && (
+                <div className="waived-block">
+                  <Text as="h3" size="xs" weight="semibold" tone="muted">
+                    오탐 · 예외 승인된 항목 ({waivedItems.length}건)
+                  </Text>
+                  {waivedItems.slice(0, 12).map(item => (
+                    <div className="waived-row" key={item.id}>
+                      <Text size="xs" tone="muted">
+                        {item.title} · {item.triageReason || '예외 처리됨'}
+                      </Text>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={!!busy}
+                        onClick={() => onTriageFinding?.(item, 'confirmed', false)}
+                      >
+                        복원
                       </Button>
-                      {finding.helpUrl && (
-                        <a href={finding.helpUrl} target="_blank" rel="noreferrer">
-                          검수 기준 보기 ↗
-                        </a>
-                      )}
-                      {finding.css && (
-                        <Button disabled={!!busy} onClick={() => onPreviewCss(finding.id)}>
-                          CSS 미리보기 · 선택 자동화
-                        </Button>
-                      )}
                     </div>
-                  </Disclosure>
-                </Card>
-              ))}
+                  ))}
+                </div>
+              )}
 
-              {!visibleFindings.length && (
+              {!filteredGroups.length && (
                 <Text as="p" size="xs" tone="muted">
-                  {waivedFindingsCount > 0
-                    ? `활성 이슈가 없습니다 (오탐·예외 승인 ${waivedFindingsCount}건).`
-                    : '이 필터에 해당하는 검수 의견이 없습니다. 미검증 항목은 체크리스트에서 확인하세요.'}
+                  이 필터에 해당하는 진단 항목이 없습니다. 상단 ‘구조 · 배치’와 ‘검증 체크’ 탭에서 수동 항목을 확인하세요.
                 </Text>
               )}
             </>
-          ) : activeTab === 'checks' ? (
+          ) : activeTab === 'structure' ? (
             <>
+              {ux?.zones?.length > 0 && (
+                <section className="structure-section">
+                  <Text as="h3" size="xs" weight="semibold">
+                    화면 업무 구역 비중
+                  </Text>
+                  <div className="zone-list">
+                    {ux.zones.map(zone => (
+                      <div className="zone-item" key={zone.id}>
+                        <div className="zone-item-head">
+                          <Text size="xs" weight="medium">
+                            {zone.label}
+                          </Text>
+                          <Text size="xs" tone="muted" numeric>
+                            {zone.areaRatio}% · {zone.rect.width}×{zone.rect.height}
+                          </Text>
+                        </div>
+                        <div className="zone-bar-track" aria-hidden="true">
+                          <div
+                            className={`zone-bar-fill zone-fill-${zone.role}`}
+                            style={{ width: `${Math.min(100, Math.max(4, zone.areaRatio))}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {ux?.inventory && (
+                <section className="structure-section">
+                  <Text as="h3" size="xs" weight="semibold">
+                    컴포넌트 규격 실측 요약
+                  </Text>
+                  <dl className="kv-list">
+                    <div className="kv-row">
+                      <dt>제목 / 본문</dt>
+                      <dd>
+                        H1 {ux.inventory.h1Size ? `${ux.inventory.h1Size}px` : '없음'} / 본문{' '}
+                        {ux.inventory.bodyFontSize ? `${ux.inventory.bodyFontSize}px` : '미측정'}
+                      </dd>
+                    </div>
+                    <div className="kv-row">
+                      <dt>강조 CTA</dt>
+                      <dd>{ux.inventory.primaryCtaCount}개</dd>
+                    </div>
+                    <div className="kv-row">
+                      <dt>버튼 높이</dt>
+                      <dd>
+                        {(ux.inventory.buttonHeights || [])
+                          .slice(0, 4)
+                          .map(b => `${b.height}px (${b.count})`)
+                          .join(' · ') || '없음'}
+                      </dd>
+                    </div>
+                    <div className="kv-row">
+                      <dt>:root 토큰</dt>
+                      <dd>{ux.inventory.cssVariableCount}개 CSS 변수</dd>
+                    </div>
+                  </dl>
+                </section>
+              )}
+
               {run.patternMatch && (
-                <Card variant="outlined" padding="sm" className="finding-card">
+                <section className="structure-section">
                   <div className="finding-tags">
-                    <Text as="strong" size="xs" weight="semibold">
-                      화면 패턴 매칭
+                    <Text as="h3" size="xs" weight="semibold">
+                      업무 화면 패턴 · 공간 배치
                     </Text>
                     <span className="finding-source">
                       <Badge value={run.patternMatch.assigned ? run.patternMatch.status : 'not-tested'} />
@@ -440,6 +667,7 @@ export function InspectorPanel({
                         </div>
                       )}
                       <Button
+                        size="sm"
                         variant="soft"
                         onClick={() => onOpenPatternOverride?.(run.patternMatch)}
                       >
@@ -449,7 +677,7 @@ export function InspectorPanel({
                   ) : (
                     <>
                       <Text size="xs" tone="muted">
-                        아직 화면 패턴이 지정되지 않았습니다. DOM 구조 기반 추천 패턴을 선택하거나 왼쪽 패널에서 지정하세요.
+                        업무 화면 패턴을 지정하면 헤더·검색·테이블·페이지네이션의 상대 배치 규칙까지 자동 검증합니다.
                       </Text>
                       {(run.patternMatch.candidates || []).map(cand => (
                         <div className="finding-tags" key={cand.patternId}>
@@ -463,6 +691,7 @@ export function InspectorPanel({
                           </div>
                           <span className="finding-source">
                             <Button
+                              size="sm"
                               variant="soft"
                               tone="accent"
                               onClick={() => onApplyPattern?.(screen.id, cand.patternId)}
@@ -474,40 +703,98 @@ export function InspectorPanel({
                       ))}
                     </>
                   )}
-                </Card>
+                </section>
+              )}
+            </>
+          ) : activeTab === 'checks' ? (
+            <>
+              {failedOrReviewChecks.length > 0 && (
+                <section className="structure-section">
+                  <Text as="h3" size="xs" weight="semibold">
+                    실패 · 검토 필요 ({failedOrReviewChecks.length})
+                  </Text>
+                  {failedOrReviewChecks.map((check, index) => (
+                    <div className="check-row" key={`${check.id}-${index}`}>
+                      <div>
+                        <Text as="strong" size="xs" weight="semibold">
+                          {check.name}
+                        </Text>
+                        {check.note && (
+                          <Text as="p" size="xs" tone="muted">
+                            {check.note}
+                          </Text>
+                        )}
+                      </div>
+                      <Badge value={check.status} />
+                    </div>
+                  ))}
+                </section>
               )}
 
-              <Text as="p" size="xs" tone="muted">
-                자동 검사는 일부 접근성·레이아웃 기준만 다룹니다. 수동 항목에 근거를 기록해 판정을 확정하세요.
-              </Text>
-              {run.checks.map((check, index) => (
-                <div className="check-row" key={`${check.id}-${index}`}>
-                  <div>
-                    <Text as="strong" size="xs" weight="semibold">
-                      {check.name}
-                    </Text>
-                    <Text size="xs" tone="muted">
-                      {check.source || 'system'}
-                    </Text>
-                    {check.note && (
-                      <Text as="p" size="xs" tone="muted">
-                        {check.note}
+              <section className="structure-section">
+                <Text as="h3" size="xs" weight="semibold">
+                  수동 검수 체크리스트 ({manualChecks.length})
+                </Text>
+                <Text as="p" size="xs" tone="muted">
+                  자동으로 확인할 수 없는 권한·오류 복구·키보드 흐름은 직접 확인 후 근거를 기록하세요.
+                </Text>
+                {manualChecks.map((check, index) => (
+                  <div className="check-row" key={`${check.id}-${index}`}>
+                    <div>
+                      <Text as="strong" size="xs" weight="semibold">
+                        {check.name}
                       </Text>
-                    )}
-                  </div>
-                  <Badge value={check.status} />
-                  {check.source === 'manual' && (
-                    <Button variant="ghost" onClick={() => onOpenReviewModal(check)}>
+                      {check.note && (
+                        <Text as="p" size="xs" tone="muted">
+                          {check.note}
+                        </Text>
+                      )}
+                    </div>
+                    <Badge value={check.status} />
+                    <Button size="sm" variant="ghost" onClick={() => onOpenReviewModal(check)}>
                       근거 기록
                     </Button>
-                  )}
-                </div>
-              ))}
+                  </div>
+                ))}
+              </section>
+
+              {passedChecks.length > 0 && (
+                <Disclosure summary={`자동 검사 통과 (${passedChecks.length}건)`} plain>
+                  <Stack gap={1}>
+                    {passedChecks.map((check, index) => (
+                      <div className="check-row" key={`pass-${check.id}-${index}`}>
+                        <Text size="xs">{check.name}</Text>
+                        <Badge value="pass" />
+                      </div>
+                    ))}
+                  </Stack>
+                </Disclosure>
+              )}
+
+              {notTestedPolicyChecks.length > 0 && (
+                <Disclosure summary={`해당 요소 없음 · 미측정 규칙 (${notTestedPolicyChecks.length}건)`} plain>
+                  <Stack gap={1}>
+                    {notTestedPolicyChecks.map((check, index) => (
+                      <div className="check-row" key={`nt-${check.id}-${index}`}>
+                        <div>
+                          <Text size="xs">{check.name}</Text>
+                          {check.note && (
+                            <Text as="p" size="xs" tone="muted">
+                              {check.note}
+                            </Text>
+                          )}
+                        </div>
+                        <Badge value="not-tested" />
+                      </div>
+                    ))}
+                  </Stack>
+                </Disclosure>
+              )}
 
               {run.comparison && (
-                <Card variant="outlined" padding="sm" className="finding-card">
+                <section className="structure-section">
                   <div className="finding-tags">
-                    <Text as="strong" size="xs" weight="semibold">
+                    <Text as="h3" size="xs" weight="semibold">
                       이전 검수와 회귀 비교
                     </Text>
                     <Text size="xs" tone="muted" className="finding-source">
@@ -561,19 +848,19 @@ export function InspectorPanel({
                       </Stack>
                     </>
                   )}
-                </Card>
+                </section>
               )}
             </>
           ) : activeTab === 'redlines' ? (
             <>
-              <Card variant="outlined" padding="sm">
+              <div className="regression-strip">
                 <Text size="xs" tone="muted">
-                  기준 토큰 <strong>{redlineAudit.baselineTokenCount}개</strong> (:root CSS 변수 + 등록 라이브러리) 대조 중
+                  기준 토큰 <strong>{redlineAudit.baselineTokenCount}개</strong> (:root + 라이브러리)
                   {redlineAudit.summary.waivedSpacingCount > 0
-                    ? ` · 예외 승인 ${redlineAudit.summary.waivedSpacingCount}건 제외`
+                    ? ` · 예외 ${redlineAudit.summary.waivedSpacingCount}건`
                     : ''}
                 </Text>
-              </Card>
+              </div>
               <Group gap={1} wrap="wrap">
                 {[
                   ['spacing', `스페이싱 (${redlineAudit.spacingIssues.length})`],
@@ -722,7 +1009,7 @@ export function InspectorPanel({
                           )}
                           {item.warning && (
                             <Text size="xs" tone="warning" weight="semibold">
-                              ⚠ {item.warning}
+                              {item.warning}
                             </Text>
                           )}
                         </Card>
@@ -905,6 +1192,22 @@ export function InspectorPanel({
           )}
         </div>
       </Tabs>
+      {run && mode === 'audit' && (
+        <div className="inspector-footer">
+          <Button
+            primary
+            fullWidth
+            iconStart={Send}
+            onClick={() =>
+              onOpenBrief?.(selectedInScreenCount > 0 ? 'selected' : 'screen')
+            }
+          >
+            {selectedInScreenCount > 0
+              ? `선택 항목 개선 브리프 전달 (${selectedInScreenCount}건)`
+              : '현재 화면 개선 브리프 전달'}
+          </Button>
+        </div>
+      )}
     </aside>
   );
 }

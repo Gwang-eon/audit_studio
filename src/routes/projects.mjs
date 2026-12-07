@@ -5,6 +5,7 @@ import { inspectProject, targetUrl, validateTokens } from '../project.mjs';
 import { inspectLibrary } from '../library.mjs';
 import { handoff, handoffMarkdown } from '../audit.mjs';
 import { evaluateScreenPattern } from '../pattern-matcher.mjs';
+import { buildActionBrief, buildProjectOverview } from '../ux-insights.mjs';
 import { errorWithStatus, MIME, readJsonBody, sendJson } from './http-utils.mjs';
 import { resolveEffectivePolicy } from './profiles.mjs';
 
@@ -428,6 +429,20 @@ export async function handleProjectsRoute(req, res, url, ctx) {
       }),
       202
     );
+  }
+
+  if (req.method === 'GET' && action === 'overview') {
+    return sendJson(res, buildProjectOverview(project, store.data.runs));
+  }
+
+  if (req.method === 'POST' && action === 'action-brief') {
+    const input = await readJsonBody(req);
+    const brief = buildActionBrief(project, store.data.runs, {
+      audience: input.audience === 'team' ? 'team' : 'agent',
+      screenIds: Array.isArray(input.screenIds) ? input.screenIds : undefined,
+      ruleIds: Array.isArray(input.ruleIds) ? input.ruleIds : undefined,
+    });
+    return sendJson(res, brief);
   }
 
   if (req.method === 'GET' && action === 'handoff') {

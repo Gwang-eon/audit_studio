@@ -263,3 +263,62 @@ test('business screen spatial placement rules verify relative positions and dete
   assert.equal(headingRule.status, 'fail');
   assert.equal(evaluated.universal.overlaps.length, 1);
 });
+
+test('min-height token rules evaluate as lower bounds using rendered height when CSS is auto', async () => {
+  const { evaluateTokens } = await import('../src/capture-validation.mjs');
+  const rules = [
+    { id: 'btn-min-h', name: 'Button min height', selector: 'button', property: 'min-height', expected: '30px', tolerance: 2 },
+  ];
+  const observations = [
+    {
+      id: 'btn-min-h',
+      matches: [
+        { selector: '#ok-tall', actual: '40px', rect: { x: 0, y: 0, width: 100, height: 40 } },
+        { selector: '#ok-auto', actual: 'auto', rect: { x: 0, y: 50, width: 100, height: 34 } },
+        { selector: '#too-small', actual: '20px', rect: { x: 0, y: 100, width: 100, height: 20 } },
+      ],
+    },
+  ];
+  const [res] = evaluateTokens(rules, observations, []);
+  assert.equal(res.status, 'fail');
+  assert.equal(res.matches[0].pass, true);
+  assert.equal(res.matches[1].pass, true);
+  assert.equal(res.matches[2].pass, false);
+});
+
+test('UX insight engine decomposes zones, detects clipping & error CTA hierarchy, and groups duplicates', async () => {
+  const { analyzeScreenUx } = await import('../src/ux-insights.mjs');
+  const mockRun = {
+    url: 'http://localhost:3000/sources',
+    title: '원천자료',
+    viewport: { width: 1440, height: 1000 },
+    document: { width: 1440, height: 1000, viewportWidth: 1440, viewportHeight: 1000 },
+    cssVariables: [{ name: '--accent', value: '#2563eb' }],
+    elements: [
+      { id: 'nav', tag: 'aside', role: '', name: '사이드바', selector: 'aside', rect: { x: 0, y: 0, width: 250, height: 1000 }, styles: {} },
+      { id: 'clip-btn', tag: 'button', role: '', name: '사업장 설정', selector: 'aside > button.settings', rect: { x: 12, y: 976, width: 220, height: 40 }, styles: {} },
+      { id: 'h1', tag: 'h1', role: '', name: '원천자료', selector: 'h1', rect: { x: 280, y: 80, width: 300, height: 36 }, styles: { 'font-size': '24px' } },
+      { id: 'cta', tag: 'button', role: '', name: '업로드', selector: '#upload', rect: { x: 1300, y: 80, width: 100, height: 40 }, styles: { 'background-color': 'color(srgb 0.18 0.43 0.93)' } },
+      { id: 'tbl', tag: 'table', role: 'table', name: '목록', selector: 'table', rect: { x: 280, y: 200, width: 1100, height: 500 }, styles: {} },
+      { id: 'err-badge', tag: 'span', role: '', name: '처리 실패', selector: '#row-1 .badge', rect: { x: 1120, y: 260, width: 70, height: 24 }, styles: {} },
+      { id: 'err-btn', tag: 'button', role: '', name: '작업 상세', selector: '#row-1 button', rect: { x: 1260, y: 256, width: 90, height: 32 }, styles: { 'background-color': 'rgb(255, 255, 255)', 'border-color': 'rgb(200, 200, 200)' } },
+      { id: 'ok-btn-1', tag: 'button', role: '', name: '처리 검토', selector: '#row-2 button', rect: { x: 1260, y: 310, width: 90, height: 32 }, styles: { 'background-color': 'rgb(255, 255, 255)', 'border-color': 'rgb(200, 200, 200)' } },
+      { id: 'ok-btn-2', tag: 'button', role: '', name: '처리 검토', selector: '#row-3 button', rect: { x: 1260, y: 364, width: 90, height: 32 }, styles: { 'background-color': 'rgb(255, 255, 255)', 'border-color': 'rgb(200, 200, 200)' } },
+    ],
+    findings: [
+      { id: 'f1', ruleId: 'target-size-review', severity: 'P2', status: 'review', title: '작은 클릭 영역', selector: '#a', actual: '16×16px', expected: '24×24px' },
+      { id: 'f2', ruleId: 'target-size-review', severity: 'P2', status: 'review', title: '작은 클릭 영역', selector: '#b', actual: '16×16px', expected: '24×24px' },
+    ],
+  };
+
+  const ux = analyzeScreenUx(mockRun, { allowlist: [] });
+  assert.ok(ux.zones.some(z => z.id === 'sidebar'));
+  assert.ok(ux.zones.some(z => z.id === 'content'));
+  assert.equal(ux.inventory.primaryCtaCount, 1);
+  assert.ok(ux.uxInsights.some(i => i.ruleId === 'ux-viewport-clipping'));
+  assert.ok(ux.uxInsights.some(i => i.ruleId === 'ux-error-action-hierarchy'));
+  // Duplicate target-size-review findings are collapsed into 1 root-cause group
+  const targetGroups = ux.rootCauseGroups.filter(g => g.ruleId === 'target-size-review');
+  assert.equal(targetGroups.length, 1);
+  assert.equal(targetGroups[0].count, 2);
+});

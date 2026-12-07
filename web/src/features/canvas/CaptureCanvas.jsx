@@ -63,7 +63,9 @@ export function CaptureCanvas({
   const [hoveredId, setHoveredId] = useState('');
   const [diffMode, setDiffMode] = useState('off');
   const [diffRatio, setDiffRatio] = useState(50);
+  const [showZones, setShowZones] = useState(false);
   const previousScreenshot = run.comparison?.previousScreenshot || '';
+  const zones = run.uxAnalysis?.zones || [];
 
   useEffect(() => {
     setDiffMode('off');
@@ -154,6 +156,18 @@ export function CaptureCanvas({
         >
           재수집
         </button>
+
+        {mode === 'audit' && zones.length > 0 && (
+          <button
+            type="button"
+            className={`devtools-bp ${showZones ? 'active' : ''}`}
+            aria-pressed={showZones}
+            title="화면의 업무 구역(GNB · 헤더 · 탭 · 툴바 · 테이블)과 점유 비중을 표시합니다"
+            onClick={() => setShowZones(v => !v)}
+          >
+            구역 맵 ({zones.length})
+          </button>
+        )}
 
         {previousScreenshot && (
           <div className="devtools-compare-bar" role="group" aria-label="이전 캡처 시각 비교">
@@ -280,6 +294,36 @@ export function CaptureCanvas({
                   ))}
                 </g>
 
+                {mode === 'audit' && showZones && zones.length > 0 && (
+                  <g className="zone-map-overlay" aria-hidden="true">
+                    {zones.map(zone => {
+                      const lr = toLocalRect(zone.rect);
+                      const tagLabel = `${zone.label} · ${zone.areaRatio}%`;
+                      const tagW = Math.min(lr.width, Math.max(96, tagLabel.length * 7.2 + 16));
+                      return (
+                        <g key={`zone-${zone.id}`} className={`zone-box zone-role-${zone.role}`}>
+                          <rect x={lr.x} y={lr.y} width={lr.width} height={lr.height} rx={4} />
+                          <rect
+                            className="zone-label-bg"
+                            x={lr.x + 4}
+                            y={Math.max(4, lr.y + 4)}
+                            width={tagW}
+                            height={22}
+                            rx={4}
+                          />
+                          <text
+                            className="zone-label-text"
+                            x={lr.x + 11}
+                            y={Math.max(4, lr.y + 4) + 15}
+                          >
+                            {tagLabel}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </g>
+                )}
+
                 {overlay && highlightedElements.length > 0 && (
                   <g className="redline-highlight-group">
                     {highlightedElements.map(el => {
@@ -321,36 +365,40 @@ export function CaptureCanvas({
                   />
                 )}
 
-                {/* AUDIT MODE: Findings (P0/P1/P2) overlays only */}
+                {/* AUDIT MODE: Synchronized root-cause insight markers (1:1 with Inspector) */}
                 {mode === 'audit' &&
                   overlay &&
-                  run.findings
-                    .filter(finding => finding.rect)
-                    .map((finding, index) => (
-                      <g
-                        key={finding.id}
-                        className={`redline ${finding.severity.toLowerCase()}`}
-                        onClick={event => {
-                          event.stopPropagation();
-                          onFindingClick(finding);
-                        }}
+                  (run.uxAnalysis?.rootCauseGroups?.length
+                    ? run.uxAnalysis.rootCauseGroups.filter(g => g.rect)
+                    : (run.findings || []).filter(
+                        f => f.rect && f.status !== 'waived' && f.triage !== 'false-positive'
+                      )
+                  ).map((item, index) => (
+                    <g
+                      key={item.id}
+                      className={`redline ${(item.severity || 'P2').toLowerCase()}`}
+                      onClick={event => {
+                        event.stopPropagation();
+                        onFindingClick(item);
+                      }}
+                    >
+                      <rect {...toLocalRect(item.rect)} />
+                      <rect
+                        className="redline-label"
+                        x={item.rect.x - bounds.x}
+                        y={Math.max(0, item.rect.y - bounds.y - 18)}
+                        width={item.count > 1 ? 74 : 52}
+                        height={18}
+                      />
+                      <text
+                        x={item.rect.x - bounds.x + 4}
+                        y={Math.max(13, item.rect.y - bounds.y - 4)}
                       >
-                        <rect {...toLocalRect(finding.rect)} />
-                        <rect
-                          className="redline-label"
-                          x={finding.rect.x - bounds.x}
-                          y={Math.max(0, finding.rect.y - bounds.y - 18)}
-                          width={52}
-                          height={18}
-                        />
-                        <text
-                          x={finding.rect.x - bounds.x + 4}
-                          y={Math.max(13, finding.rect.y - bounds.y - 4)}
-                        >
-                          {index + 1} {finding.severity}
-                        </text>
-                      </g>
-                    ))}
+                        {index + 1} {item.severity || 'P2'}
+                        {item.count > 1 ? ` ×${item.count}` : ''}
+                      </text>
+                    </g>
+                  ))}
 
                 {[selected, compare].filter(Boolean).map((element, index) => (
                   <g

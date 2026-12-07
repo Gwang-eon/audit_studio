@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { runVerdict } from '../store.mjs';
+import { analyzeScreenUx } from '../ux-insights.mjs';
 import { errorWithStatus, readJsonBody, sendJson } from './http-utils.mjs';
 import { resolveEffectivePolicy } from './profiles.mjs';
 
@@ -12,7 +13,12 @@ export async function handleRunsRoute(req, res, url, ctx) {
   const action = runMatch[2];
 
   if (req.method === 'GET' && !action) {
-    return sendJson(res, { ...run, verdict: runVerdict(run) });
+    const project = store.data.projects.find(item => item.id === run.projectId) || null;
+    return sendJson(res, {
+      ...run,
+      verdict: runVerdict(run),
+      uxAnalysis: analyzeScreenUx(run, project),
+    });
   }
 
   if (req.method === 'PATCH' && action === 'review') {
@@ -39,7 +45,7 @@ export async function handleRunsRoute(req, res, url, ctx) {
       .screens.find(item => item.lastRunId === run.id);
     if (screen) screen.status = run.verdict;
     await store.save(run.id);
-    return sendJson(res, run);
+    return sendJson(res, { ...run, uxAnalysis: analyzeScreenUx(run, store.project(run.projectId)) });
   }
 
   if (req.method === 'POST' && action === 'pins') {
@@ -116,7 +122,7 @@ export async function handleRunsRoute(req, res, url, ctx) {
       .screens.find(item => item.lastRunId === run.id);
     if (screen) screen.status = run.verdict;
     await store.save(run.id);
-    return sendJson(res, run);
+    return sendJson(res, { ...run, uxAnalysis: analyzeScreenUx(run, store.project(run.projectId)) });
   }
 
   if (req.method === 'POST' && action === 'preview') {

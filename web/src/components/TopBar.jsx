@@ -1,7 +1,7 @@
 import React from 'react';
 import { IconButton, Select, Text } from '@lucian-seo/lucian-ui/common';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
-import { Download, Layers, Link2, Plus, Scan, Trash2 } from 'lucide-react';
+import { Layers, Link2, Plus, Scan, Send, Trash2 } from 'lucide-react';
 import { Badge, Button } from './Primitives.jsx';
 import { DisplaySettingsPopover } from './DisplaySettingsPopover.jsx';
 import { createTranslator } from '../i18n.js';
@@ -91,11 +91,11 @@ export function TopBar({
         </Button>
         <Button
           primary
-          iconStart={Download}
+          iconStart={Send}
           disabled={!project}
-          onClick={() => onOpenModal('export')}
+          onClick={() => onOpenModal('brief')}
         >
-          {t('export')}
+          브리프 전달
         </Button>
         {display && onChangeDisplay && (
           <DisplaySettingsPopover settings={display} onChange={onChangeDisplay} />

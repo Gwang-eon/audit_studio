@@ -57,7 +57,8 @@ export function WorkBar({
         value={mode}
         onChange={onChangeMode}
         options={[
-          { value: 'audit', label: t('modeAudit') },
+          { value: 'overview', label: '프로젝트 종합' },
+          { value: 'audit', label: '화면 진단' },
           { value: 'redline', label: t('modeRedline') },
         ]}
       />
@@ -98,63 +99,67 @@ export function WorkBar({
         {t('captureAll')}
       </Button>
 
-      <div className="workbar-field">
-        <span id="zoom-label">{t('zoom')}</span>
-        <Select
-          size="sm"
-          aria-label={t('zoom')}
-          value={viewZoom}
-          onChange={event => onChangeZoom(event.target.value)}
-        >
-          {ZOOM_OPTIONS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label || t('zoomFit')}
-            </option>
-          ))}
-        </Select>
-      </div>
+      {mode !== 'overview' && (
+        <>
+          <div className="workbar-field">
+            <span id="zoom-label">{t('zoom')}</span>
+            <Select
+              size="sm"
+              aria-label={t('zoom')}
+              value={viewZoom}
+              onChange={event => onChangeZoom(event.target.value)}
+            >
+              {ZOOM_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label || t('zoomFit')}
+                </option>
+              ))}
+            </Select>
+          </div>
 
-      <Checkbox
-        size="sm"
-        checked={overlay}
-        onChange={event => onToggleOverlay(event.target.checked)}
-      >
-        {mode === 'redline' ? t('guides') : t('showIssues')}
-      </Checkbox>
+          <Checkbox
+            size="sm"
+            checked={overlay}
+            onChange={event => onToggleOverlay(event.target.checked)}
+          >
+            {mode === 'redline' ? t('guides') : t('showIssues')}
+          </Checkbox>
 
-      <div className="panel-toolbar" role="group" aria-label={t('screenPanel')}>
-        <Button id="open-screens" variant="soft" onClick={onOpenScreens}>
-          {t('screenPanel')}
-        </Button>
-        <Button id="open-inspector" variant="soft" onClick={onOpenInspector}>
-          {t('inspectorPanel')}
-        </Button>
-        <Button
-          variant={panelsHidden ? 'solid' : 'soft'}
-          tone={panelsHidden ? 'accent' : 'neutral'}
-          aria-pressed={panelsHidden}
-          onClick={onTogglePanelsHidden}
-        >
-          {panelsHidden ? t('showPanels') : t('hidePanels')}
-        </Button>
-        <IconButton
-          icon={LayoutGrid}
-          label={t('resetPanels')}
-          variant="soft"
-          tone="neutral"
-          size="sm"
-          onClick={onResetPanels}
-        />
-        <IconButton
-          icon={Scan}
-          label={t('focusSelected')}
-          variant="soft"
-          tone="neutral"
-          size="sm"
-          disabled={!selected}
-          onClick={onFocusSelected}
-        />
-      </div>
+          <div className="panel-toolbar" role="group" aria-label={t('screenPanel')}>
+            <Button id="open-screens" variant="soft" onClick={onOpenScreens}>
+              {t('screenPanel')}
+            </Button>
+            <Button id="open-inspector" variant="soft" onClick={onOpenInspector}>
+              {t('inspectorPanel')}
+            </Button>
+            <Button
+              variant={panelsHidden ? 'solid' : 'soft'}
+              tone={panelsHidden ? 'accent' : 'neutral'}
+              aria-pressed={panelsHidden}
+              onClick={onTogglePanelsHidden}
+            >
+              {panelsHidden ? t('showPanels') : t('hidePanels')}
+            </Button>
+            <IconButton
+              icon={LayoutGrid}
+              label={t('resetPanels')}
+              variant="soft"
+              tone="neutral"
+              size="sm"
+              onClick={onResetPanels}
+            />
+            <IconButton
+              icon={Scan}
+              label={t('focusSelected')}
+              variant="soft"
+              tone="neutral"
+              size="sm"
+              disabled={!selected}
+              onClick={onFocusSelected}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }

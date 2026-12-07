@@ -116,8 +116,24 @@ function matchesSimpleSelector(element, selectorList) {
     const dsMatch = part.match(/^\[data-ds-component\*="([^"]+)"\]$/);
     if (dsMatch) return (element.component || '').includes(dsMatch[1]);
 
-    const ariaMatch = part.match(/^\[aria-label\*="([^"]+)"\]$/);
-    if (ariaMatch) return (element.name || '').toLowerCase().includes(ariaMatch[1].toLowerCase());
+    const ariaMatch = part.match(/^([a-z0-9]+)?\[aria-label\*="([^"]+)"\]$/i);
+    if (ariaMatch) {
+      const [, reqTag, needle] = ariaMatch;
+      if (reqTag && element.tag !== reqTag.toLowerCase()) return false;
+      // Never confuse table data rows/cells containing file names like "80Page.pdf" with aria-label navigation landmarks.
+      if (
+        ['td', 'tr', 'th', 'li', 'p'].includes(element.tag) ||
+        ['row', 'cell', 'gridcell', 'rowgroup'].includes(element.role)
+      ) {
+        return false;
+      }
+      const name = (element.name || '').trim();
+      if (!name || name.length > 48) return false;
+      if (/\.(pdf|docx?|xlsx?|csv|txt|png|jpe?g)\b/i.test(name)) return false;
+      const isControlOrLandmark = ['nav', 'button', 'a', 'select'].includes(element.tag) || ['navigation', 'button'].includes(element.role);
+      if (!isControlOrLandmark) return false;
+      return name.toLowerCase().includes(needle.toLowerCase());
+    }
 
     const attrMatch = part.match(/^([a-z0-9]+)\[type="([^"]+)"\]$/i);
     if (attrMatch) {
@@ -461,8 +477,16 @@ export function evaluateScreenPattern(snapshot, patternId, projectOverrides = {}
       };
     }
 
-    const fromEl = fromEls.find(el => el?.rect) || fromEls[0];
-    const toEl = toEls.find(el => el?.rect) || toEls[0];
+    const validFrom = fromEls.filter(el => el?.rect);
+    const validTo = toEls.filter(el => el?.rect);
+    const fromEl =
+      rule.type === 'below'
+        ? [...validFrom].sort((a, b) => b.rect.y - a.rect.y)[0]
+        : validFrom[0];
+    const toEl =
+      rule.to === 'collection' || rule.to === 'main'
+        ? [...validTo].sort((a, b) => b.rect.width * b.rect.height - a.rect.width * a.rect.height)[0]
+        : validTo[0];
     if (!fromEl?.rect || !toEl?.rect) {
       return {
         ...rule,

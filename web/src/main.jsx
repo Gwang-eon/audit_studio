@@ -23,6 +23,8 @@ import { CaptureCanvas, EmptyCanvas } from './features/canvas/CaptureCanvas.jsx'
 import { InspectorPanel } from './features/inspector/InspectorPanel.jsx';
 import { SettingsModal } from './features/modals/SettingsModal.jsx';
 import { ProfileManagerModal } from './features/modals/ProfileManagerModal.jsx';
+import { ProjectOverview } from './features/overview/ProjectOverview.jsx';
+import { ActionBriefModal } from './features/modals/ActionBriefModal.jsx';
 import { createTranslator } from './i18n.js';
 
 function App() {
@@ -37,8 +39,12 @@ function App() {
   const [projectId, setProjectId] = useState(localStorage.getItem('audit-project') || '');
   const [screenId, setScreenId] = useState('');
   const [run, setRun] = useState(null);
-  const [mode, setMode] = useState('audit');
+  const [mode, setMode] = useState('overview');
   const [tab, setTab] = useState('findings');
+  const [projectOverview, setProjectOverview] = useState(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [selectedRuleIds, setSelectedRuleIds] = useState(() => new Set());
+  const [briefScope, setBriefScope] = useState('selected');
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState('');
@@ -281,6 +287,40 @@ function App() {
     });
   };
 
+  const loadOverview = async targetId => {
+    if (!targetId) {
+      setProjectOverview(null);
+      return;
+    }
+    setOverviewLoading(true);
+    try {
+      const ov = await apiCall(`/api/projects/${targetId}/overview`);
+      setProjectOverview(ov);
+    } catch {
+      // keep existing overview on transient error
+    } finally {
+      setOverviewLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadOverview(projectId);
+  }, [projectId, data.runs.length, project?.allowlist?.length]);
+
+  const toggleRuleSelection = ruleId => {
+    setSelectedRuleIds(prev => {
+      const next = new Set(prev);
+      if (next.has(ruleId)) next.delete(ruleId);
+      else next.add(ruleId);
+      return next;
+    });
+  };
+
+  const openBriefModal = (scope = 'selected') => {
+    setBriefScope(scope === 'all' ? (selectedRuleIds.size ? 'selected' : 'project') : scope);
+    setModal('brief');
+  };
+
   const handleTriageFinding = (finding, triage, addToAllowlist = false) => {
     if (!run) return;
     perform(
@@ -299,12 +339,13 @@ function App() {
           'PATCH'
         );
         setRun(updated);
+        loadOverview(projectId);
         notify(
           triage === 'false-positive'
             ? addToAllowlist
               ? '오탐·예외로 승인하고 프로젝트 예외 목록에 등록했습니다.'
               : '오탐·예외로 처리했습니다.'
-            : '정탐으로 확정했습니다. 핸드오프 보정 문서에 강조 포함됩니다.'
+            : '정탐으로 확정했습니다. 브리프와 핸드오프에 강조 포함됩니다.'
         );
       }
     );
@@ -315,7 +356,11 @@ function App() {
     perform('프로젝트 예외 규칙 등록', async () => {
       await apiCall(`${projectPath}/allowlist`, { ruleId, selector, reason });
       setHighlightSpec(null);
-      notify('프로젝트 예외 목록에 등록했습니다. 다음 검수부터 오탐에서 제외됩니다.');
+      if (run) {
+        setRun(await apiCall(`/api/runs/${run.id}`));
+      }
+      loadOverview(projectId);
+      notify('프로젝트 예외 목록에 등록했습니다. 즉시 진단에서 제외되며 다음 수집에도 유지됩니다.');
     });
   };
 
@@ -323,7 +368,11 @@ function App() {
     setMode(nextMode);
     setActiveRuleId('');
     setHighlightSpec(null);
-    setTab(nextMode === 'redline' ? 'redlines' : 'findings');
+    if (nextMode === 'overview') {
+      loadOverview(projectId);
+    } else {
+      setTab(nextMode === 'redline' ? 'redlines' : 'findings');
+    }
   };
 
   const selectElement = (id, comparison = false) => {
@@ -333,9 +382,6 @@ function App() {
       setSelected(id);
       setCompare('');
       if (mode === 'redline') {
-        setTab('elements');
-      } else {
-        setMode('redline');
         setTab('elements');
       }
     }
@@ -383,7 +429,7 @@ function App() {
           title={t('panelScreensTitle')}
           workspaceRef={workspaceRef}
           projectId={projectId}
-          hidden={panelsHidden}
+          hidden={panelsHidden || mode === 'overview'}
           resetKey={panelReset}
           openKey={openScreens}
         >
@@ -459,34 +505,53 @@ function App() {
           />
 
           <div className="canvas-workspace" ref={workspaceRef}>
-            <div className="canvas-area" tabIndex={0} role="region" aria-label="화면 캡처와 레드라인">
-              {run ? (
-                <CaptureCanvas
-                  mode={mode}
-                  run={run}
-                  scale={computedScale}
-                  requested={{ width, height }}
-                  capturedViewports={capturedViewports}
-                  overlay={overlay}
-                  selected={selectedElement}
-                  compare={compareElement}
-                  activeRuleId={activeRuleId}
-                  highlightSpec={highlightSpec}
-                  onSelectElement={selectElement}
-                  onSelectViewport={(w, h, force) => handleSelectViewport(w, h, force)}
-                  onFindingClick={finding => {
-                    const element = run.elements.find(el => el.selector === finding.selector);
-                    setSelected(element?.id || '');
-                    setTab('findings');
-                    document
-                      .getElementById(`finding-${finding.id}`)
-                      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                  }}
-                />
-              ) : (
-                <EmptyCanvas lang={display.lang} project={project} onOpenModal={setModal} />
-              )}
-            </div>
+            {mode === 'overview' ? (
+              <ProjectOverview
+                project={project}
+                overview={projectOverview}
+                loading={overviewLoading}
+                busy={busy}
+                selectedRuleIds={selectedRuleIds}
+                onToggleRule={toggleRuleSelection}
+                onSelectAllRules={ids => setSelectedRuleIds(new Set(ids))}
+                onOpenScreen={targetScreenId => {
+                  setScreenId(targetScreenId);
+                  setMode('audit');
+                  setTab('findings');
+                }}
+                onCaptureAll={() => capture(true)}
+                onOpenBrief={openBriefModal}
+              />
+            ) : (
+              <div className="canvas-area" tabIndex={0} role="region" aria-label="화면 캡처와 레드라인">
+                {run ? (
+                  <CaptureCanvas
+                    mode={mode}
+                    run={run}
+                    scale={computedScale}
+                    requested={{ width, height }}
+                    capturedViewports={capturedViewports}
+                    overlay={overlay}
+                    selected={selectedElement}
+                    compare={compareElement}
+                    activeRuleId={activeRuleId}
+                    highlightSpec={highlightSpec}
+                    onSelectElement={selectElement}
+                    onSelectViewport={(w, h, force) => handleSelectViewport(w, h, force)}
+                    onFindingClick={finding => {
+                      const element = run.elements.find(el => el.selector === finding.selector);
+                      setSelected(element?.id || '');
+                      setTab('findings');
+                      document
+                        .getElementById(`finding-group:${finding.ruleId}`)
+                        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    }}
+                  />
+                ) : (
+                  <EmptyCanvas lang={display.lang} project={project} onOpenModal={setModal} />
+                )}
+              </div>
+            )}
           </div>
         </main>
 
@@ -495,7 +560,7 @@ function App() {
           title={mode === 'redline' ? t('panelRedlineTitle') : t('panelAuditTitle')}
           workspaceRef={workspaceRef}
           projectId={projectId}
-          hidden={panelsHidden}
+          hidden={panelsHidden || mode === 'overview'}
           resetKey={panelReset}
           openKey={openInspector}
         >
@@ -514,9 +579,12 @@ function App() {
             compareElement={compareElement}
             activeRuleId={activeRuleId}
             highlightSpec={highlightSpec}
+            selectedRuleIds={selectedRuleIds}
             busy={busy}
             onChangeTab={setTab}
             onChangeFilter={setFilter}
+            onToggleRule={toggleRuleSelection}
+            onOpenBrief={openBriefModal}
             onSelectElement={selectElement}
             onHoverRule={setActiveRuleId}
             onHighlightSpec={setHighlightSpec}
@@ -577,7 +645,17 @@ function App() {
         </div>
       )}
 
-      {modal === 'profiles' ? (
+      {modal === 'brief' ? (
+        <ActionBriefModal
+          open
+          project={project}
+          currentScreen={screen}
+          selectedRuleIds={selectedRuleIds}
+          initialScope={briefScope}
+          onClose={() => setModal(null)}
+          onNotify={notify}
+        />
+      ) : modal === 'profiles' ? (
         <ProfileManagerModal
           lang={display.lang}
           data={data}

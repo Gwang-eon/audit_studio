@@ -546,3 +546,73 @@ test('false-positive triage allowlists recurring findings and excludes them from
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('project overview and dual-audience action brief APIs aggregate captured screens cleanly', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'audit-overview-'));
+  const app = await createApp({ dataDir: dir, browser: { close: async () => {} } });
+  try {
+    const token = (await request(app, '/api/state')).body.token;
+    const project = (
+      await request(app, '/api/projects', {
+        method: 'POST',
+        token,
+        data: { name: 'Renewal App', baseUrl: 'http://localhost:3000/sources' },
+      })
+    ).body;
+    const policyKey = (await request(app, '/api/bridge/projects', { token })).body.projects[0].policyKey;
+    const snap = {
+      ...snapshot(),
+      url: 'http://localhost:3000/sources',
+      title: '원천자료',
+      elements: [
+        { id: 'nav', parentId: null, tag: 'aside', role: '', name: '사이드바', selector: 'aside', rect: { x: 0, y: 0, width: 240, height: 900 }, styles: {} },
+        { id: 'clip', parentId: 'nav', tag: 'button', role: '', name: '사업장 설정', selector: 'aside > button', rect: { x: 12, y: 876, width: 210, height: 40 }, styles: {} },
+        { id: 'h1', parentId: null, tag: 'h1', role: '', name: '원천자료', selector: 'h1', rect: { x: 280, y: 60, width: 200, height: 32 }, styles: { 'font-size': '24px' } },
+      ],
+    };
+    const cap = await request(app, '/api/bridge/capture', {
+      method: 'POST',
+      token,
+      data: {
+        projectId: project.id,
+        policyKey,
+        snapshot: snap,
+        axe: { violations: [], passes: [], incomplete: [] },
+        screenshot: png,
+      },
+    });
+    assert.equal(cap.status, 200);
+
+    const runRes = await request(app, `/api/runs/${cap.body.id}`);
+    assert.equal(runRes.status, 200);
+    assert.ok(runRes.body.uxAnalysis);
+    assert.ok(runRes.body.uxAnalysis.uxInsights.some(i => i.ruleId === 'ux-viewport-clipping'));
+
+    const overviewRes = await request(app, `/api/projects/${project.id}/overview`);
+    assert.equal(overviewRes.status, 200);
+    assert.equal(overviewRes.body.summary.capturedScreens, 1);
+    assert.equal(overviewRes.body.dimensionSummary.length, 6);
+    assert.ok(overviewRes.body.crossScreenInsights.some(i => i.ruleId === 'ux-viewport-clipping'));
+
+    const teamBrief = await request(app, `/api/projects/${project.id}/action-brief`, {
+      method: 'POST',
+      token,
+      data: { audience: 'team' },
+    });
+    assert.equal(teamBrief.status, 200);
+    assert.match(teamBrief.body.markdown, /UI\/UX 종합 진단 리포트/);
+    assert.match(teamBrief.body.markdown, /사업장 설정/);
+
+    const agentBrief = await request(app, `/api/projects/${project.id}/action-brief`, {
+      method: 'POST',
+      token,
+      data: { audience: 'agent', ruleIds: ['ux-viewport-clipping'] },
+    });
+    assert.equal(agentBrief.status, 200);
+    assert.match(agentBrief.body.markdown, /UI\/UX 수정 작업 지시서/);
+    assert.match(agentBrief.body.markdown, /ux-viewport-clipping/);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

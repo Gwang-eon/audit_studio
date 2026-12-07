@@ -34,11 +34,41 @@ export function evaluateTokens(rules = [], observations = [], elements = []) {
     if (!entry || !entry.matches.length) return { ...rule, status: 'not-tested', reason: '측정 근거가 없습니다.', matches: [] };
     const matches = entry.matches.map(m => {
       const px = /^-?\d*\.?\d+px$/;
-      const actual = m.actual.trim();
+      const rawActual = m.actual.trim();
       const expected = rule.expected.trim();
       const element = elements.filter(e => e.selector === m.selector);
-      return { selector: m.selector, actual, rect: m.rect, instanceKey: element.length === 1 ? element[0].instanceKey || null : null,
-        pass: px.test(actual) && px.test(expected) ? Math.abs(parseFloat(actual) - parseFloat(expected)) <= rule.tolerance : actual === expected };
+      const isMinBound = rule.property === 'min-height' || rule.property === 'min-width';
+      const isMaxBound = rule.property === 'max-height' || rule.property === 'max-width';
+      // For min/max dimension rules, fall back to actual rendered box when computed CSS is 'auto'/'none'/'0px'.
+      let effectiveActual = rawActual;
+      if ((isMinBound || isMaxBound) && (!px.test(rawActual) || parseFloat(rawActual) === 0)) {
+        const rendered = rule.property.endsWith('height') ? m.rect?.height : m.rect?.width;
+        if (typeof rendered === 'number' && Number.isFinite(rendered) && rendered > 0) {
+          effectiveActual = `${Math.round(rendered * 100) / 100}px`;
+        }
+      }
+      let pass;
+      if (px.test(effectiveActual) && px.test(expected)) {
+        const actualNum = parseFloat(effectiveActual);
+        const expectedNum = parseFloat(expected);
+        if (isMinBound) {
+          pass = actualNum >= expectedNum - rule.tolerance;
+        } else if (isMaxBound) {
+          pass = actualNum <= expectedNum + rule.tolerance;
+        } else {
+          pass = Math.abs(actualNum - expectedNum) <= rule.tolerance;
+        }
+      } else {
+        pass = effectiveActual === expected;
+      }
+      return {
+        selector: m.selector,
+        actual: effectiveActual,
+        rawActual,
+        rect: m.rect,
+        instanceKey: element.length === 1 ? element[0].instanceKey || null : null,
+        pass,
+      };
     });
     // Truncation is a collector assertion, not proof of exhaustive coverage.
     return { ...rule, matches, truncated: Boolean(entry.truncated), status: matches.some(m => !m.pass) ? 'fail' : entry.truncated ? 'review' : 'pass', measurementSource: 'collector-observed/server-evaluated' };

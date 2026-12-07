@@ -131,17 +131,27 @@ export function inspectDom({ tokenRules = [], maxElements = 1200 } = {}) {
     'background-color',
     'width',
     'height',
+    'overflow-x',
+    'overflow-y',
+    'text-overflow',
+    'white-space',
   ];
   const elements = selected.map(element => {
     const style = getComputedStyle(element);
     let parent = element.parentElement || element.getRootNode?.()?.host || null;
     while (parent && !nodeIds.has(parent)) parent = parent.parentElement || parent.getRootNode?.()?.host || null;
     const mapped = inferComponentHint(element);
+    const r = rect(element);
+    const textTruncated =
+      element.scrollWidth > element.clientWidth + 2 &&
+      ['hidden', 'clip'].includes(style.overflowX) &&
+      style.textOverflow !== 'ellipsis';
     return {
       id: nodeIds.get(element), parentId: nodeIds.get(parent) || null,
       instanceKey: element.getAttribute('data-audit-key') || null,
-      tag: element.localName, role: element.getAttribute('role') || '', name: text(element), selector: selector(element), rect: rect(element),
+      tag: element.localName, role: element.getAttribute('role') || '', name: text(element), selector: selector(element), rect: r,
       component: mapped.component, componentEvidence: mapped.evidence,
+      ...(textTruncated ? { textTruncated: true } : {}),
       styles: Object.fromEntries(styleKeys.map(key => [key, style.getPropertyValue(key)]))
     };
   });
@@ -160,10 +170,25 @@ export function inspectDom({ tokenRules = [], maxElements = 1200 } = {}) {
       const found = [...document.querySelectorAll(rule.selector)].filter(visible);
       if (!found.length) return { ...rule, status: 'not-tested', reason: '선택자에 해당하는 가시 요소가 없습니다.', matches: [] };
       const matches = found.slice(0, 100).map(element => {
-        const actual = getComputedStyle(element).getPropertyValue(rule.property).trim();
+        const rawActual = getComputedStyle(element).getPropertyValue(rule.property).trim();
+        const box = rect(element);
         const px = /^-?\d*\.?\d+px$/;
-        const pass = px.test(actual) && px.test(rule.expected) ? Math.abs(parseFloat(actual) - parseFloat(rule.expected)) <= rule.tolerance : actual === rule.expected.trim();
-        return { selector: selector(element), actual, pass, rect: rect(element) };
+        const isMinBound = rule.property === 'min-height' || rule.property === 'min-width';
+        const isMaxBound = rule.property === 'max-height' || rule.property === 'max-width';
+        let actual = rawActual;
+        if ((isMinBound || isMaxBound) && (!px.test(rawActual) || parseFloat(rawActual) === 0)) {
+          const rendered = rule.property.endsWith('height') ? box.height : box.width;
+          if (rendered > 0) actual = `${rendered}px`;
+        }
+        let pass;
+        if (px.test(actual) && px.test(rule.expected)) {
+          const a = parseFloat(actual);
+          const e = parseFloat(rule.expected);
+          pass = isMinBound ? a >= e - rule.tolerance : isMaxBound ? a <= e + rule.tolerance : Math.abs(a - e) <= rule.tolerance;
+        } else {
+          pass = actual === rule.expected.trim();
+        }
+        return { selector: selector(element), actual, pass, rect: box };
       });
       return { ...rule, status: matches.some(item => !item.pass) ? 'fail' : found.length > 100 ? 'review' : 'pass', matches, truncated: found.length > 100 };
     } catch (error) { return { ...rule, status: 'not-tested', reason: error.message, matches: [] }; }
@@ -172,9 +197,31 @@ export function inspectDom({ tokenRules = [], maxElements = 1200 } = {}) {
     if (!element.matches('button,a,input:not([type="hidden"]),select,textarea,[role="button"]') || element.matches(':disabled')) return false;
     const s = getComputedStyle(element);
     if (s.pointerEvents === 'none' || Number(s.opacity) === 0 || element.getAttribute('aria-hidden') === 'true') return false;
-    return true;
-  }).filter(element => {
     const r = element.getBoundingClientRect();
+    // Skip visually hidden (sr-only / 1x1 native select wrappers).
+    if (r.width <= 2 || r.height <= 2) return false;
+    // Skip column/pane resize handles (not standard click targets).
+    const label = text(element);
+    if (
+      element.getAttribute('role') === 'separator' ||
+      /resize/i.test(s.cursor || '') ||
+      ((r.width <= 12 || r.height <= 12) && /열\s*너비|resize|크기\s*조절|분할/i.test(label))
+    ) {
+      return false;
+    }
+    // For form inputs nested inside a styled visual control wrapper (e.g. search box), use the wrapper's hit area.
+    if (element.matches('input,textarea,select') && element.parentElement) {
+      const p = element.parentElement;
+      const ps = getComputedStyle(p);
+      const pr = p.getBoundingClientRect();
+      const hasVisualFrame =
+        parseFloat(ps.borderTopWidth) > 0 ||
+        parseFloat(ps.borderBottomWidth) > 0 ||
+        (ps.backgroundColor && ps.backgroundColor !== 'rgba(0, 0, 0, 0)' && ps.backgroundColor !== 'transparent');
+      if (hasVisualFrame && pr.width >= 24 && pr.height >= 24 && pr.height <= 80) {
+        return false;
+      }
+    }
     return r.width < 24 || r.height < 24;
   }).map(element => ({ selector: selector(element), name: text(element), rect: rect(element) })).slice(0, 100);
   // Extract declared :root CSS custom properties so Redline QA compares against real project tokens.
