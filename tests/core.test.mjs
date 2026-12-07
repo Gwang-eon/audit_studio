@@ -9,6 +9,7 @@ import { inspectLibrary } from '../src/library.mjs';
 import { buildAudit, handoff, handoffMarkdown } from '../src/audit.mjs';
 import { canDiscover } from '../src/browser.mjs';
 import { detectPatternCandidates, evaluateScreenPattern } from '../src/pattern-matcher.mjs';
+import { analyzeRedlineSpec, rgbToHex } from '../web/src/features/canvas/redline-audit.js';
 
 const snapshot = () => ({ url:'http://localhost:3000/customers',title:'Customers',document:{width:1440,height:1000,viewportWidth:1440,viewportHeight:1000},elements:[{id:'el-1',selector:'#save',rect:{x:10,y:20,width:80,height:32}}],links:[],actions:[],tokens:[],smallTargets:[],coverage:{iframes:0,shadowHosts:0} });
 const context = () => ({ projectId:'p1',screenId:'s1',stateKey:'default',policyKey:'1',viewport:{width:1440,height:1000} });
@@ -192,4 +193,33 @@ test('pattern matcher detects candidates and applies project-level pattern rule 
   assert.equal(evalOverride.projectNote, 'Custom table wrapper');
   assert.equal(evalOverride.slots.find(s => s.id === 'search').excluded, true);
   assert.equal(evalOverride.slots.find(s => s.id === 'collection').matchedCount, 1);
+});
+
+test('redline auto-audit detects off-grid spacing, typography warnings, and color swatches', () => {
+  assert.equal(rgbToHex('rgb(17, 24, 39)'), '#111827');
+  assert.equal(rgbToHex('rgba(0, 0, 0, 0)'), null);
+  const report = analyzeRedlineSpec([
+    {
+      id: 'el-1',
+      selector: '.card',
+      name: 'Title',
+      rect: { x: 0, y: 0, width: 320, height: 120 },
+      styles: {
+        'padding-left': '13px',
+        'padding-top': '16px',
+        'font-size': '11px',
+        'line-height': '12px',
+        'font-weight': '600',
+        'font-family': 'Pretendard, sans-serif',
+        color: 'rgb(17, 24, 39)',
+        'background-color': 'rgb(255, 255, 255)',
+      },
+    },
+  ], 4);
+  assert.equal(report.spacingIssues.length, 1);
+  assert.equal(report.spacingIssues[0].property, 'padding-left');
+  assert.equal(report.spacingIssues[0].nearestPx, 12);
+  assert.equal(report.typography.length, 1);
+  assert.match(report.typography[0].warning, /12px 미만/);
+  assert.equal(report.colors.length, 2);
 });

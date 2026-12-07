@@ -46,6 +46,7 @@ function App() {
   const [selected, setSelected] = useState('');
   const [compare, setCompare] = useState('');
   const [activeRuleId, setActiveRuleId] = useState('');
+  const [highlightSpec, setHighlightSpec] = useState(null);
   const [width, setWidth] = useState(1440);
   const [height, setHeight] = useState(1000);
   const [viewZoom, setViewZoom] = useState('fit');
@@ -201,24 +202,84 @@ function App() {
 
   const projectPath = project ? `/api/projects/${project.id}` : '';
 
-  const capture = all =>
-    perform(all ? '전체 화면 검수' : '현재 화면 검수', async () => {
-      const screenIds = all
-        ? project.screens
-            .filter(item => !item.stateLabel || item.steps.length)
-            .map(item => item.id)
-        : [screen.id];
-      const job = await apiCall(`${projectPath}/capture`, {
-        screenIds,
-        width: Number(width),
-        height: Number(height),
-      });
-      await waitJob(job);
+  const screenRuns = data.runs.filter(item => item.screenId === screenId && !item.previewOf);
+  const capturedViewports = new Set(
+    screenRuns
+      .filter(item => item.viewport?.width && item.viewport?.height)
+      .map(item => `${item.viewport.width}x${item.viewport.height}`)
+  );
+
+  const capture = (all, viewportOverride = null) => {
+    const targetW = Number(viewportOverride?.width ?? width);
+    const targetH = Number(viewportOverride?.height ?? height);
+    return perform(
+      all ? '전체 화면 검수' : `화면 검수 (${targetW} × ${targetH})`,
+      async () => {
+        const screenIds = all
+          ? project.screens
+              .filter(item => !item.stateLabel || item.steps.length)
+              .map(item => item.id)
+          : [screen.id];
+        const job = await apiCall(`${projectPath}/capture`, {
+          screenIds,
+          width: targetW,
+          height: targetH,
+        });
+        await waitJob(job);
+      }
+    );
+  };
+
+  const handleSelectViewport = async (nextW, nextH, forceRecapture = false) => {
+    setWidth(nextW);
+    setHeight(nextH);
+    setHighlightSpec(null);
+    if (!project || !screen || busy) return;
+
+    if (!forceRecapture) {
+      const existing = [...screenRuns]
+        .reverse()
+        .find(
+          item => item.viewport?.width === nextW && item.viewport?.height === nextH
+        );
+      if (existing) {
+        try {
+          const loaded = await apiCall(`/api/runs/${existing.id}`);
+          setRun(loaded);
+          notify(`저장된 ${nextW} × ${nextH} 캡처로 전환했습니다.`);
+          return;
+        } catch {}
+      }
+    }
+
+    await capture(false, { width: nextW, height: nextH });
+  };
+
+  const handleRegisterTokenRule = ({ selector, property, expected, name }) => {
+    if (!project) return;
+    perform('레드라인 기준 등록', async () => {
+      const currentTokens = Array.isArray(project.tokens) ? project.tokens : [];
+      const nextRule = {
+        id: `rule-${property}-${Date.now().toString(36)}`,
+        name: name || `${property} 기준`,
+        selector,
+        property,
+        expected,
+        tolerance: 0.5,
+      };
+      await apiCall(
+        projectPath,
+        { tokens: [...currentTokens, nextRule] },
+        'PATCH'
+      );
+      notify(`레드라인 기준에 등록했습니다 (${property}: ${expected}).`);
     });
+  };
 
   const handleChangeMode = nextMode => {
     setMode(nextMode);
     setActiveRuleId('');
+    setHighlightSpec(null);
     setTab(nextMode === 'redline' ? 'redlines' : 'findings');
   };
 
@@ -316,8 +377,7 @@ function App() {
             width={width}
             height={height}
             onChangeViewport={(w, h) => {
-              setWidth(w);
-              setHeight(h);
+              handleSelectViewport(w, h);
             }}
             viewZoom={viewZoom}
             onChangeZoom={setViewZoom}
@@ -361,15 +421,14 @@ function App() {
                   run={run}
                   scale={computedScale}
                   requested={{ width, height }}
+                  capturedViewports={capturedViewports}
                   overlay={overlay}
                   selected={selectedElement}
                   compare={compareElement}
                   activeRuleId={activeRuleId}
+                  highlightSpec={highlightSpec}
                   onSelectElement={selectElement}
-                  onSelectViewport={(w, h) => {
-                    setWidth(w);
-                    setHeight(h);
-                  }}
+                  onSelectViewport={(w, h, force) => handleSelectViewport(w, h, force)}
                   onFindingClick={finding => {
                     const element = run.elements.find(el => el.selector === finding.selector);
                     setSelected(element?.id || '');
@@ -408,11 +467,14 @@ function App() {
             selectedElement={selectedElement}
             compareElement={compareElement}
             activeRuleId={activeRuleId}
+            highlightSpec={highlightSpec}
             busy={busy}
             onChangeTab={setTab}
             onChangeFilter={setFilter}
             onSelectElement={selectElement}
             onHoverRule={setActiveRuleId}
+            onHighlightSpec={setHighlightSpec}
+            onRegisterTokenRule={handleRegisterTokenRule}
             onOpenTemplates={() => setModal('tokens')}
             onOpenRemediateModal={finding => setModal({ type: 'remediate', finding })}
             onApplyPattern={(targetScreenId, patternId) =>

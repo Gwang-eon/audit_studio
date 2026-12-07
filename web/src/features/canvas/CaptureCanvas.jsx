@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { EmptyState } from '@lucian-seo/lucian-ui/composed';
 import { Text } from '@lucian-seo/lucian-ui/common';
 import { ArrowRight, Link2, Plus, Scan } from 'lucide-react';
@@ -50,10 +50,12 @@ export function CaptureCanvas({
   run,
   scale,
   requested,
+  capturedViewports = new Set(),
   overlay,
   selected,
   compare,
   activeRuleId,
+  highlightSpec = null,
   onSelectElement,
   onFindingClick,
   onSelectViewport,
@@ -67,6 +69,25 @@ export function CaptureCanvas({
     setDiffMode('off');
     setDiffRatio(50);
   }, [run.id, previousScreenshot]);
+
+  // Render larger outer containers first and smaller inner elements last
+  // so hovering/clicking always targets the exact innermost UI element.
+  const sortedElements = useMemo(
+    () =>
+      [...(run.elements || [])]
+        .filter(el => el.rect && el.rect.width > 0 && el.rect.height > 0)
+        .sort(
+          (a, b) =>
+            b.rect.width * b.rect.height - a.rect.width * a.rect.height
+        ),
+    [run.elements]
+  );
+
+  const highlightedElements = useMemo(() => {
+    if (!highlightSpec?.ids?.length) return [];
+    const idSet = new Set(highlightSpec.ids);
+    return (run.elements || []).filter(el => idSet.has(el.id) && el.rect);
+  }, [highlightSpec, run.elements]);
 
   const hovered = hoveredId ? run.elements.find(el => el.id === hoveredId) : null;
   const bounds = run.screenshotBounds || {
@@ -105,21 +126,34 @@ export function CaptureCanvas({
     <div className="devtools-stage-wrap">
       <div className="devtools-width-bar" role="group" aria-label="브라우저 너비 프리셋">
         {DEVTOOLS_BREAKPOINTS.map(bp => {
-          const active = requested.width === bp.width && requested.height === bp.height;
+          const active =
+            run.viewport.width === bp.width && run.viewport.height === bp.height;
+          const hasSaved = capturedViewports.has(`${bp.width}x${bp.height}`);
           return (
             <button
               key={bp.width}
               type="button"
               className={`devtools-bp ${active ? 'active' : ''}`}
               aria-pressed={active}
-              title={`${bp.label} (${bp.width} × ${bp.height})`}
-              onClick={() => onSelectViewport?.(bp.width, bp.height)}
+              title={`${bp.label} (${bp.width} × ${bp.height})${
+                hasSaved ? ' · 캡처됨 (클릭 시 즉시 전환)' : ' · 클릭 시 자동 수집'
+              }`}
+              onClick={() => onSelectViewport?.(bp.width, bp.height, false)}
             >
+              {hasSaved && <span className="devtools-bp-dot" aria-hidden="true" />}
               <span>{bp.label}</span>
               <span className="devtools-bp-px">{bp.width}px</span>
             </button>
           );
         })}
+        <button
+          type="button"
+          className="devtools-bp"
+          title="현재 선택된 뷰포트 크기로 화면을 새로 수집합니다"
+          onClick={() => onSelectViewport?.(requested.width, requested.height, true)}
+        >
+          재수집
+        </button>
 
         {previousScreenshot && (
           <div className="devtools-compare-bar" role="group" aria-label="이전 캡처 시각 비교">
@@ -228,7 +262,7 @@ export function CaptureCanvas({
                   className="element-hitboxes"
                   onMouseLeave={() => setHoveredId('')}
                 >
-                  {run.elements.map(element => (
+                  {sortedElements.map(element => (
                     <rect
                       key={element.id}
                       {...toLocalRect(element.rect)}
@@ -246,10 +280,28 @@ export function CaptureCanvas({
                   ))}
                 </g>
 
-                {/* REDLINE MODE: Blueprint spacing, hover box-model, token spec guides */}
-                {mode === 'redline' && overlay && !activeRuleId && !selected && !hovered && (
-                  <AutoLayoutRedlines elements={run.elements} bounds={bounds} />
+                {overlay && highlightedElements.length > 0 && (
+                  <g className="redline-highlight-group">
+                    {highlightedElements.map(el => {
+                      const lr = toLocalRect(el.rect);
+                      return (
+                        <g key={`hl-${el.id}`}>
+                          <rect className="redline-highlight-box" {...lr} />
+                        </g>
+                      );
+                    })}
+                  </g>
                 )}
+
+                {/* REDLINE MODE: Blueprint spacing, hover box-model, token spec guides */}
+                {mode === 'redline' &&
+                  overlay &&
+                  !activeRuleId &&
+                  !highlightedElements.length &&
+                  !selected &&
+                  !hovered && (
+                    <AutoLayoutRedlines elements={run.elements} bounds={bounds} />
+                  )}
 
                 {mode === 'redline' && overlay && activeRuleId && (
                   <TokenRuleGuides

@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Code, Group, SimpleGrid, Stack, Text } from '@lucian-seo/lucian-ui/common';
 import { Card, Disclosure, EmptyState, Tabs } from '@lucian-seo/lucian-ui/composed';
 import { StatusDot } from '@lucian-seo/lucian-ui/derived';
 import { Box, Plus, Ruler } from 'lucide-react';
 import { Badge, Button } from '../../components/Primitives.jsx';
 import { ElementDetails } from './ElementDetails.jsx';
+import { analyzeRedlineSpec } from '../canvas/redline-audit.js';
 import { createTranslator } from '../../i18n.js';
 
 const COMPARISON_LABELS = {
@@ -37,11 +38,14 @@ export function InspectorPanel({
   selectedElement,
   compareElement,
   activeRuleId,
+  highlightSpec,
   busy,
   onChangeTab,
   onChangeFilter,
   onSelectElement,
   onHoverRule,
+  onHighlightSpec,
+  onRegisterTokenRule,
   onOpenTemplates,
   onOpenRemediateModal,
   onApplyPattern,
@@ -53,7 +57,13 @@ export function InspectorPanel({
 }) {
   const t = createTranslator(lang);
   const [diffFilter, setDiffFilter] = useState('all');
+  const [gridUnit, setGridUnit] = useState(4);
+  const [redlineSection, setRedlineSection] = useState('spacing');
   const tokenResults = run?.tokenResults || [];
+  const redlineAudit = useMemo(
+    () => analyzeRedlineSpec(run?.elements || [], gridUnit),
+    [run?.elements, gridUnit]
+  );
   const comparisonItems = run?.comparison?.items || [];
   const diffCounts = comparisonItems.reduce(
     (acc, item) => {
@@ -126,35 +136,41 @@ export function InspectorPanel({
       ) : (
         <SimpleGrid columns={4} gap={0} className="stat-grid">
           <div className="stat-cell">
-            <Text as="strong" size="lg" weight="semibold" tone="success" numeric>
-              {run ? tokenPass : '—'}
-            </Text>
-            <Text size="xs" tone="muted">
-              {t('passed')}
-            </Text>
-          </div>
-          <div className="stat-cell">
             <Text as="strong" size="lg" weight="semibold" tone="danger" numeric>
-              {run ? tokenFail : '—'}
+              {run ? redlineAudit.summary.offGridGroups : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              {t('mismatch')}
+              {gridUnit}px 이탈
             </Text>
           </div>
           <div className="stat-cell">
             <Text as="strong" size="lg" weight="semibold" tone="warning" numeric>
-              {run ? tokenUntested : '—'}
+              {run ? redlineAudit.summary.typeScaleCount : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              {t('untested')}
+              타입 스케일
             </Text>
           </div>
           <div className="stat-cell">
-            <Text as="strong" size="lg" weight="semibold" numeric>
-              {run ? run.elements.length : '—'}
+            <Text as="strong" size="lg" weight="semibold" tone="accent" numeric>
+              {run ? redlineAudit.summary.colorCount : '—'}
             </Text>
             <Text size="xs" tone="muted">
-              {t('elementsCount')}
+              실측 컬러
+            </Text>
+          </div>
+          <div className="stat-cell">
+            <Text
+              as="strong"
+              size="lg"
+              weight="semibold"
+              tone={tokenFail ? 'danger' : 'success'}
+              numeric
+            >
+              {run ? `${tokenPass}/${tokenResults.length}` : '—'}
+            </Text>
+            <Text size="xs" tone="muted">
+              토큰 기준
             </Text>
           </div>
         </SimpleGrid>
@@ -465,70 +481,266 @@ export function InspectorPanel({
             </>
           ) : activeTab === 'redlines' ? (
             <>
-              <Text as="p" size="xs" tone="muted">
-                토큰 항목에 마우스를 올리면 캔버스에 실측±오차 레드라인이 강조됩니다.
-              </Text>
-              {tokenResults.length > 0 ? (
-                <Stack gap={2}>
-                  {tokenResults.map(token => {
-                    const failCount = (token.matches || []).filter(m => !m.pass).length;
-                    const sample =
-                      (token.matches || []).find(m => !m.pass) || (token.matches || [])[0];
-                    const isActive = activeRuleId === token.id;
-                    return (
-                      <Card
-                        key={token.id}
-                        variant="outlined"
-                        padding="sm"
-                        selected={isActive}
-                        className="token-qa-card"
-                        onMouseEnter={() => onHoverRule?.(token.id)}
-                        onMouseLeave={() => onHoverRule?.('')}
-                        onClick={() => onHoverRule?.(isActive ? '' : token.id)}
-                      >
-                        <div className="finding-tags">
-                          <Text as="strong" size="xs" weight="semibold">
-                            {token.name}
-                          </Text>
-                          <span className="finding-source">
-                            <Badge value={token.status} />
-                          </span>
-                        </div>
-                        <Code>{token.selector}</Code>
-                        <dl className="kv-list">
-                          <div className="kv-row">
-                            <dt>기준</dt>
-                            <dd>
-                              {token.property}: <strong>{token.expected}</strong> (±{token.tolerance}px)
-                            </dd>
+              <Group gap={1} wrap="wrap">
+                {[
+                  ['spacing', `스페이싱 (${redlineAudit.spacingIssues.length})`],
+                  ['typography', `타이포 (${redlineAudit.typography.length})`],
+                  ['colors', `컬러 (${redlineAudit.colors.length})`],
+                  ['tokens', `토큰 기준 (${tokenResults.length})`],
+                ].map(([key, label]) => (
+                  <Button
+                    key={key}
+                    size="sm"
+                    variant={redlineSection === key ? 'solid' : 'outline'}
+                    tone={redlineSection === key ? 'accent' : 'neutral'}
+                    onClick={() => {
+                      setRedlineSection(key);
+                      onHighlightSpec?.(null);
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </Group>
+
+              {redlineSection === 'spacing' && (
+                <>
+                  <div className="finding-tags">
+                    <Text as="span" size="xs" tone="muted">
+                      {gridUnit}px 그리드에서 0.5px 이상 벗어난 padding/gap/margin
+                    </Text>
+                    <Group gap={1} className="finding-source">
+                      {[4, 8].map(unit => (
+                        <Button
+                          key={unit}
+                          size="sm"
+                          variant={gridUnit === unit ? 'solid' : 'outline'}
+                          tone={gridUnit === unit ? 'accent' : 'neutral'}
+                          onClick={() => setGridUnit(unit)}
+                        >
+                          {unit}px
+                        </Button>
+                      ))}
+                    </Group>
+                  </div>
+                  {redlineAudit.spacingIssues.length > 0 ? (
+                    <Stack gap={2}>
+                      {redlineAudit.spacingIssues.map(issue => {
+                        const isActive = highlightSpec?.id === issue.id;
+                        return (
+                          <Card
+                            key={issue.id}
+                            variant="outlined"
+                            padding="sm"
+                            selected={isActive}
+                            className="token-qa-card"
+                            onClick={() =>
+                              onHighlightSpec?.(
+                                isActive
+                                  ? null
+                                  : {
+                                      id: issue.id,
+                                      ids: issue.elementIds,
+                                      label: `${issue.property}: ${issue.actual}`,
+                                    }
+                              )
+                            }
+                          >
+                            <div className="finding-tags">
+                              <Text as="strong" size="xs" weight="semibold">
+                                {issue.property}: {issue.actual}
+                              </Text>
+                              <span className="finding-source">
+                                <Badge value="review" />
+                              </span>
+                            </div>
+                            <Text size="xs" tone="muted">
+                              권장 {gridUnit}px 배수: <strong>{issue.nearestPx}px</strong> (
+                              {issue.deltaPx > 0 ? `+${issue.deltaPx}` : issue.deltaPx}px) ·{' '}
+                              {issue.elementIds.length}개 요소
+                            </Text>
+                            <Code>{issue.sampleSelector}</Code>
+                          </Card>
+                        );
+                      })}
+                    </Stack>
+                  ) : (
+                    <Card variant="outlined" padding="sm">
+                      <Text size="xs" tone="success" weight="semibold">
+                        {gridUnit}px 스페이싱 그리드 이탈 요소가 없습니다.
+                      </Text>
+                    </Card>
+                  )}
+                </>
+              )}
+
+              {redlineSection === 'typography' && (
+                <>
+                  <Text as="p" size="xs" tone="muted">
+                    화면에서 실측된 폰트 크기·행간·굵기 조합입니다. 클릭 시 해당 텍스트가 캔버스에 강조됩니다.
+                  </Text>
+                  <Stack gap={2}>
+                    {redlineAudit.typography.map(item => {
+                      const isActive = highlightSpec?.id === item.id;
+                      return (
+                        <Card
+                          key={item.id}
+                          variant="outlined"
+                          padding="sm"
+                          selected={isActive}
+                          className="token-qa-card"
+                          onClick={() =>
+                            onHighlightSpec?.(
+                              isActive
+                                ? null
+                                : { id: item.id, ids: item.elementIds, label: item.fontSize }
+                            )
+                          }
+                        >
+                          <div className="finding-tags">
+                            <Text as="strong" size="xs" weight="semibold">
+                              {item.fontSize} / {item.lineHeight} · w{item.fontWeight}
+                            </Text>
+                            <Text size="xs" tone="muted" className="finding-source">
+                              {item.elementIds.length}곳
+                            </Text>
                           </div>
-                          <div className="kv-row">
-                            <dt>실측</dt>
-                            <dd>
-                              {sample
-                                ? `${sample.actual} (${token.matches.length}개 매칭${
-                                    failCount ? `, ${failCount}건 오차` : ''
-                                  })`
-                                : token.reason || '매칭 요소 없음'}
-                            </dd>
+                          {item.fontFamily && (
+                            <Text size="xs" tone="muted">
+                              {item.fontFamily}
+                              {item.lineHeightRatio ? ` · 행간 비율 ${item.lineHeightRatio}x` : ''}
+                            </Text>
+                          )}
+                          {item.warning && (
+                            <Text size="xs" tone="warning" weight="semibold">
+                              ⚠ {item.warning}
+                            </Text>
+                          )}
+                        </Card>
+                      );
+                    })}
+                  </Stack>
+                </>
+              )}
+
+              {redlineSection === 'colors' && (
+                <>
+                  <Text as="p" size="xs" tone="muted">
+                    실측 텍스트·배경 컬러 팔레트입니다. 스와치 클릭 시 해당 색상을 쓰는 모든 요소가 강조됩니다.
+                  </Text>
+                  <Stack gap={2}>
+                    {redlineAudit.colors.map(item => {
+                      const isActive = highlightSpec?.id === item.id;
+                      return (
+                        <Card
+                          key={item.id}
+                          variant="outlined"
+                          padding="sm"
+                          selected={isActive}
+                          className="token-qa-card"
+                          onClick={() =>
+                            onHighlightSpec?.(
+                              isActive
+                                ? null
+                                : { id: item.id, ids: item.elementIds, label: item.hex }
+                            )
+                          }
+                        >
+                          <div className="finding-tags">
+                            <span className="swatch-row">
+                              <span
+                                className="color-chip color-chip-lg"
+                                style={{ backgroundColor: item.raw }}
+                                aria-hidden="true"
+                              />
+                              <Text as="strong" size="xs" weight="semibold">
+                                {item.hex}
+                              </Text>
+                            </span>
+                            <Text size="xs" tone="muted" className="finding-source">
+                              {item.kind === 'text' ? '텍스트' : '배경'} · {item.elementIds.length}곳
+                            </Text>
                           </div>
-                        </dl>
-                      </Card>
-                    );
-                  })}
-                </Stack>
-              ) : (
-                <EmptyState
-                  icon={Ruler}
-                  size="sm"
-                  title="등록된 레드라인 토큰이 없습니다"
-                  description="Lucian UI 표준이나 A~J 리스트 레드라인 템플릿을 추가한 뒤 화면을 다시 수집하세요."
-                  actions={
-                    <Button primary iconStart={Plus} onClick={onOpenTemplates}>
-                      검증 템플릿 선택
+                        </Card>
+                      );
+                    })}
+                  </Stack>
+                </>
+              )}
+
+              {redlineSection === 'tokens' && (
+                <>
+                  <Text as="p" size="xs" tone="muted">
+                    토큰 항목에 마우스를 올리면 캔버스에 실측±오차 레드라인이 강조됩니다. 요소 탭에서 속성을 원클릭으로 기준으로 추가할 수도 있습니다.
+                  </Text>
+                  {tokenResults.length > 0 ? (
+                    <Stack gap={2}>
+                      {tokenResults.map(token => {
+                        const failCount = (token.matches || []).filter(m => !m.pass).length;
+                        const sample =
+                          (token.matches || []).find(m => !m.pass) || (token.matches || [])[0];
+                        const isActive = activeRuleId === token.id;
+                        return (
+                          <Card
+                            key={token.id}
+                            variant="outlined"
+                            padding="sm"
+                            selected={isActive}
+                            className="token-qa-card"
+                            onMouseEnter={() => onHoverRule?.(token.id)}
+                            onMouseLeave={() => onHoverRule?.('')}
+                            onClick={() => onHoverRule?.(isActive ? '' : token.id)}
+                          >
+                            <div className="finding-tags">
+                              <Text as="strong" size="xs" weight="semibold">
+                                {token.name}
+                              </Text>
+                              <span className="finding-source">
+                                <Badge value={token.status} />
+                              </span>
+                            </div>
+                            <Code>{token.selector}</Code>
+                            <dl className="kv-list">
+                              <div className="kv-row">
+                                <dt>기준</dt>
+                                <dd>
+                                  {token.property}: <strong>{token.expected}</strong> (±{token.tolerance}px)
+                                </dd>
+                              </div>
+                              <div className="kv-row">
+                                <dt>실측</dt>
+                                <dd>
+                                  {sample
+                                    ? `${sample.actual} (${token.matches.length}개 매칭${
+                                        failCount ? `, ${failCount}건 오차` : ''
+                                      })`
+                                    : token.reason || '매칭 요소 없음'}
+                                </dd>
+                              </div>
+                            </dl>
+                          </Card>
+                        );
+                      })}
+                    </Stack>
+                  ) : (
+                    <EmptyState
+                      icon={Ruler}
+                      size="sm"
+                      title="등록된 레드라인 토큰이 없습니다"
+                      description="프리셋을 불러오거나 요소 탭의 +기준 버튼으로 실측 속성을 바로 등록하세요."
+                      actions={
+                        <Button primary iconStart={Plus} onClick={onOpenTemplates}>
+                          검증 템플릿 선택
+                        </Button>
+                      }
+                    />
+                  )}
+                  {tokenResults.length > 0 && (
+                    <Button variant="soft" tone="accent" iconStart={Plus} onClick={onOpenTemplates}>
+                      레드라인 기준 추가 · 프리셋 관리
                     </Button>
-                  }
-                />
+                  )}
+                </>
               )}
             </>
           ) : (
@@ -541,6 +753,7 @@ export function InspectorPanel({
                   element={selectedElement}
                   compare={compareElement}
                   onPin={onOpenPinModal}
+                  onRegisterTokenRule={onRegisterTokenRule}
                 />
               )}
               <div className="element-tree">

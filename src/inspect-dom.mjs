@@ -52,10 +52,86 @@ export function inspectDom({ tokenRules = [], maxElements = 1200 } = {}) {
       ? { component: hint, evidence: 'class-hint' }
       : { component: '', evidence: 'unmapped' };
   };
-  const query = 'header,nav,main,aside,footer,section,article,form,table,fieldset,h1,h2,h3,h4,button,a,input,select,textarea,label,img,[role],[data-component],[data-ds-component],[data-slot]';
-  const nodes = queryAllDeep(document, query).filter(visible);
+  const query =
+    'header,nav,main,aside,footer,section,article,form,table,thead,tbody,tr,th,td,ul,ol,li,dl,dt,dd,fieldset,h1,h2,h3,h4,h5,h6,p,button,a,input,select,textarea,label,img,pre,code,[role],[data-component],[data-ds-component],[data-slot]';
+  const baseNodes = queryAllDeep(document, query).filter(visible);
+  const nodeSet = new Set(baseNodes);
+
+  // Include meaningful layout/card/text containers (div/span) so real React/admin UIs
+  // can be inspected accurately in Redline mode without flooding with empty wrappers.
+  const pxVal = v => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) && String(v).trim().endsWith('px') ? n : 0;
+  };
+  const extraNodes = [];
+  for (const el of queryAllDeep(document, 'div,span')) {
+    if (nodeSet.has(el) || !visible(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 12 || r.height < 12) continue;
+    const s = getComputedStyle(el);
+    const hasBoxStyle =
+      pxVal(s.paddingTop) > 0 ||
+      pxVal(s.paddingRight) > 0 ||
+      pxVal(s.paddingBottom) > 0 ||
+      pxVal(s.paddingLeft) > 0 ||
+      pxVal(s.gap) > 0 ||
+      pxVal(s.borderTopWidth) > 0 ||
+      pxVal(s.borderRadius) > 0 ||
+      (s.backgroundColor && s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent');
+    const isLayout = s.display.includes('flex') || s.display.includes('grid');
+    const hasDirectText = [...el.childNodes].some(
+      n => n.nodeType === 3 && n.textContent && n.textContent.trim().length > 0
+    );
+    if (!hasBoxStyle && !isLayout && !hasDirectText) continue;
+    // Skip redundant single-child wrappers with identical rect.
+    if (!hasDirectText && el.children.length === 1) {
+      const cr = el.children[0].getBoundingClientRect();
+      if (
+        Math.abs(cr.left - r.left) < 1 &&
+        Math.abs(cr.top - r.top) < 1 &&
+        Math.abs(cr.width - r.width) < 1 &&
+        Math.abs(cr.height - r.height) < 1
+      ) {
+        continue;
+      }
+    }
+    nodeSet.add(el);
+    extraNodes.push(el);
+    if (baseNodes.length + extraNodes.length >= maxElements) break;
+  }
+
+  const nodes = [...baseNodes, ...extraNodes];
   const selected = nodes.slice(0, maxElements);
   const nodeIds = new Map(selected.map((element, index) => [element, `el-${index + 1}`]));
+  const styleKeys = [
+    'display',
+    'position',
+    'gap',
+    'row-gap',
+    'column-gap',
+    'padding-top',
+    'padding-right',
+    'padding-bottom',
+    'padding-left',
+    'margin-top',
+    'margin-right',
+    'margin-bottom',
+    'margin-left',
+    'border-top-width',
+    'border-right-width',
+    'border-bottom-width',
+    'border-left-width',
+    'border-color',
+    'border-radius',
+    'font-size',
+    'font-weight',
+    'line-height',
+    'font-family',
+    'color',
+    'background-color',
+    'width',
+    'height',
+  ];
   const elements = selected.map(element => {
     const style = getComputedStyle(element);
     let parent = element.parentElement || element.getRootNode?.()?.host || null;
@@ -66,7 +142,7 @@ export function inspectDom({ tokenRules = [], maxElements = 1200 } = {}) {
       instanceKey: element.getAttribute('data-audit-key') || null,
       tag: element.localName, role: element.getAttribute('role') || '', name: text(element), selector: selector(element), rect: rect(element),
       component: mapped.component, componentEvidence: mapped.evidence,
-      styles: Object.fromEntries(['display','position','gap','row-gap','column-gap','padding-top','padding-right','padding-bottom','padding-left','font-size','line-height','font-family','color','background-color','border-radius','width','height'].map(key => [key, style.getPropertyValue(key)]))
+      styles: Object.fromEntries(styleKeys.map(key => [key, style.getPropertyValue(key)]))
     };
   });
   const links = [...document.querySelectorAll('a[href]')].filter(visible).flatMap(element => {

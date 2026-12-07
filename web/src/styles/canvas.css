@@ -73,6 +73,26 @@
   opacity: 0.85;
 }
 
+.devtools-bp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--success);
+  flex: none;
+}
+
+.redline-highlight-group {
+  pointer-events: none;
+}
+
+.redline-highlight-box {
+  fill: color-mix(in srgb, var(--danger) 16%, transparent);
+  stroke: var(--danger);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 2;
+  vector-effect: non-scaling-stroke;
+}
+
 .devtools-ruler {
   position: relative;
   height: 18px;
