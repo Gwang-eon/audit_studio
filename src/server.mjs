@@ -23,7 +23,7 @@ import {
   sendJson,
 } from './routes/http-utils.mjs';
 import { handleBridgeRoute } from './routes/bridge.mjs';
-import { handleProfilesRoute } from './routes/profiles.mjs';
+import { handleProfilesRoute, resolveEffectivePolicy } from './routes/profiles.mjs';
 import { handleProjectsRoute } from './routes/projects.mjs';
 import { handleRunsRoute } from './routes/runs.mjs';
 
@@ -149,9 +149,12 @@ export async function createApp({
 
   async function saveCapture(project, screen, capture, adapter, extra = {}) {
     sameOriginUrl(capture.snapshot.url, project.baseUrl);
-    const capturedPolicyKey = policyKey(project);
+    const effective = resolveEffectivePolicy(project, store.data.profiles);
+    const capturedPolicyKey = policyKey(project, effective);
     const projectConfig = structuredClone({
-      tokens: project.tokens,
+      profileMode: effective.profileMode,
+      profileId: effective.profileId,
+      tokens: effective.tokens,
       skillIds: project.skillIds,
       libraries: project.libraries.map(lib => ({ name: lib.name, version: lib.version })),
     });
@@ -172,7 +175,7 @@ export async function createApp({
       capture.screenshotBounds,
       capture.snapshot.document.devicePixelRatio ?? 1
     );
-    if (policyKey(project) !== capturedPolicyKey) {
+    if (policyKey(project, resolveEffectivePolicy(project, store.data.profiles)) !== capturedPolicyKey) {
       throw errorWithStatus('수집 중 검수 기준이 변경되었습니다. 다시 수집하세요.', 409);
     }
 
@@ -203,6 +206,8 @@ export async function createApp({
       id,
       projectId: project.id,
       screenId: screen.id,
+      profileMode: effective.profileMode,
+      profileId: effective.profileId,
       screenPatternId: screen.patternId || '',
       patternMatch,
       viewport: {
@@ -268,7 +273,8 @@ export async function createApp({
     res.setHeader('Cache-Control', 'no-store');
     const host = req.headers.host || '';
     const origin = req.headers.origin;
-    const extensionOrigin = origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin);
+    const extensionOrigin =
+      origin && /^(?:chrome|edge)-extension:\/\/[a-p]{32}$/.test(origin);
     const allowedOrigin = !origin || origin === `http://${host}` || extensionOrigin;
 
     try {

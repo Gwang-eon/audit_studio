@@ -2,8 +2,15 @@ import React, { useState } from 'react';
 import { Checkbox, Code, FileInput, Group, Input, Select, SimpleGrid, Stack, Text, Textarea } from '@lucian-seo/lucian-ui/common';
 import { SegmentedControl } from '@lucian-seo/lucian-ui/derived';
 import { Callout, Card, Disclosure, Field } from '@lucian-seo/lucian-ui/composed';
-import { ArrowRight, Box, Copy, Download } from 'lucide-react';
-import { apiCall } from '../../api/client.js';
+import { ArrowRight, Box, Copy, Download, FolderOpen } from 'lucide-react';
+import {
+  apiCall,
+  exportCapturePng,
+  exportHandoff,
+  fetchHandoffMarkdown,
+  isTauriRuntime,
+  pickDirectory,
+} from '../../api/client.js';
 import { Button, Dialog } from '../../components/Primitives.jsx';
 import { TokensModal } from './TokensModal.jsx';
 
@@ -46,6 +53,7 @@ export function SettingsModal({
   onOpenLogin,
 }) {
   const type = typeof modal === 'string' ? modal : modal.type;
+  const [projectDir, setProjectDir] = useState('');
   const [skillTab, setSkillTab] = useState('registered');
   const [skillFiles, setSkillFiles] = useState([]);
   const [skillRole, setSkillRole] = useState('ux-audit');
@@ -101,7 +109,28 @@ export function SettingsModal({
               hint="서버가 실행되는 컴퓨터의 절대 경로"
             >
               {field => (
-                <Input {...field} name="directory" placeholder="/Users/me/projects/my-app" />
+                <Group gap={2} align="center">
+                  <Input
+                    {...field}
+                    name="directory"
+                    value={projectDir}
+                    onChange={e => setProjectDir(e.target.value)}
+                    placeholder="/Users/me/projects/my-app"
+                  />
+                  {isTauriRuntime() && (
+                    <Button
+                      type="button"
+                      variant="soft"
+                      iconStart={FolderOpen}
+                      onClick={async () => {
+                        const selected = await pickDirectory('대상 프로젝트 폴더 선택');
+                        if (selected) setProjectDir(selected);
+                      }}
+                    >
+                      폴더 선택
+                    </Button>
+                  )}
+                </Group>
               )}
             </Field>
             <Group justify="end" gap={2}>
@@ -676,11 +705,10 @@ export function SettingsModal({
               iconStart={Copy}
               onClick={async () => {
                 try {
-                  const res = await fetch(
-                    `${base}/handoff?format=md${run ? `&runId=${run.id}` : ''}`
-                  );
-                  if (!res.ok) throw new Error('내보내기 문서를 불러오지 못했습니다.');
-                  const markdown = await res.text();
+                  const markdown = await fetchHandoffMarkdown({
+                    projectId: project.id,
+                    runId: run?.id || '',
+                  });
                   await navigator.clipboard.writeText(markdown);
                   notify('작업자·LLM 전달용 보정 지시(Markdown)를 클립보드에 복사했습니다.');
                 } catch (error) {
@@ -699,7 +727,27 @@ export function SettingsModal({
               <a
                 className="export-card"
                 key={format}
-                href={`${base}/handoff?format=${format}${run ? `&runId=${run.id}` : ''}`}
+                href={
+                  isTauriRuntime()
+                    ? `#export-${format}`
+                    : `${base}/handoff?format=${format}${run ? `&runId=${run.id}` : ''}`
+                }
+                onClick={async event => {
+                  if (!isTauriRuntime()) return;
+                  event.preventDefault();
+                  try {
+                    const result = await exportHandoff({
+                      projectId: project.id,
+                      format,
+                      runId: run?.id || '',
+                    });
+                    if (!result?.cancelled) {
+                      notify(`파일을 저장했습니다: ${result.path}`);
+                    }
+                  } catch (error) {
+                    notify(error.message || '내보내기 저장에 실패했습니다.');
+                  }
+                }}
               >
                 <Download size={22} aria-hidden="true" />
                 <Text as="strong" size="sm" weight="semibold">
@@ -716,7 +764,27 @@ export function SettingsModal({
             {run ? '현재 선택한 실행' : '프로젝트 화면별 최신 실행'}을 내보냅니다. 스크린샷은 실제 캡처를 별도로 첨부하세요. 검수 데이터는 로컬에 저장됩니다.
           </Callout>
           {run && (run.screenshot || run.screenshotUrl) && (
-            <Button href={run.screenshot || run.screenshotUrl} iconStart={Download}>
+            <Button
+              href={isTauriRuntime() ? undefined : run.screenshot || run.screenshotUrl}
+              iconStart={Download}
+              onClick={
+                isTauriRuntime()
+                  ? async () => {
+                      try {
+                        const result = await exportCapturePng({
+                          runId: run.id,
+                          screenshotUrl: run.screenshot || run.screenshotUrl,
+                        });
+                        if (!result?.cancelled) {
+                          notify(`PNG를 저장했습니다: ${result.path}`);
+                        }
+                      } catch (error) {
+                        notify(error.message || 'PNG 저장에 실패했습니다.');
+                      }
+                    }
+                  : undefined
+              }
+            >
               현재 화면 PNG 다운로드
             </Button>
           )}

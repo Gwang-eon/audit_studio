@@ -1,25 +1,30 @@
 import { sameOriginUrl } from '../project.mjs';
 import { errorWithStatus, policyKey, readJsonBody, sendJson } from './http-utils.mjs';
+import { resolveEffectivePolicy } from './profiles.mjs';
 
 export async function handleBridgeRoute(req, res, url, ctx) {
   const { store, addScreen, saveCapture } = ctx;
 
   if (req.method === 'GET' && url.pathname === '/api/bridge/projects') {
     return sendJson(res, {
-      projects: store.data.projects.map(project => ({
-        id: project.id,
-        name: project.name,
-        baseUrl: project.baseUrl,
-        tokens: project.tokens,
-        policyKey: policyKey(project),
-      })),
+      projects: store.data.projects.map(project => {
+        const effective = resolveEffectivePolicy(project, store.data.profiles);
+        return {
+          id: project.id,
+          name: project.name,
+          baseUrl: project.baseUrl,
+          tokens: effective.tokens,
+          policyKey: policyKey(project, effective),
+        };
+      }),
     });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/bridge/capture') {
     const input = await readJsonBody(req);
     const project = store.project(input.projectId);
-    if (input.policyKey !== policyKey(project)) {
+    const effective = resolveEffectivePolicy(project, store.data.profiles);
+    if (input.policyKey !== policyKey(project, effective)) {
       throw errorWithStatus(
         '검수 기준이 변경되었습니다. 확장에서 프로젝트를 다시 불러온 뒤 수집하세요.',
         409

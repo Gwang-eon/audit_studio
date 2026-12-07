@@ -1,5 +1,5 @@
 use crate::audit::{assert_same_origin, evaluate_capture};
-use crate::models::compute_policy_key;
+use crate::models::{compute_policy_key, resolve_effective_policy};
 use crate::store::Store;
 use axum::extract::State;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
@@ -7,6 +7,7 @@ use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use base64::Engine;
+use chrono::Utc;
 use serde_json::{json, Value};
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -85,11 +86,12 @@ async fn list_bridge_projects(
         .projects
         .iter()
         .map(|p| {
+            let effective = resolve_effective_policy(p, &store.profiles);
             json!({
                 "id": p.get("id"),
                 "name": p.get("name"),
                 "baseUrl": p.get("baseUrl"),
-                "tokens": p.get("tokens").cloned().unwrap_or_else(|| json!([])),
+                "tokens": effective.tokens,
                 "policyKey": compute_policy_key(p, &store.profiles)
             })
         })
@@ -181,7 +183,11 @@ async fn receive_bridge_capture(
         return (StatusCode::BAD_REQUEST, Json(json!({ "error": msg }))).into_response();
     }
 
-    // Ensure screen entry exists on project
+    // Ensure screen entry exists on project (matching url + stateLabel)
+    let state_label = input
+        .get("stateLabel")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
     let screen_id = {
         let proj = store.find_project_mut(&project_id).unwrap();
         let screens = proj
@@ -192,10 +198,10 @@ async fn receive_bridge_capture(
             .as_array_mut()
             .unwrap();
 
-        if let Some(existing) = screens
-            .iter()
-            .find(|s| s.get("url").and_then(|v| v.as_str()) == Some(snap_url))
-        {
+        if let Some(existing) = screens.iter().find(|s| {
+            s.get("url").and_then(|v| v.as_str()) == Some(snap_url)
+                && s.get("stateLabel").and_then(|v| v.as_str()).unwrap_or("") == state_label
+        }) {
             existing
                 .get("id")
                 .and_then(|v| v.as_str())
@@ -212,7 +218,11 @@ async fn receive_bridge_capture(
                 "id": new_id,
                 "url": snap_url,
                 "name": name,
-                "stateLabel": input.get("stateLabel").and_then(|v| v.as_str()).unwrap_or("")
+                "stateLabel": state_label,
+                "patternId": "",
+                "steps": [],
+                "status": "not-tested",
+                "lastRunId": Value::Null
             }));
             new_id
         }
@@ -240,6 +250,22 @@ async fn receive_bridge_capture(
         .to_string();
 
     store.runs.push(run);
+    if let Some(proj) = store.find_project_mut(&project_id) {
+        if let Some(obj) = proj.as_object_mut() {
+            obj.insert("connectedAt".into(), json!(Utc::now().to_rfc3339()));
+            obj.insert("lastAdapter".into(), json!("extension"));
+            if let Some(screens) = obj.get_mut("screens").and_then(|v| v.as_array_mut()) {
+                if let Some(screen_obj) = screens
+                    .iter_mut()
+                    .find(|s| s.get("id").and_then(|v| v.as_str()) == Some(screen_id.as_str()))
+                    .and_then(|s| s.as_object_mut())
+                {
+                    screen_obj.insert("lastRunId".into(), json!(run_id));
+                    screen_obj.insert("status".into(), json!(verdict));
+                }
+            }
+        }
+    }
     if let Err(msg) = store.save(Some(&run_id)) {
         return (
             StatusCode::INTERNAL_SERVER_ERROR,

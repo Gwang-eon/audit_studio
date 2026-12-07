@@ -10,13 +10,20 @@ export const MIME = {
   '.svg': 'image/svg+xml',
 };
 
-export function policyKey(project) {
+export function policyKey(project, effectivePolicy = null) {
+  const tokens = effectivePolicy ? effectivePolicy.tokens : project.tokens;
+  const profileId = effectivePolicy ? effectivePolicy.profileId : project.profileId || null;
+  const patternRules = effectivePolicy
+    ? effectivePolicy.patternRules
+    : project.patternRules || {};
   return createHash('sha256')
     .update(
       JSON.stringify({
-        tokens: project.tokens,
+        profileId,
+        tokens,
+        patternRules,
         skillIds: project.skillIds,
-        libraries: project.libraries.map(lib => [lib.name, lib.version]),
+        libraries: (project.libraries || []).map(lib => [lib.name, lib.version]),
       })
     )
     .digest('hex')

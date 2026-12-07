@@ -6,6 +6,7 @@ import { inspectLibrary } from '../library.mjs';
 import { handoff, handoffMarkdown } from '../audit.mjs';
 import { evaluateScreenPattern } from '../pattern-matcher.mjs';
 import { errorWithStatus, MIME, readJsonBody, sendJson } from './http-utils.mjs';
+import { resolveEffectivePolicy } from './profiles.mjs';
 
 export async function handleProjectsRoute(req, res, url, ctx) {
   const { store, browser, projectJobs, runJob, addScreen, saveCapture } = ctx;
@@ -82,6 +83,10 @@ export async function handleProjectsRoute(req, res, url, ctx) {
     }
     await store.save();
     return sendJson(res, project);
+  }
+
+  if (req.method === 'GET' && action === 'effective-policy') {
+    return sendJson(res, resolveEffectivePolicy(project, store.data.profiles));
   }
 
   if (req.method === 'POST' && action === 'scan') {
@@ -255,7 +260,12 @@ export async function handleProjectsRoute(req, res, url, ctx) {
         for (const screen of selected) {
           progress(`실측 ${runs.length + errors.length + 1}/${selected.length}: ${screen.name}`);
           try {
-            const capture = await browser.capture(project, screen, { width, height });
+            const effective = resolveEffectivePolicy(project, store.data.profiles);
+            const capture = await browser.capture(
+              { ...project, tokens: effective.tokens },
+              screen,
+              { width, height }
+            );
             const run = await saveCapture(project, screen, capture, 'playwright');
             runs.push(run.id);
           } catch (error) {
@@ -271,6 +281,7 @@ export async function handleProjectsRoute(req, res, url, ctx) {
 
   if (req.method === 'GET' && action === 'handoff') {
     const runId = url.searchParams.get('runId');
+    const effective = resolveEffectivePolicy(project, store.data.profiles);
     const runs = store.data.runs.filter(
       run =>
         run.projectId === project.id &&
@@ -278,7 +289,11 @@ export async function handleProjectsRoute(req, res, url, ctx) {
           ? run.id === runId
           : project.screens.some(screen => screen.lastRunId === run.id))
     );
-    const bundle = handoff(project, runs, store.data.skills);
+    const bundle = handoff(
+      { ...project, tokens: effective.tokens, profileName: effective.profileName },
+      runs,
+      store.data.skills
+    );
     const markdown = url.searchParams.get('format') === 'md';
     res.writeHead(200, {
       'Content-Type': markdown ? 'text/markdown; charset=utf-8' : MIME['.json'],

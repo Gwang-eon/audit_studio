@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { runVerdict } from '../store.mjs';
 import { errorWithStatus, readJsonBody, sendJson } from './http-utils.mjs';
+import { resolveEffectivePolicy } from './profiles.mjs';
 
 export async function handleRunsRoute(req, res, url, ctx) {
   const { store, browser, runJob, saveCapture } = ctx;
@@ -94,7 +95,8 @@ export async function handleRunsRoute(req, res, url, ctx) {
     const input = await readJsonBody(req);
     const finding = run.findings.find(item => item.id === input.findingId);
     const project = store.project(run.projectId);
-    const token = project.tokens.find(item => item.id === finding?.ruleId);
+    const effective = resolveEffectivePolicy(project, store.data.profiles);
+    const token = effective.tokens.find(item => item.id === finding?.ruleId);
     if (
       !finding?.css ||
       !token ||

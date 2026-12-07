@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { validateTokens } from '../project.mjs';
 import { errorWithStatus, readJsonBody, sendJson } from './http-utils.mjs';
 
 export function resolveEffectivePolicy(project, profiles = []) {
@@ -52,7 +53,7 @@ export async function handleProfilesRoute(req, res, url, ctx) {
       libraries: Array.isArray(input.libraries)
         ? input.libraries.map(item => String(item).trim()).filter(Boolean)
         : [],
-      tokens: Array.isArray(input.tokens) ? input.tokens : [],
+      tokens: Array.isArray(input.tokens) ? validateTokens(input.tokens) : [],
       patternRules:
         input.patternRules && typeof input.patternRules === 'object' ? input.patternRules : {},
       skillPath: input.skillPath ? String(input.skillPath).trim() : null,
@@ -78,7 +79,7 @@ export async function handleProfilesRoute(req, res, url, ctx) {
     if (Array.isArray(input.libraries)) {
       profile.libraries = input.libraries.map(item => String(item).trim()).filter(Boolean);
     }
-    if (Array.isArray(input.tokens)) profile.tokens = input.tokens;
+    if (Array.isArray(input.tokens)) profile.tokens = validateTokens(input.tokens);
     if (input.patternRules && typeof input.patternRules === 'object') {
       profile.patternRules = input.patternRules;
     }

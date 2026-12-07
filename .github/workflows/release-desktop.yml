@@ -53,6 +53,9 @@ jobs:
       - name: Run Node tests
         run: npm test
 
+      - name: Build frontend and staged desktop backend
+        run: npm run build
+
       - name: Run Rust tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
 

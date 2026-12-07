@@ -46,6 +46,73 @@ export async function pickDirectory(title = '폴더 선택') {
   return typeof selected === 'string' ? selected : null;
 }
 
+export async function fetchHandoffMarkdown({ projectId, runId = '' }) {
+  const query = `format=md${runId ? `&runId=${encodeURIComponent(runId)}` : ''}`;
+  if (isTauriRuntime()) {
+    const result = await apiCall(`/api/projects/${projectId}/handoff?${query}`);
+    return result?.markdown || '';
+  }
+  const res = await fetch(`/api/projects/${projectId}/handoff?${query}`);
+  if (!res.ok) throw new Error('내보내기 문서를 불러오지 못했습니다.');
+  return res.text();
+}
+
+export async function exportHandoff({ projectId, format = 'md', runId = '' }) {
+  if (isTauriRuntime()) {
+    const { save } = await import('@tauri-apps/plugin-dialog');
+    const targetPath = await save({
+      title: format === 'json' ? '검수 데이터(JSON) 저장' : '보정 요청 문서(Markdown) 저장',
+      defaultPath: `audit-handoff.${format}`,
+      filters: [
+        format === 'json'
+          ? { name: 'JSON', extensions: ['json'] }
+          : { name: 'Markdown', extensions: ['md'] },
+      ],
+    });
+    if (!targetPath) return { cancelled: true };
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke('export_handoff_file', {
+      projectId,
+      format,
+      runId: runId || null,
+      targetPath,
+    });
+  }
+
+  const href = `/api/projects/${projectId}/handoff?format=${encodeURIComponent(format)}${
+    runId ? `&runId=${encodeURIComponent(runId)}` : ''
+  }`;
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = `audit-handoff.${format}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  return { saved: true };
+}
+
+export async function exportCapturePng({ runId, screenshotUrl }) {
+  if (isTauriRuntime()) {
+    const { save } = await import('@tauri-apps/plugin-dialog');
+    const targetPath = await save({
+      title: '화면 캡처(PNG) 저장',
+      defaultPath: `audit-capture-${runId}.png`,
+      filters: [{ name: 'PNG Image', extensions: ['png'] }],
+    });
+    if (!targetPath) return { cancelled: true };
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke('export_capture_png', { runId, targetPath });
+  }
+
+  const link = document.createElement('a');
+  link.href = screenshotUrl;
+  link.download = `audit-capture-${runId}.png`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  return { saved: true };
+}
+
 export async function subscribeCaptureEvents(onCapture) {
   if (!isTauriRuntime()) return () => {};
   const { listen } = await import('@tauri-apps/api/event');

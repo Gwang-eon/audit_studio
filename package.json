@@ -1,6 +1,6 @@
 {
   "name": "@local/audit-studio",
-  "version": "0.1.0",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "Local-first UI/UX audit, screen inventory and measured redlines",
@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "node src/server.mjs --dev",
     "start": "node src/server.mjs",
-    "build": "vite build && node scripts/build-extension.mjs",
+    "build": "vite build && node scripts/build-extension.mjs && node scripts/prepare-tauri-backend.mjs",
+    "prepare:desktop": "node scripts/prepare-tauri-backend.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
     "test:e2e": "node scripts/smoke.mjs",
     "browser:install": "playwright install chromium",

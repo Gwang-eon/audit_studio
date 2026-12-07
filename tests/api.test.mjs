@@ -77,3 +77,100 @@ test('project registration, authenticated capture, review and handoff work throu
     assert.equal(afterDelete.body.runs.length,0);
   }finally{await app.close();await rm(dir,{recursive:true,force:true});}
 });
+
+test('inherited RuleProfile tokens apply to bridge capture and invalidate stale policyKey on update', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'audit-profile-'));
+  const app = await createApp({ dataDir: dir, browser: { close: async () => {} } });
+  try {
+    const token = (await request(app, '/api/state')).body.token;
+    const profRes = await request(app, '/api/profiles', {
+      method: 'POST',
+      token,
+      data: {
+        name: 'Shared DS',
+        tokens: [
+          { id: 'prof-gap', name: 'Shared Gap', selector: '#main', property: 'gap', expected: '16px', tolerance: 0.5 },
+        ],
+      },
+    });
+    assert.equal(profRes.status, 201);
+    const profile = profRes.body;
+
+    const projRes = await request(app, '/api/projects', {
+      method: 'POST',
+      token,
+      data: {
+        name: 'Child App',
+        baseUrl: 'http://localhost:3000/dashboard',
+        profileMode: 'inherit',
+        profileId: profile.id,
+      },
+    });
+    assert.equal(projRes.status, 201);
+    const project = projRes.body;
+
+    const effective = await request(app, `/api/projects/${project.id}/effective-policy`);
+    assert.equal(effective.status, 200);
+    assert.equal(effective.body.tokens.length, 1);
+    assert.equal(effective.body.tokens[0].id, 'prof-gap');
+
+    const bridgeProjects = (await request(app, '/api/bridge/projects', { token })).body.projects;
+    const bridgeProject = bridgeProjects.find(p => p.id === project.id);
+    assert.equal(bridgeProject.tokens.length, 1);
+    const initialPolicyKey = bridgeProject.policyKey;
+
+    const snapWithMismatch = {
+      ...snapshot(),
+      tokens: [
+        {
+          id: 'prof-gap',
+          matches: [{ selector: '#main', actual: '8px', pass: true, rect: { x: 0, y: 0, width: 100, height: 40 } }],
+        },
+      ],
+    };
+    const captured = await request(app, '/api/bridge/capture', {
+      method: 'POST',
+      token,
+      data: {
+        projectId: project.id,
+        policyKey: initialPolicyKey,
+        snapshot: snapWithMismatch,
+        axe: { violations: [], passes: [], incomplete: [] },
+        screenshot: png,
+      },
+    });
+    assert.equal(captured.status, 200);
+    assert.equal(captured.body.verdict, 'FAIL');
+    const savedRun = (await request(app, `/api/runs/${captured.body.id}`)).body;
+    assert.equal(savedRun.profileId, profile.id);
+    assert.equal(savedRun.tokenResults[0].status, 'fail');
+
+    // Editing the shared profile must invalidate the previous policyKey.
+    const updatedProf = await request(app, `/api/profiles/${profile.id}`, {
+      method: 'PATCH',
+      token,
+      data: {
+        tokens: [
+          { id: 'prof-gap', name: 'Shared Gap', selector: '#main', property: 'gap', expected: '20px', tolerance: 0.5 },
+        ],
+      },
+    });
+    assert.equal(updatedProf.status, 200);
+
+    const staleCapture = await request(app, '/api/bridge/capture', {
+      method: 'POST',
+      token,
+      data: {
+        projectId: project.id,
+        policyKey: initialPolicyKey,
+        snapshot: snapWithMismatch,
+        axe: { violations: [], passes: [], incomplete: [] },
+        screenshot: png,
+      },
+    });
+    assert.equal(staleCapture.status, 409);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
